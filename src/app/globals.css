@@ -206,6 +206,7 @@ code {
 }
 
 .search-input {
+  position: relative;
   flex: 1;
   display: flex;
   align-items: center;
@@ -219,10 +220,27 @@ code {
   box-shadow: var(--search-shadow);
 }
 
+/* YouTube .ytSearchboxComponentInputBoxHasFocus: 왼쪽으로 32px 넓어지고 그 자리에 돋보기가 들어온다.
+   글자 시작점·검색 버튼은 그대로라 겉보기 이동은 "왼쪽 확장 + 아이콘"뿐이다. */
 .search-input:focus-within {
   border-color: var(--search-focus);
   margin-left: 0;
-  padding-left: 48px;
+  padding: 0 4px 0 48px;
+  box-shadow: inset 0 1px 2px rgba(0, 0, 0, 0.3);
+}
+
+.search-inner-icon {
+  display: none;
+  position: absolute;
+  left: 0;
+  top: 50%;
+  transform: translateY(-50%);
+  padding: 0 12px 0 16px;
+  color: var(--text);
+}
+
+.search-input:focus-within .search-inner-icon {
+  display: inline-flex;
 }
 
 .search-input input {
@@ -240,11 +258,16 @@ code {
 }
 
 .search-clear {
+  flex: none;
   width: 40px;
   height: 38px;
   display: grid;
   place-items: center;
   border-radius: 50%;
+}
+
+.icon-btn.search-back {
+  display: none;
 }
 
 .search-btn {
@@ -302,12 +325,26 @@ code {
   flex: none;
 }
 
-.icon-btn:hover {
+/* YouTube .ytSpecTouchFeedbackShapeHoverEffect: opacity 0→1, scale(.9)→1, .3s cubic-bezier(.05,0,0,1) */
+.icon-btn::before,
+.search-clear::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
   background: var(--tonal-hover);
+  opacity: 0;
+  transform: scale(0.9);
+  transition:
+    opacity 0.3s cubic-bezier(0.05, 0, 0, 1),
+    transform 0.3s cubic-bezier(0.05, 0, 0, 1);
+  z-index: -1;
 }
 
-.icon-btn:active {
-  background: var(--tonal-hover);
+.icon-btn:hover::before,
+.search-clear:hover::before {
+  opacity: 1;
+  transform: scale(1);
 }
 
 .search-toggle {
@@ -609,11 +646,31 @@ a.guide-section-title:hover {
   background: var(--tonal);
 }
 
+/* YouTube tp-yt-app-drawer: transitionDuration 200(ms), 기본 easing(ease),
+   #contentContainer translate3d(-100%) → 0, #scrim opacity 0 → 1 (rgba(0,0,0,.5)) */
 .drawer-layer {
   position: fixed;
   inset: 0;
   z-index: 50;
-  background: var(--overlay);
+  visibility: hidden;
+  transition: visibility 0s linear 200ms;
+}
+
+.drawer-layer.open {
+  visibility: visible;
+  transition-delay: 0s;
+}
+
+.drawer-scrim {
+  position: absolute;
+  inset: 0;
+  background: rgba(0, 0, 0, 0.5);
+  opacity: 0;
+  transition: opacity 200ms ease;
+}
+
+.drawer-layer.open .drawer-scrim {
+  opacity: 1;
 }
 
 .drawer {
@@ -624,6 +681,13 @@ a.guide-section-title:hover {
   display: flex;
   flex-direction: column;
   padding-top: env(safe-area-inset-top);
+  transform: translate3d(-100%, 0, 0);
+  transition: transform 200ms ease;
+  will-change: transform;
+}
+
+.drawer-layer.open .drawer {
+  transform: none;
 }
 
 .drawer-head {
@@ -833,6 +897,35 @@ a.guide-section-title:hover {
   height: 20px;
   border-radius: 4px;
   margin-bottom: 8px;
+}
+
+/* YouTube ytd-ghost-grid-renderer[shimmer-animation]: 썸네일 0s, 아바타·제목 75ms, 메타 150ms 지연 */
+@keyframes shimmer {
+  0% {
+    opacity: 1;
+  }
+  49% {
+    opacity: 1;
+  }
+  63% {
+    opacity: 0.5;
+  }
+  100% {
+    opacity: 1;
+  }
+}
+
+.skeleton .thumb {
+  animation: shimmer 2.05s ease 0s infinite;
+}
+
+.skeleton .avatar,
+.skeleton .sk-line:first-child {
+  animation: shimmer 2.05s ease 75ms infinite;
+}
+
+.skeleton .sk-line + .sk-line {
+  animation: shimmer 2.05s ease 150ms infinite;
 }
 
 .empty {
@@ -1267,8 +1360,8 @@ a.guide-section-title:hover {
     margin-left: 4px;
   }
 
-  .masthead.searching .search-input {
-    margin-left: 0;
+  .masthead.searching .icon-btn.search-back {
+    display: grid;
   }
 
   .masthead.searching .circle-btn {
@@ -1525,4 +1618,47 @@ a.guide-section-title.active {
   width: 100%;
   height: 100%;
   object-fit: cover;
+}
+
+
+/* ---------- 누름 효과 (YouTube yt-touch-feedback-shape) ----------
+   누르는 동안 fill opacity .1(밝은 배경 위 버튼은 .2), 떼면 JS 가 KeyframeEffect
+   opacity .1→0, 400ms, cubic-bezier(0.05, 0, 0, 1) 로 사라지게 한다(TouchFeedback.tsx). */
+.tf-host,
+.icon-btn,
+.circle-btn,
+.chip,
+.pill-btn,
+.guide-entry,
+.mini-entry,
+.search-btn,
+.search-clear {
+  position: relative;
+  isolation: isolate;
+}
+
+.tf-host::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  background: currentColor;
+  opacity: 0;
+  pointer-events: none;
+  z-index: -1;
+}
+
+.tf-host.tf-down::after {
+  opacity: 0.1;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    transition-delay: 0s !important;
+  }
 }

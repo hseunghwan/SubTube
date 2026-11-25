@@ -3,7 +3,7 @@
 /* eslint-disable @next/next/no-img-element -- 채널 아바타는 원본 URL을 그대로 쓴다 */
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { useData } from "./DataProvider";
 import {
   ChecklistIcon,
@@ -41,6 +41,19 @@ export default function AppShell({ children }: { children: React.ReactNode }) {
     setDrawer(false);
   }, [pathname]);
 
+  // YouTube 드로어처럼 열려 있는 동안 본문 스크롤을 막고 Esc 로 닫는다.
+  useEffect(() => {
+    if (!drawer) return;
+    const prev = document.body.style.overflow;
+    document.body.style.overflow = "hidden";
+    const onKey = (e: KeyboardEvent) => e.key === "Escape" && setDrawer(false);
+    document.addEventListener("keydown", onKey);
+    return () => {
+      document.body.style.overflow = prev;
+      document.removeEventListener("keydown", onKey);
+    };
+  }, [drawer]);
+
   function toggleGuide() {
     // 넓은 화면의 피드에서는 전체/미니 전환, 시청 화면이나 좁은 화면에서는 드로어를 연다.
     if (isWatch || window.innerWidth < 1313) {
@@ -67,9 +80,10 @@ export default function AppShell({ children }: { children: React.ReactNode }) {
           </aside>
         </>
       )}
-      {drawer && (
-        <div className="drawer-layer" onClick={() => setDrawer(false)}>
-          <aside className="drawer" onClick={(e) => e.stopPropagation()} aria-label="탐색">
+      {/* YouTube tp-yt-app-drawer: 항상 붙어 있고 열림 상태만 바뀐다(transitionDuration 200, scrim opacity). */}
+      <div className={`drawer-layer${drawer ? " open" : ""}`} aria-hidden={!drawer} inert={!drawer}>
+        <div className="drawer-scrim" onClick={() => setDrawer(false)} />
+          <aside className="drawer" aria-label="탐색">
             <div className="drawer-head">
               <button className="icon-btn" onClick={() => setDrawer(false)} aria-label="메뉴 닫기">
                 <MenuIcon />
@@ -78,8 +92,7 @@ export default function AppShell({ children }: { children: React.ReactNode }) {
             </div>
             <GuideContent />
           </aside>
-        </div>
-      )}
+      </div>
       <div className="page-manager">{children}</div>
     </div>
   );
@@ -100,21 +113,34 @@ function Masthead({ onMenu }: { onMenu: () => void }) {
   const pathname = usePathname();
   const [draft, setDraft] = useState(query);
   const [mobileSearch, setMobileSearch] = useState(false);
+  const inputRef = useRef<HTMLInputElement>(null);
+
+  // 검색어가 바뀌면(주소의 ?q= 복원, 다른 곳에서 지움) 입력칸도 맞춘다.
+  useEffect(() => {
+    // eslint-disable-next-line react-hooks/set-state-in-effect -- 외부 검색어와 입력칸 동기화
+    setDraft(query);
+  }, [query]);
 
   function submit(e: React.FormEvent) {
     e.preventDefault();
-    setQuery(draft.trim());
-    setMobileSearch(false);
-    if (pathname !== "/") router.push("/");
+    const q = draft.trim();
+    setQuery(q);
+    inputRef.current?.blur();
+    if (!q) setMobileSearch(false);
+    if (pathname !== "/") router.push(q ? `/?q=${encodeURIComponent(q)}` : "/");
   }
 
   function clear() {
     setDraft("");
     setQuery("");
+    inputRef.current?.focus();
   }
 
+  // YouTube 처럼 검색어가 있으면 좁은 화면에서도 검색창을 펼친 채로 둔다.
+  const searching = mobileSearch || !!query;
+
   return (
-    <header className={`masthead${mobileSearch ? " searching" : ""}`}>
+    <header className={`masthead${searching ? " searching" : ""}`}>
       <div className="mh-start">
         <button className="icon-btn" onClick={onMenu} aria-label="메뉴">
           <MenuIcon />
@@ -123,21 +149,41 @@ function Masthead({ onMenu }: { onMenu: () => void }) {
         {status?.mode === "mock" && <span className="mock-tag" title="Google OAuth 키가 없어 가상 데이터를 보여줍니다">MOCK</span>}
       </div>
       <div className="mh-center">
-        {mobileSearch && (
-          <button className="icon-btn" onClick={() => setMobileSearch(false)} aria-label="검색 닫기">
+        {searching && (
+          <button
+            className="icon-btn search-back"
+            onClick={() => {
+              setMobileSearch(false);
+              setQuery("");
+            }}
+            aria-label="검색 닫기"
+          >
             <ArrowLeftIcon />
           </button>
         )}
         <form className="searchbox" onSubmit={submit} role="search">
           <div className="search-input">
+            {/* YouTube ytSearchboxComponentInnerSearchIcon: 포커스 때만 왼쪽 48px 자리에 보인다 */}
+            <span className="search-inner-icon" aria-hidden>
+              <SearchIcon size={20} />
+            </span>
             <input
+              ref={inputRef}
               value={draft}
               onChange={(e) => setDraft(e.target.value)}
               placeholder="피드에서 검색"
               aria-label="피드에서 검색"
+              enterKeyHint="search"
+              autoFocus={mobileSearch && !query}
             />
             {draft && (
-              <button type="button" className="search-clear" onClick={clear} aria-label="검색어 지우기">
+              <button
+                type="button"
+                className="search-clear"
+                onMouseDown={(e) => e.preventDefault()}
+                onClick={clear}
+                aria-label="검색어 지우기"
+              >
                 <CloseIcon />
               </button>
             )}

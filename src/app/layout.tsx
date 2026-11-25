@@ -3,6 +3,7 @@ import { Roboto } from "next/font/google";
 import AppShell from "@/components/AppShell";
 import DataProvider from "@/components/DataProvider";
 import ServiceWorker from "@/components/ServiceWorker";
+import TouchFeedback from "@/components/TouchFeedback";
 import "./globals.css";
 
 const roboto = Roboto({ subsets: ["latin"], weight: ["400", "500", "700"], variable: "--font-roboto" });
@@ -39,6 +40,7 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
           <AppShell>{children}</AppShell>
         </DataProvider>
         <ServiceWorker />
+        <TouchFeedback />
       </body>
     </html>
   );

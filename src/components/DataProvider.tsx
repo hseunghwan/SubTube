@@ -55,7 +55,33 @@ export default function DataProvider({ children }: { children: React.ReactNode }
   const [selected, setSelected] = useState<string[]>([]);
   const [feed, setFeed] = useState<FeedState>({ kind: "loading" });
   const [refreshing, setRefreshing] = useState(false);
-  const [query, setQuery] = useState("");
+  const [query, setQueryState] = useState("");
+
+  // 검색어는 YouTube 처럼 주소(/?q=)에 남겨 새로고침·뒤로 가기에도 유지하고, 다른 페이지로 가도 상단바에 남게 한다.
+  useEffect(() => {
+    let q = new URLSearchParams(location.search).get("q");
+    if (q === null) {
+      try {
+        q = sessionStorage.getItem("q");
+      } catch {}
+    }
+    // eslint-disable-next-line react-hooks/set-state-in-effect -- 첫 로드 때 주소/세션에서 검색어 복원
+    if (q) setQueryState(q);
+  }, []);
+
+  const setQuery = useCallback((q: string) => {
+    setQueryState(q);
+    try {
+      if (q) sessionStorage.setItem("q", q);
+      else sessionStorage.removeItem("q");
+    } catch {}
+    if (location.pathname === "/") {
+      const url = new URL(location.href);
+      if (q) url.searchParams.set("q", q);
+      else url.searchParams.delete("q");
+      history.replaceState(history.state, "", url);
+    }
+  }, []);
   const [channelFilter, setChannelFilter] = useState<string | null>(null);
   const [kindState, setKind] = useState<FeedKind>("all");
   // Shorts 숨기기를 켜면 Shorts 칩이 사라지므로 전체로 돌아간다.
@@ -190,7 +216,7 @@ export default function DataProvider({ children }: { children: React.ReactNode }
       updateSettings,
       setSelectedLocal: setSelected,
     }),
-    [status, settings, channels, selected, feed, refreshing, query, channelFilter, kind, reload, loadMore, updateSettings],
+    [status, settings, channels, selected, feed, refreshing, query, setQuery, channelFilter, kind, reload, loadMore, updateSettings],
   );
   return <DataContext.Provider value={value}>{children}</DataContext.Provider>;
 }
