@@ -1,9 +1,25 @@
 import { isMockMode } from "@/lib/config";
+import { fetchMyPicture } from "@/lib/google";
 import { getSession } from "@/lib/session";
-import { MOCK_KEY, loadStore } from "@/lib/store";
+import { MOCK_KEY, loadStore, updateStore, type StoreKey } from "@/lib/store";
 import type { AuthStatus, Settings } from "@/lib/types";
 
 const DEFAULT_SETTINGS: Settings = { hideShorts: true, playMode: "embed" };
+const PICTURE_TTL_MS = 7 * 24 * 60 * 60 * 1000;
+
+/** 아바타는 사용자 파일에 캐시하고 7일마다 새로 받는다. 실패해도 상태 응답은 막지 않는다. */
+async function picture(key: StoreKey, cached?: { picture: string; fetchedAt: number }): Promise<string | undefined> {
+  if (cached && Date.now() - cached.fetchedAt < PICTURE_TTL_MS) return cached.picture || undefined;
+  try {
+    const url = await fetchMyPicture(key);
+    await updateStore(key, (d) => {
+      d.profile = { picture: url, fetchedAt: Date.now() };
+    });
+    return url || undefined;
+  } catch {
+    return cached?.picture || undefined;
+  }
+}
 
 export async function GET() {
   if (isMockMode()) {
@@ -14,5 +30,12 @@ export async function GET() {
   const session = await getSession();
   if (!session) return Response.json({ mode: "live", loggedIn: false, settings: DEFAULT_SETTINGS });
   const store = await loadStore(session.sub);
-  return Response.json({ mode: "live", loggedIn: !!store.tokens, email: session.email, settings: store.settings });
+  const loggedIn = !!store.tokens;
+  return Response.json({
+    mode: "live",
+    loggedIn,
+    email: session.email,
+    picture: loggedIn ? await picture(session.sub, store.profile) : undefined,
+    settings: store.settings,
+  });
 }

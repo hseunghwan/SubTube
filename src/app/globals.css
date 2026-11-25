@@ -93,6 +93,11 @@
   box-sizing: border-box;
 }
 
+html {
+  /* 클래식 스크롤바 환경에서 스크롤바가 생기고 없어져도 상단바 폭이 바뀌지 않게 */
+  scrollbar-gutter: stable;
+}
+
 html,
 body {
   margin: 0;
@@ -1220,7 +1225,9 @@ a.guide-section-title:hover {
 }
 
 @media (max-width: 656px) {
-  .masthead {
+  .masthead,
+  .drawer-head {
+    /* 드로어 머리의 메뉴·로고가 상단바와 같은 자리에 겹쳐야 열고 닫을 때 아이콘이 움직이지 않는다. */
     padding: 0 8px;
   }
 
@@ -1497,4 +1504,25 @@ a.guide-section-title:hover {
 
 .chip-channel span {
   margin-left: 6px;
+}
+
+.guide-section-action {
+  margin-left: auto;
+  font-size: 12px;
+  font-weight: 400;
+  color: var(--text-2);
+}
+
+a.guide-section-title.active {
+  background: var(--tonal);
+}
+
+.avatar-btn {
+  overflow: hidden;
+}
+
+.avatar-img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
 }

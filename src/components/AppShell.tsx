@@ -162,7 +162,6 @@ function Masthead({ onMenu }: { onMenu: () => void }) {
         <button className="icon-btn search-toggle" onClick={() => setMobileSearch(true)} aria-label="검색">
           <SearchIcon />
         </button>
-        <ThemeToggle />
         <AccountButton />
       </div>
     </header>
@@ -189,7 +188,11 @@ function AccountButton() {
   return (
     <div className="account">
       <button className="avatar-btn" onClick={() => setOpen((o) => !o)} aria-label="계정 메뉴" aria-expanded={open}>
-        <span className="avatar-initial">{status.mode === "mock" ? "M" : (status.email?.[0] ?? "나").toUpperCase()}</span>
+        {status.picture ? (
+          <img className="avatar-img" src={status.picture} alt="" referrerPolicy="no-referrer" />
+        ) : (
+          <span className="avatar-initial">{status.mode === "mock" ? "M" : (status.email?.[0] ?? "나").toUpperCase()}</span>
+        )}
       </button>
       {open && (
         <div className="menu" role="menu" onMouseLeave={() => setOpen(false)}>
@@ -263,12 +266,16 @@ function GuideContent() {
           label="피드"
           onClick={() => setChannelFilter(null)}
         />
-        <GuideEntry href="/channels" active={pathname === "/channels"} icon={<ChecklistIcon />} label="채널 선택" />
       </section>
 
       <section className="guide-section">
-        <Link href="/channels" className="guide-section-title">
+        <Link
+          href="/channels"
+          className={`guide-section-title${pathname === "/channels" ? " active" : ""}`}
+          title="채널 고르기 · ID로 추가"
+        >
           고른 채널 <ChevronRight size={20} />
+          <span className="guide-section-action">관리</span>
         </Link>
         {shown.map((c) => (
           <GuideEntry
@@ -306,6 +313,10 @@ function GuideContent() {
           onClick={() => updateSettings({ playMode: settings.playMode === "tab" ? "embed" : "tab" })}
           trailing={<Switch on={settings.playMode === "tab"} />}
         />
+      </section>
+
+      <section className="guide-section">
+        <ThemeToggle variant="guide" />
       </section>
 
       <footer className="guide-footer">

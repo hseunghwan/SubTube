@@ -41,6 +41,10 @@ export default function PrivacyPage() {
       <ul>
         <li>OAuth 액세스 토큰·리프레시 토큰 / OAuth access and refresh tokens</li>
         <li>구독 채널 목록(채널 ID, 이름, 썸네일 URL) / Your subscription list (channel ID, title, thumbnail URL)</li>
+        <li>
+          내 YouTube 채널 썸네일 URL(상단 프로필 사진, channels.list mine=true) / Your own channel&apos;s thumbnail URL,
+          shown as your profile picture
+        </li>
         <li>피드에 넣기로 고른 채널 ID, 화면 설정 / The channel IDs you picked and your display settings</li>
         <li>
           구독하지 않고 직접 추가한 채널(채널 ID, 이름, 썸네일 URL) / Channels you added by ID without subscribing

@@ -310,3 +310,14 @@ export async function fetchUploadsPage(
   }
   return { videos, nextPageToken: page.nextPageToken };
 }
+
+/** 내 YouTube 채널 썸네일(youtube.readonly 로 가능, 1 unit). 채널이 없는 계정이면 "". */
+export async function fetchMyPicture(key: StoreKey): Promise<string> {
+  const page: ChannelsPage = await api(key, "channels", {
+    part: "snippet",
+    mine: "true",
+    fields: "items(id,snippet/title,snippet/thumbnails)",
+  });
+  const th = page.items?.[0]?.snippet.thumbnails;
+  return (th?.default ?? th?.medium ?? th?.high)?.url ?? "";
+}

@@ -33,6 +33,8 @@ export type AuthStatus = {
   mode: "mock" | "live";
   loggedIn: boolean;
   email?: string;
+  /** 상단바 아바타 이미지 URL */
+  picture?: string;
 };
 
 /** 피드 칩: 전체 / 동영상 / Shorts / 라이브 (게시물은 준비 중) */
