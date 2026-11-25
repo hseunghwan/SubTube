@@ -65,8 +65,12 @@ export default function DataProvider({ children }: { children: React.ReactNode }
         q = sessionStorage.getItem("q");
       } catch {}
     }
+    if (!q) return;
+    try {
+      sessionStorage.setItem("q", q);
+    } catch {}
     // eslint-disable-next-line react-hooks/set-state-in-effect -- 첫 로드 때 주소/세션에서 검색어 복원
-    if (q) setQueryState(q);
+    setQueryState(q);
   }, []);
 
   const setQuery = useCallback((q: string) => {
