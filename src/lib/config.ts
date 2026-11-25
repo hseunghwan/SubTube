@@ -2,7 +2,7 @@
 export const config = {
   clientId: process.env.GOOGLE_CLIENT_ID ?? "",
   clientSecret: process.env.GOOGLE_CLIENT_SECRET ?? "",
-  baseUrl: (process.env.SUBFEED_BASE_URL ?? "http://localhost:3000").replace(/\/$/, ""),
+  baseUrl: (process.env.SUBFEED_BASE_URL ?? "http://localhost:3417").replace(/\/$/, ""),
   dataDir: process.env.SUBFEED_DATA_DIR ?? "data",
 };
 
