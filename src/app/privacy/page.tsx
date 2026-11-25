@@ -1,50 +1,94 @@
 export const metadata = { title: "개인정보처리방침 · subfeed" };
 
-// OAuth 동의 화면 게시용 개인정보처리방침. subfeed 는 오너 혼자 쓰는 개인 도구다.
+// OAuth 심사용 개인정보처리방침. YouTube API Services 개발자 정책이 요구하는 항목(사용·저장·공유·삭제)을 담는다.
 export default function PrivacyPage() {
   return (
     <main className="doc-page">
-      <h1>개인정보처리방침</h1>
-      <p className="byline">subfeed (subfeed.cycle1223.com) · 시행일 2026-11-26</p>
+      <h1>개인정보처리방침 / Privacy Policy</h1>
+      <p className="byline">subfeed (subfeed.cycle1223.com) · 시행일 / Effective 2026-11-26</p>
 
-      <h2>어떤 서비스인가</h2>
       <p>
-        subfeed 는 운영자 본인이 YouTube 구독 채널 중 고른 채널의 새 영상만 모아 보기 위해 만든 개인용 도구입니다.
-        허용 목록에 등록된 Google 계정만 로그인할 수 있고, 일반 사용자에게 제공하는 서비스가 아닙니다.
+        subfeed 는 YouTube API Services 를 사용합니다. subfeed 를 사용하면{" "}
+        <a href="https://www.youtube.com/t/terms" target="_blank" rel="noreferrer">YouTube 서비스 약관</a>에 동의하게
+        되며, Google 의 정보 처리는{" "}
+        <a href="https://policies.google.com/privacy" target="_blank" rel="noreferrer">Google 개인정보처리방침</a>을
+        따릅니다.
+      </p>
+      <p lang="en">
+        subfeed uses YouTube API Services. By using subfeed you agree to the{" "}
+        <a href="https://www.youtube.com/t/terms" target="_blank" rel="noreferrer">YouTube Terms of Service</a>, and
+        Google&apos;s handling of your information is governed by the{" "}
+        <a href="https://policies.google.com/privacy" target="_blank" rel="noreferrer">Google Privacy Policy</a>.
       </p>
 
-      <h2>요청하는 권한과 쓰는 곳</h2>
+      <h2>1. 요청하는 권한 / Scopes we request</h2>
       <ul>
         <li>
-          <b>이메일 주소, 계정 ID(openid, email)</b>: 허용된 계정인지 확인하고 사용자별 설정을 구분하는 데만 씁니다.
+          <b>openid, email</b>: 로그인한 계정의 Google 계정 ID 와 이메일. 허용된 계정인지 확인하고 사용자별 데이터를
+          구분하는 데만 씁니다. / Your Google account ID and email, used only to check that the account is allowed and
+          to keep each user&apos;s data separate.
         </li>
         <li>
-          <b>YouTube 읽기 전용(youtube.readonly)</b>: 내 구독 채널 목록과 영상 길이·조회수를 읽어 피드를 만드는 데만
-          씁니다. 구독, 댓글, 재생목록 등 어떤 것도 변경하지 않습니다.
+          <b>https://www.googleapis.com/auth/youtube.readonly</b>: 내 구독 채널 목록(subscriptions.list mine=true)과
+          피드에 보이는 영상의 길이·조회수·라이브 여부(videos.list)를 읽습니다. 읽기 전용이며 구독·재생목록·댓글 등을
+          만들거나 바꾸거나 지우지 않습니다. / Read-only access to your subscription list and to the duration, view
+          count and live status of videos shown in your feed. subfeed never creates, modifies or deletes anything on
+          your YouTube account.
         </li>
       </ul>
 
-      <h2>저장하는 정보</h2>
+      <h2>2. 저장하는 정보 / Data we store</h2>
+      <ul>
+        <li>OAuth 액세스 토큰·리프레시 토큰 / OAuth access and refresh tokens</li>
+        <li>구독 채널 목록(채널 ID, 이름, 썸네일 URL) / Your subscription list (channel ID, title, thumbnail URL)</li>
+        <li>피드에 넣기로 고른 채널 ID, 화면 설정 / The channel IDs you picked and your display settings</li>
+      </ul>
       <p>
-        OAuth 토큰, 구독 채널 목록, 피드에 넣을 채널 선택과 화면 설정을 운영자의 서버에 파일로 저장합니다. 이
-        정보는 제3자에게 제공하거나 판매하지 않으며, 광고·분석·학습 목적으로 쓰지 않습니다. Google API 에서 받은
-        정보의 사용은{" "}
+        이 정보는 운영자의 서버에 사용자별 파일로만 저장되고(접근 권한 600), 다른 사용자나 제3자에게 공개·공유·판매하지
+        않으며 광고·분석·AI 학습에 쓰지 않습니다. 영상 목록은 채널의 공개 RSS 와 YouTube API 응답으로 매번 만들고
+        영상 길이·조회수는 최대 1시간 메모리에만 캐시합니다.
+      </p>
+      <p lang="en">
+        This data is stored only on the operator&apos;s server in a per-user file (permission 600). It is never shown to
+        other users, shared with or sold to third parties, or used for advertising, analytics or model training. Video
+        metadata (duration, view count) is cached in memory for at most one hour.
+      </p>
+      <p>
+        Google API 에서 받은 정보의 사용과 다른 앱으로의 전송은{" "}
         <a href="https://developers.google.com/terms/api-services-user-data-policy" target="_blank" rel="noreferrer">
-          Google API 서비스 사용자 데이터 정책
+          Google API Services User Data Policy
         </a>
-        (제한적 사용 요건 포함)을 따릅니다.
+        (Limited Use 요건 포함)를 따릅니다. / subfeed&apos;s use and transfer of information received from Google APIs
+        adheres to the Google API Services User Data Policy, including the Limited Use requirements.
       </p>
 
-      <h2>삭제와 권한 철회</h2>
+      <h2>3. 쿠키 / Cookies</h2>
       <p>
-        <a href="https://myaccount.google.com/connections" target="_blank" rel="noreferrer">
-          Google 계정 → 서드파티 연결
-        </a>
-        에서 언제든 subfeed 의 접근 권한을 철회할 수 있습니다. 저장된 데이터 삭제는 아래 연락처로 요청하면 지체 없이
-        삭제합니다.
+        로그인 상태를 유지하는 서명된 세션 쿠키 하나만 씁니다(HttpOnly, Secure). 추적·광고 쿠키는 없습니다. 재생에는
+        YouTube 임베드 플레이어가 쓰이며 그 쿠키는 YouTube 정책을 따릅니다. / A single signed session cookie keeps you
+        signed in. No tracking or advertising cookies. The YouTube embedded player sets its own cookies under
+        YouTube&apos;s policy.
       </p>
 
-      <h2>연락처</h2>
+      <h2>4. 보관 기간과 삭제 / Retention and deletion</h2>
+      <ul>
+        <li>
+          권한 철회: <a href="https://security.google.com/settings/security/permissions" target="_blank" rel="noreferrer">Google 계정 → 보안 → 서드파티 액세스</a>
+          에서 subfeed 의 접근을 언제든 철회할 수 있습니다. 철회하면 저장된 토큰은 더 이상 쓸 수 없고, 다음 접근 때
+          서버에서 지워집니다. / You can revoke subfeed&apos;s access at any time from the Google security settings page.
+        </li>
+        <li>
+          데이터 삭제: 아래 이메일로 요청하면 7일 안에 해당 계정의 파일(토큰, 구독 목록, 선택)을 모두 삭제합니다. /
+          Email us and we delete all stored data for your account within 7 days.
+        </li>
+        <li>
+          API 데이터 갱신: 저장한 구독 목록은 사용자가 다시 가져오기를 누르거나 30일이 지나면 새로 받고, 사용자가 접근을
+          철회했거나 계정이 허용 목록에서 빠지면 삭제합니다. / Stored API data is refreshed on request or after 30
+          days, and deleted when access is revoked or the account is removed from the allow list.
+        </li>
+      </ul>
+
+      <h2>5. 연락처 / Contact</h2>
       <p>hyunsh.cycle@gmail.com</p>
     </main>
   );

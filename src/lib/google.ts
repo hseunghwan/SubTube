@@ -99,7 +99,11 @@ async function getAccessToken(key: StoreKey, forceRefresh = false): Promise<stri
     // invalid_grant: 리프레시 토큰이 폐기/만료됨(사용자가 권한 철회, 테스트 모드 앱의 7일 만료 등) → 다시 로그인.
     // 네트워크 오류나 Google 일시 장애로는 토큰을 지우지 않는다.
     if (e instanceof TokenError && e.code === "invalid_grant") {
-      await updateStore(key, (d) => delete d.tokens);
+      // 사용자가 접근을 철회함 → 토큰과 YouTube 에서 받은 데이터(구독 목록)를 지운다.
+      await updateStore(key, (d) => {
+        delete d.tokens;
+        delete d.channels;
+      });
       throw new NotLoggedInError();
     }
     throw e;

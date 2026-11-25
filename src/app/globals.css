@@ -1360,3 +1360,69 @@ a.guide-section-title:hover {
 .doc-page ul {
   padding-left: 20px;
 }
+
+/* ---------- landing (로그인 전 공개 홈) ---------- */
+.landing {
+  max-width: 1040px;
+  padding: 48px 24px 64px;
+  margin: 0 auto;
+}
+
+.landing-hero {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  text-align: center;
+  gap: 12px;
+  margin-bottom: 48px;
+}
+
+.landing-hero h1 {
+  font-size: 40px;
+  line-height: 48px;
+  letter-spacing: -1px;
+}
+
+.landing-lead {
+  color: var(--text-2);
+  font-size: 17px;
+  line-height: 26px;
+  margin: 0 0 8px;
+}
+
+.landing-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(280px, 1fr));
+  gap: 24px;
+}
+
+.landing-grid > div {
+  background: var(--tonal);
+  border-radius: 12px;
+  padding: 20px;
+  line-height: 22px;
+}
+
+.landing-grid h2 {
+  font-size: 18px;
+  margin-bottom: 8px;
+}
+
+.landing-grid ol {
+  padding-left: 20px;
+  margin: 0;
+}
+
+.landing-footer {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px 20px;
+  justify-content: center;
+  margin-top: 40px;
+  color: var(--text-2);
+  font-size: 13px;
+}
+
+.landing-footer a {
+  color: var(--link);
+}

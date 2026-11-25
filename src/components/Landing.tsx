@@ -1,0 +1,67 @@
+import Link from "next/link";
+import { Logo } from "./Icons";
+
+/** 로그인 전 공개 홈페이지: 앱 설명과 정책 링크. OAuth 심사의 '앱 홈페이지' 요건을 겸한다. */
+export default function Landing({ authError }: { authError?: string }) {
+  return (
+    <main className="landing">
+      {authError === "not_allowed" && (
+        <div className="notice">이 Google 계정은 subfeed 사용이 허용되지 않았습니다. 허용된 계정으로 다시 로그인하세요.</div>
+      )}
+      <div className="landing-hero">
+        <Logo size={72} />
+        <h1>subfeed</h1>
+        <p className="landing-lead">
+          YouTube 구독은 그대로 두고, 내가 고른 채널의 새 영상만 모아 보는 피드.
+          <br />
+          <span lang="en">A personal YouTube feed that shows only the subscribed channels you pick.</span>
+        </p>
+        <a className="pill-outline" href="/api/auth/login">
+          <span className="g-circle">G</span> Google 계정으로 로그인 / Sign in with Google
+        </a>
+      </div>
+
+      <section className="landing-grid">
+        <div>
+          <h2>어떻게 동작하나요</h2>
+          <ol>
+            <li>Google 계정으로 로그인하면 내 YouTube 구독 채널 목록을 <b>읽기 전용</b>으로 가져옵니다.</li>
+            <li>피드에 넣을 채널만 체크합니다. 구독을 취소하거나 바꾸지 않습니다.</li>
+            <li>고른 채널의 최신 영상이 시간순 그리드로 보이고, 누르면 YouTube 임베드 플레이어로 재생됩니다.</li>
+          </ol>
+        </div>
+        <div lang="en">
+          <h2>How it works</h2>
+          <ol>
+            <li>
+              Sign in with Google. subfeed reads your YouTube subscription list with the read-only scope
+              (<code>youtube.readonly</code>).
+            </li>
+            <li>Pick which subscribed channels belong in your feed. Nothing on your YouTube account is changed.</li>
+            <li>Recent videos from the picked channels appear in a grid and play in the official YouTube embedded player.</li>
+          </ol>
+        </div>
+        <div>
+          <h2>데이터 / Data</h2>
+          <p>
+            구독 목록과 채널 선택은 이 서비스 서버에 사용자별로만 저장되며 다른 곳에 공유하지 않습니다. Google 계정
+            설정에서 언제든 접근 권한을 철회할 수 있습니다.
+          </p>
+          <p lang="en">
+            Your subscription list and channel picks are stored only on this service&apos;s server, per user, and are
+            never shared or sold. You can revoke access at any time from your Google Account.
+          </p>
+        </div>
+      </section>
+
+      <footer className="landing-footer">
+        <Link href="/privacy">개인정보처리방침 · Privacy Policy</Link>
+        <Link href="/terms">이용약관 · Terms of Service</Link>
+        <a href="https://www.youtube.com/t/terms" target="_blank" rel="noreferrer">
+          YouTube Terms of Service
+        </a>
+        <span>Contact: hyunsh.cycle@gmail.com</span>
+      </footer>
+    </main>
+  );
+}

@@ -13,7 +13,9 @@ export async function GET(req: NextRequest) {
     if (key === MOCK_KEY) {
       return Response.json({ channels: mockChannels(), selected: store.selected, fetchedAt: Date.now() });
     }
-    if (!refresh && store.channels) {
+    // 개인정보처리방침: 저장한 구독 목록은 30일이 지나면 새로 받는다.
+    const stale = store.channels && Date.now() - store.channels.fetchedAt > 30 * 24 * 60 * 60 * 1000;
+    if (!refresh && store.channels && !stale) {
       return Response.json({ channels: store.channels.items, selected: store.selected, fetchedAt: store.channels.fetchedAt });
     }
     const items = await fetchSubscriptions(key);

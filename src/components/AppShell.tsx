@@ -312,6 +312,8 @@ function GuideContent() {
         subfeed · 구독을 끊지 않고 고른 채널만 보기
         <br />
         허용된 계정만 쓰는 개인 도구
+        <br />
+        <Link href="/privacy">개인정보처리방침</Link> · <Link href="/terms">이용약관</Link>
       </footer>
     </div>
   );
