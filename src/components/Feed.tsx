@@ -137,9 +137,6 @@ export default function Feed() {
                 {c.label}
               </button>
             ))}
-            <button className="chip" disabled aria-disabled title="게시물은 준비 중입니다">
-              게시물 <span className="chip-note">준비 중</span>
-            </button>
           </div>
         </div>
       )}

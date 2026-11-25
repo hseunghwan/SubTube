@@ -41,5 +41,5 @@ export type AuthStatus = {
   canWrite?: boolean;
 };
 
-/** 피드 칩: 전체 / 동영상 / Shorts / 라이브 (게시물은 준비 중) */
+/** 피드 칩: 전체 / 동영상 / Shorts / 라이브 */
 export type FeedKind = "all" | "video" | "short" | "live";
