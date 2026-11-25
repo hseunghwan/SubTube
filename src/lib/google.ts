@@ -1,0 +1,173 @@
+import { config, redirectUri } from "./config";
+import { loadStore, updateStore, type Tokens } from "./store";
+import type { Channel } from "./types";
+
+const AUTH_URL = "https://accounts.google.com/o/oauth2/v2/auth";
+const TOKEN_URL = "https://oauth2.googleapis.com/token";
+const API = "https://www.googleapis.com/youtube/v3";
+export const SCOPE = "https://www.googleapis.com/auth/youtube.readonly";
+
+export class NotLoggedInError extends Error {
+  constructor() {
+    super("로그인이 필요합니다");
+  }
+}
+
+export function buildAuthUrl(state: string): string {
+  const params = new URLSearchParams({
+    client_id: config.clientId,
+    redirect_uri: redirectUri,
+    response_type: "code",
+    scope: SCOPE,
+    access_type: "offline",
+    prompt: "consent",
+    include_granted_scopes: "true",
+    state,
+  });
+  return `${AUTH_URL}?${params}`;
+}
+
+type TokenResponse = {
+  access_token: string;
+  expires_in: number;
+  refresh_token?: string;
+  error?: string;
+  error_description?: string;
+};
+
+async function postToken(body: Record<string, string>): Promise<TokenResponse> {
+  const res = await fetch(TOKEN_URL, {
+    method: "POST",
+    headers: { "Content-Type": "application/x-www-form-urlencoded" },
+    body: new URLSearchParams({
+      client_id: config.clientId,
+      client_secret: config.clientSecret,
+      ...body,
+    }),
+  });
+  const json = (await res.json()) as TokenResponse;
+  if (!res.ok) throw new Error(`토큰 요청 실패: ${json.error} ${json.error_description ?? ""}`);
+  return json;
+}
+
+export async function exchangeCode(code: string): Promise<void> {
+  const t = await postToken({ code, grant_type: "authorization_code", redirect_uri: redirectUri });
+  await updateStore(false, (d) => {
+    d.tokens = {
+      accessToken: t.access_token,
+      refreshToken: t.refresh_token ?? d.tokens?.refreshToken,
+      expiresAt: Date.now() + t.expires_in * 1000,
+    };
+  });
+}
+
+async function getAccessToken(): Promise<string> {
+  const { tokens } = await loadStore(false);
+  if (!tokens) throw new NotLoggedInError();
+  if (tokens.expiresAt - 60_000 > Date.now()) return tokens.accessToken;
+  if (!tokens.refreshToken) throw new NotLoggedInError();
+  let t: TokenResponse;
+  try {
+    t = await postToken({ refresh_token: tokens.refreshToken, grant_type: "refresh_token" });
+  } catch {
+    // 리프레시 토큰이 폐기/만료됨(테스트 모드 앱은 7일 후 만료) → 다시 로그인
+    await updateStore(false, (d) => delete d.tokens);
+    throw new NotLoggedInError();
+  }
+  const next: Tokens = {
+    accessToken: t.access_token,
+    refreshToken: t.refresh_token ?? tokens.refreshToken,
+    expiresAt: Date.now() + t.expires_in * 1000,
+  };
+  await updateStore(false, (d) => (d.tokens = next));
+  return next.accessToken;
+}
+
+async function api<T>(pathname: string, params: Record<string, string>): Promise<T> {
+  const token = await getAccessToken();
+  const res = await fetch(`${API}/${pathname}?${new URLSearchParams(params)}`, {
+    headers: { Authorization: `Bearer ${token}` },
+    cache: "no-store",
+  });
+  if (res.status === 401) {
+    await updateStore(false, (d) => delete d.tokens);
+    throw new NotLoggedInError();
+  }
+  if (!res.ok) throw new Error(`YouTube API ${pathname} ${res.status}: ${await res.text()}`);
+  return (await res.json()) as T;
+}
+
+type Thumbs = Record<string, { url: string } | undefined>;
+
+type SubscriptionsPage = {
+  nextPageToken?: string;
+  items: {
+    snippet: { title: string; resourceId: { channelId: string }; thumbnails: Thumbs };
+  }[];
+};
+
+/** subscriptions.list mine=true 를 끝까지 페이지네이션 (페이지당 1 unit). */
+export async function fetchSubscriptions(): Promise<Channel[]> {
+  const out: Channel[] = [];
+  let pageToken: string | undefined;
+  do {
+    const page: SubscriptionsPage = await api("subscriptions", {
+      part: "snippet",
+      mine: "true",
+      maxResults: "50",
+      order: "alphabetical",
+      ...(pageToken ? { pageToken } : {}),
+    });
+    for (const it of page.items) {
+      const th = it.snippet.thumbnails;
+      out.push({
+        id: it.snippet.resourceId.channelId,
+        title: it.snippet.title,
+        thumbnail: (th.medium ?? th.default ?? th.high)?.url ?? "",
+      });
+    }
+    pageToken = page.nextPageToken;
+  } while (pageToken);
+  return out;
+}
+
+export type VideoDetails = { durationSec?: number; views?: number; isLive: boolean };
+
+type VideosPage = {
+  items: {
+    id: string;
+    contentDetails?: { duration?: string };
+    statistics?: { viewCount?: string };
+    snippet?: { liveBroadcastContent?: string };
+  }[];
+};
+
+/** videos.list 로 길이/조회수를 50개씩 일괄 조회 (호출당 1 unit). */
+export async function fetchVideoDetails(ids: string[]): Promise<Map<string, VideoDetails>> {
+  const out = new Map<string, VideoDetails>();
+  for (let i = 0; i < ids.length; i += 50) {
+    const chunk = ids.slice(i, i + 50);
+    const page: VideosPage = await api("videos", {
+      part: "contentDetails,statistics,snippet",
+      id: chunk.join(","),
+      maxResults: "50",
+      fields: "items(id,contentDetails/duration,statistics/viewCount,snippet/liveBroadcastContent)",
+    });
+    for (const v of page.items) {
+      out.set(v.id, {
+        durationSec: parseIsoDuration(v.contentDetails?.duration),
+        views: v.statistics?.viewCount ? Number(v.statistics.viewCount) : undefined,
+        isLive: v.snippet?.liveBroadcastContent === "live" || v.snippet?.liveBroadcastContent === "upcoming",
+      });
+    }
+  }
+  return out;
+}
+
+export function parseIsoDuration(iso?: string): number | undefined {
+  if (!iso) return undefined;
+  const m = /^P(?:(\d+)D)?T?(?:(\d+)H)?(?:(\d+)M)?(?:(\d+)S)?$/.exec(iso);
+  if (!m) return undefined;
+  const [, d, h, min, s] = m.map((x) => Number(x ?? 0));
+  return d * 86400 + h * 3600 + min * 60 + s;
+}
