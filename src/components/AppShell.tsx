@@ -130,10 +130,12 @@ function Masthead({ onMenu }: { onMenu: () => void }) {
     if (pathname !== "/") router.push(q ? `/?q=${encodeURIComponent(q)}` : "/");
   }
 
+  // YouTube 처럼 지우면 검색창은 열린 채로 두고 입력칸에 커서를 둔다.
   function clear() {
     setDraft("");
     setQuery("");
-    inputRef.current?.focus();
+    setMobileSearch(true);
+    requestAnimationFrame(() => inputRef.current?.focus());
   }
 
   // YouTube 처럼 검색어가 있으면 좁은 화면에서도 검색창을 펼친 채로 둔다.
