@@ -273,7 +273,15 @@ function useSearchHistory() {
       load() {
         if (loaded.current) return;
         loaded.current = true;
-        getJson<{ items: string[] }>("/api/search-history").then((r) => r.ok && setItems(r.data.items));
+        // 불러오는 사이 추가한 검색어가 덮이지 않게 합친다.
+        getJson<{ items: string[] }>("/api/search-history").then(
+          (r) =>
+            r.ok &&
+            setItems((xs) => {
+              const seen = new Set(xs.map((x) => x.toLowerCase()));
+              return [...xs, ...r.data.items.filter((x) => !seen.has(x.toLowerCase()))].slice(0, 30);
+            }),
+        );
       },
       add(q: string) {
         setItems((xs) => [q, ...xs.filter((x) => x.toLowerCase() !== q.toLowerCase())].slice(0, 30));
