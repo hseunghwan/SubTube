@@ -26,6 +26,7 @@ export default function Feed() {
   const [filter, setFilter] = useState<string | null>(null);
   const [playing, setPlaying] = useState<Video | null>(null);
   const [refreshing, setRefreshing] = useState(false);
+  const [authError, setAuthError] = useState<string | null>(null);
 
   const load = useCallback(async (force: boolean) => {
     const st = await getJson<StatusResponse>("/api/status");
@@ -51,6 +52,7 @@ export default function Feed() {
   useEffect(() => {
     // eslint-disable-next-line react-hooks/set-state-in-effect -- 마운트 시 1회 데이터 로드
     load(false);
+    setAuthError(new URLSearchParams(location.search).get("auth_error"));
   }, [load]);
 
   const closePlayer = useCallback(() => setPlaying(null), []);
@@ -120,6 +122,12 @@ export default function Feed() {
         </button>
       </div>
 
+      {authError && (
+        <div className="banner">
+          로그인에 실패했습니다 ({authError}). Google 콘솔의 리디렉션 URI가 <code>/api/auth/callback</code>과 정확히
+          같은지, 테스트 사용자에 계정이 추가돼 있는지, 브라우저를 <code>localhost</code> 주소로 열었는지 확인하세요.
+        </div>
+      )}
       <main className="page">
         {state.kind === "loading" && (
           <div className="grid">
