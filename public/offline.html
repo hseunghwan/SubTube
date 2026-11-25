@@ -1,0 +1,23 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>오프라인 · subfeed</title>
+<style>
+  :root { color-scheme: light dark; }
+  body { margin: 0; min-height: 100vh; display: grid; place-items: center; font-family: Roboto, "Apple SD Gothic Neo", sans-serif; background: #0f0f0f; color: #f1f1f1; text-align: center; }
+  @media (prefers-color-scheme: light) { body { background: #fff; color: #0f0f0f; } }
+  img { width: 64px; height: 64px; }
+  button { margin-top: 16px; height: 36px; padding: 0 16px; border-radius: 18px; border: 1px solid #888; background: none; color: inherit; font: inherit; cursor: pointer; }
+</style>
+</head>
+<body>
+<div>
+  <img src="/icons/logo.svg" alt="">
+  <h2>오프라인입니다</h2>
+  <p>네트워크에 연결되면 피드를 다시 불러옵니다.</p>
+  <button onclick="location.reload()">다시 시도</button>
+</div>
+</body>
+</html>
