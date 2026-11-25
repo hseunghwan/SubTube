@@ -426,17 +426,36 @@ export async function fetchMyPlaylists(key: StoreKey): Promise<Playlist[]> {
 
 /** 재생목록에 이 영상이 있으면 그 항목 ID(1 unit). */
 export async function findPlaylistItem(key: StoreKey, playlistId: string, videoId: string): Promise<string | null> {
-  const page: { items: { id: string }[] } = await api(key, "playlistItems", {
+  let page: { items: { id: string }[] };
+  try {
+    page = await api(key, "playlistItems", {
     part: "id",
     playlistId,
     videoId,
     maxResults: "1",
     fields: "items(id)",
-  });
+    });
+  } catch (e) {
+    // 방금 만든 재생목록은 잠깐 동안 playlistNotFound 로 보인다(최종 일관성) → 아직 비어 있는 것으로 본다.
+    if (e instanceof YouTubeApiError && e.status === 404) return null;
+    throw e;
+  }
   return page.items[0]?.id ?? null;
 }
 
 export async function addToPlaylist(key: StoreKey, playlistId: string, videoId: string): Promise<string> {
+  // 방금 만든 재생목록이면 잠깐 404 가 날 수 있어 짧게 다시 시도한다.
+  for (let i = 0; ; i++) {
+    try {
+      return await insertPlaylistItem(key, playlistId, videoId);
+    } catch (e) {
+      if (!(e instanceof YouTubeApiError && e.status === 404) || i >= 3) throw e;
+      await new Promise((r) => setTimeout(r, 800 * (i + 1)));
+    }
+  }
+}
+
+async function insertPlaylistItem(key: StoreKey, playlistId: string, videoId: string): Promise<string> {
   const r: { id: string } = await api(
     key,
     "playlistItems",
