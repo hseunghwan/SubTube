@@ -7,6 +7,8 @@ export type Tokens = {
   accessToken: string;
   refreshToken?: string;
   expiresAt: number; // epoch ms
+  /** 승인된 범위(공백 구분). 예전 토큰에는 없다. */
+  scope?: string;
 };
 
 export type StoreData = {

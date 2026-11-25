@@ -5,7 +5,24 @@ import type { Channel, Video } from "./types";
 const AUTH_URL = "https://accounts.google.com/o/oauth2/v2/auth";
 const TOKEN_URL = "https://oauth2.googleapis.com/token";
 const API = "https://www.googleapis.com/youtube/v3";
-export const SCOPE = "openid email https://www.googleapis.com/auth/youtube.readonly";
+/**
+ * youtube.force-ssl: 구독·영상 읽기에 더해 고정 댓글(commentThreads.list 는 readonly 를 거부),
+ * 사용자가 누른 좋아요/싫어요(videos.rate), 재생목록 저장(playlists·playlistItems)을 모두 덮는 가장 좁은 범위.
+ * Google 분류는 '민감한 범위'(제한 아님).
+ */
+export const WRITE_SCOPE = "https://www.googleapis.com/auth/youtube.force-ssl";
+export const SCOPE = `openid email ${WRITE_SCOPE}`;
+
+/** 쓰기 범위가 없는 예전 토큰으로 쓰기/댓글 API 를 부른 경우 → 다시 동의 받아야 한다. */
+export class ScopeError extends Error {
+  constructor() {
+    super("YouTube 권한을 다시 승인해야 합니다");
+  }
+}
+
+export function hasWriteScope(t?: Tokens): boolean {
+  return !!t?.scope?.split(" ").includes(WRITE_SCOPE);
+}
 
 export class NotLoggedInError extends Error {
   constructor() {
@@ -32,6 +49,7 @@ type TokenResponse = {
   id_token?: string;
   expires_in: number;
   refresh_token?: string;
+  scope?: string;
   error?: string;
   error_description?: string;
 };
@@ -77,6 +95,7 @@ export async function exchangeCode(code: string): Promise<{ identity: GoogleIden
       accessToken: t.access_token,
       refreshToken: t.refresh_token,
       expiresAt: Date.now() + t.expires_in * 1000,
+      scope: t.scope,
     },
   };
 }
@@ -112,6 +131,7 @@ async function getAccessToken(key: StoreKey, forceRefresh = false): Promise<stri
     accessToken: t.access_token,
     refreshToken: t.refresh_token ?? tokens.refreshToken,
     expiresAt: Date.now() + t.expires_in * 1000,
+    scope: t.scope ?? tokens.scope,
   };
   await updateStore(key, (d) => (d.tokens = next));
   return next.accessToken;
@@ -125,6 +145,11 @@ async function api<T>(key: StoreKey, pathname: string, params: Record<string, st
   // refresh 자체가 invalid_grant 면 getAccessToken 이 토큰을 지우고 NotLoggedInError 를 던진다.
   if (res.status === 401) res = await call(await getAccessToken(key, true));
   if (res.status === 401) throw new NotLoggedInError();
+  if (res.status === 403) {
+    const body = await res.text();
+    if (/insufficient(Permissions| authentication scopes)|ACCESS_TOKEN_SCOPE_INSUFFICIENT/i.test(body)) throw new ScopeError();
+    throw new Error(`YouTube API ${pathname} 403: ${body}`);
+  }
   if (!res.ok) throw new Error(`YouTube API ${pathname} ${res.status}: ${await res.text()}`);
   return (await res.json()) as T;
 }

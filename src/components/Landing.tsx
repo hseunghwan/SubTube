@@ -25,8 +25,9 @@ export default function Landing({ authError }: { authError?: string }) {
         <div>
           <h2>어떻게 동작하나요</h2>
           <ol>
-            <li>Google 계정으로 로그인하면 내 YouTube 구독 채널 목록을 <b>읽기 전용</b>으로 가져옵니다.</li>
+            <li>Google 계정으로 로그인하면 내 YouTube 구독 채널 목록을 가져옵니다.</li>
             <li>피드에 넣을 채널만 체크합니다. 구독을 취소하거나 바꾸지 않습니다.</li>
+            <li>내가 누를 때만 좋아요·싫어요를 남기거나 영상을 내 재생목록에 저장합니다.</li>
             <li>고른 채널의 최신 영상이 시간순 그리드로 보이고, 누르면 YouTube 임베드 플레이어로 재생됩니다.</li>
           </ol>
         </div>
@@ -34,10 +35,10 @@ export default function Landing({ authError }: { authError?: string }) {
           <h2>How it works</h2>
           <ol>
             <li>
-              Sign in with Google. subfeed reads your YouTube subscription list with the read-only scope
-              (<code>youtube.readonly</code>).
+              Sign in with Google. subfeed reads your YouTube subscription list (scope <code>youtube.force-ssl</code>).
             </li>
-            <li>Pick which subscribed channels belong in your feed. Nothing on your YouTube account is changed.</li>
+            <li>Pick which subscribed channels belong in your feed. Your subscriptions are never changed.</li>
+            <li>Only when you tap the button, subfeed likes or dislikes a video or saves it to one of your playlists.</li>
             <li>Recent videos from the picked channels appear in a grid and play in the official YouTube embedded player.</li>
           </ol>
         </div>

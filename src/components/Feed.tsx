@@ -103,6 +103,14 @@ export default function Feed() {
           )}
         </div>
       )}
+      {status?.mode === "live" && status.loggedIn && status.canWrite === false && (
+        <div className="notice">
+          좋아요·싫어요, 재생목록 저장, 고정 댓글을 쓰려면 YouTube 권한을 한 번 더 승인해 주세요.{" "}
+          <a className="pill-btn" href="/api/auth/login">
+            권한 승인
+          </a>
+        </div>
+      )}
       {status?.mode === "mock" && (
         <div className="notice">
           <b>목업 모드</b> — Google OAuth 키가 없어 가상 채널/영상을 보여줍니다. <code>.env.local</code>에{" "}
@@ -180,7 +188,7 @@ export default function Feed() {
 
       {feed.kind === "login" && (
         <Empty title="Google 계정으로 로그인하세요">
-          허용된 Google 계정만 쓸 수 있습니다. 계정 이메일과 YouTube 읽기 권한(youtube.readonly)만 요청합니다.
+          허용된 Google 계정만 쓸 수 있습니다. 계정 이메일과 YouTube 권한(youtube.force-ssl)을 요청하며, 쓰기는 내가 누른 좋아요·재생목록 저장에만 씁니다.
           <a className="pill-outline" href="/api/auth/login">
             <span className="g-circle">G</span> 로그인
           </a>

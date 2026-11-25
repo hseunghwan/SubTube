@@ -29,11 +29,27 @@ export default function PrivacyPage() {
           to keep each user&apos;s data separate.
         </li>
         <li>
-          <b>https://www.googleapis.com/auth/youtube.readonly</b>: 내 구독 채널 목록(subscriptions.list mine=true), 직접 추가한
-          채널의 이름·썸네일(channels.list)과 피드에 보이는 영상의 길이·조회수·라이브 여부(videos.list)를 읽습니다. 읽기 전용이며 구독·재생목록·댓글 등을
-          만들거나 바꾸거나 지우지 않습니다. / Read-only access to your subscription list, the title and thumbnail of channels you add by ID, and to the duration, view
-          count and live status of videos shown in your feed. subfeed never creates, modifies or deletes anything on
-          your YouTube account.
+          <b>https://www.googleapis.com/auth/youtube.force-ssl</b>: 아래 일에만 씁니다. / Used only for the following.
+          <ul>
+            <li>
+              읽기: 내 구독 채널 목록(subscriptions.list mine=true), 직접 추가한 채널의 이름·썸네일(channels.list), 피드 영상의
+              길이·조회수·좋아요 수·라이브 여부(videos.list), 시청 화면에 보여 줄 채널 주인의 댓글(commentThreads.list), 내 재생목록
+              목록(playlists.list)과 내 좋아요 상태(videos.getRating). / Reading your subscriptions, channel names and
+              thumbnails, video details and like counts, the channel owner&apos;s pinned comment, your playlists and your
+              rating of a video.
+            </li>
+            <li>
+              쓰기(내가 버튼을 누를 때만, 그 영상 하나에 대해): 좋아요·싫어요·평가 취소(videos.rate), 재생목록에 넣기·빼기
+              (playlistItems.insert/delete), 내가 이름을 정한 재생목록 만들기(playlists.insert). / Writing, only when you tap
+              the button and only for that one video: like, dislike or clear your rating, add it to or remove it from a
+              playlist, or create a playlist you name.
+            </li>
+            <li>
+              하지 않는 일: 영상·댓글·자막을 올리거나 고치거나 지우지 않고, 구독을 바꾸지 않으며, 사용자가 누르지 않은 쓰기는
+              하지 않습니다. / subfeed never uploads, edits or deletes videos, comments or captions, never changes your
+              subscriptions, and never writes anything you did not tap.
+            </li>
+          </ul>
         </li>
       </ul>
 

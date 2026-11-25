@@ -37,12 +37,13 @@ export async function GET(req: NextRequest) {
   }
 
   await migrateLegacy(identity.sub);
-  await updateStore(identity.sub, (d) => {
+  const saved = await updateStore(identity.sub, (d) => {
     d.email = identity.email;
     d.tokens = { ...tokens, refreshToken: tokens.refreshToken ?? d.tokens?.refreshToken };
   });
 
-  const res = to("/channels");
+  // 권한 추가로 다시 동의한 경우처럼 이미 고른 채널이 있으면 피드로, 처음이면 채널 고르기로.
+  const res = to(saved.selected.length ? "/" : "/channels");
   res.cookies.set(SESSION_COOKIE, await encodeSession(identity.sub, identity.email), sessionCookieOptions);
   return res;
 }

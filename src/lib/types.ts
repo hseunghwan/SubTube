@@ -37,6 +37,8 @@ export type AuthStatus = {
   email?: string;
   /** 상단바 아바타 이미지 URL */
   picture?: string;
+  /** youtube.force-ssl 승인 여부(좋아요·저장·고정 댓글) */
+  canWrite?: boolean;
 };
 
 /** 피드 칩: 전체 / 동영상 / Shorts / 라이브 (게시물은 준비 중) */
