@@ -1,11 +1,11 @@
 "use client";
 
 import { useEffect, useState } from "react";
+import { AutoThemeIcon, MoonIcon, SunIcon } from "./Icons";
 
 type Theme = "system" | "light" | "dark";
 const NEXT: Record<Theme, Theme> = { system: "dark", dark: "light", light: "system" };
-const ICON: Record<Theme, string> = { system: "◐", dark: "☾", light: "☀" };
-const LABEL: Record<Theme, string> = { system: "시스템 테마", dark: "다크 모드", light: "라이트 모드" };
+const LABEL: Record<Theme, string> = { system: "기기 테마 사용", dark: "어두운 테마", light: "밝은 테마" };
 
 export default function ThemeToggle() {
   const [theme, setTheme] = useState<Theme>("system");
@@ -30,9 +30,10 @@ export default function ThemeToggle() {
     } catch {}
   }
 
+  const Icon = theme === "dark" ? MoonIcon : theme === "light" ? SunIcon : AutoThemeIcon;
   return (
-    <button className="icon-btn" onClick={cycle} title={`${LABEL[theme]} (클릭해서 변경)`} aria-label={LABEL[theme]}>
-      {ICON[theme]}
+    <button className="icon-btn" onClick={cycle} title={`${LABEL[theme]} (클릭해서 변경)`} aria-label={`테마: ${LABEL[theme]}`}>
+      <Icon />
     </button>
   );
 }

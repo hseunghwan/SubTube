@@ -5,10 +5,12 @@ import Link from "next/link";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { getJson, putJson } from "@/lib/client";
 import type { Channel } from "@/lib/types";
+import { useData } from "./DataProvider";
 
 type ChannelsResponse = { channels: Channel[]; selected: string[]; fetchedAt: number };
 
 export default function ChannelPicker() {
+  const { reload, setSelectedLocal } = useData();
   const [channels, setChannels] = useState<Channel[] | null>(null);
   const [selected, setSelected] = useState<Set<string>>(new Set());
   const [fetchedAt, setFetchedAt] = useState<number | null>(null);
@@ -41,7 +43,11 @@ export default function ChannelPicker() {
     if (saveTimer.current) clearTimeout(saveTimer.current);
     saveTimer.current = setTimeout(() => {
       putJson("/api/selection", { selected: [...next] })
-        .then(() => setSaveState("saved"))
+        .then(() => {
+          setSaveState("saved");
+          setSelectedLocal([...next]);
+          reload(false);
+        })
         .catch(() => setSaveState("error"));
     }, 300);
   }
@@ -71,13 +77,13 @@ export default function ChannelPicker() {
 
   if (error) {
     return (
-      <main className="page">
+      <main className="picker">
         <div className="empty">
           <h2>{error.login ? "Google 계정으로 로그인하세요" : "구독 목록을 불러오지 못했습니다"}</h2>
           {error.login ? "로그인하면 내 구독 채널 목록을 가져옵니다." : error.message}
           {error.login && (
             <div style={{ marginTop: 16 }}>
-              <a className="btn btn-primary" href="/api/auth/login">
+              <a className="pill-outline" href="/api/auth/login">
                 Google 로그인
               </a>
             </div>
@@ -90,7 +96,9 @@ export default function ChannelPicker() {
   const saveText = { idle: "", saving: "저장 중…", saved: "저장됨", error: "저장 실패" }[saveState];
 
   return (
-    <main className="page">
+    <main className="picker">
+      <h1 className="page-title">채널 선택</h1>
+      <p className="page-desc">피드에 넣을 구독 채널을 체크하세요. 선택은 바로 저장됩니다.</p>
       <div className="picker-bar">
         <input
           className="search"
@@ -102,13 +110,13 @@ export default function ChannelPicker() {
         <button className="chip" aria-pressed={onlySelected} onClick={() => setOnlySelected((v) => !v)}>
           선택한 것만
         </button>
-        <button className="btn" onClick={() => setShown(true)} disabled={!shown.length}>
+        <button className="pill-btn" onClick={() => setShown(true)} disabled={!shown.length}>
           보이는 채널 모두 선택
         </button>
-        <button className="btn" onClick={() => setShown(false)} disabled={!shown.length}>
+        <button className="pill-btn" onClick={() => setShown(false)} disabled={!shown.length}>
           모두 해제
         </button>
-        <button className="btn" onClick={() => load(true)} disabled={loading} title="YouTube에서 구독 목록을 다시 가져옵니다">
+        <button className="pill-btn" onClick={() => load(true)} disabled={loading} title="YouTube에서 구독 목록을 다시 가져옵니다">
           {loading ? "불러오는 중…" : "↻ 구독 목록 다시 가져오기"}
         </button>
         <span className="count">

@@ -1,0 +1,65 @@
+// subfeed 자체 아이콘. 24px 그리드의 단순한 선/면 도형으로 직접 그렸다.
+type P = { size?: number };
+const svg = (size: number, children: React.ReactNode, fill = true) => (
+  <svg
+    width={size}
+    height={size}
+    viewBox="0 0 24 24"
+    fill={fill ? "currentColor" : "none"}
+    stroke={fill ? "none" : "currentColor"}
+    strokeWidth={fill ? 0 : 2}
+    strokeLinecap="round"
+    strokeLinejoin="round"
+    aria-hidden
+    focusable="false"
+  >
+    {children}
+  </svg>
+);
+
+export const MenuIcon = ({ size = 24 }: P) =>
+  svg(size, <path d="M3 6h18M3 12h18M3 18h18" />, false);
+export const HomeIcon = ({ size = 24, filled }: P & { filled?: boolean }) =>
+  filled
+    ? svg(size, <path d="M12 3 3 10v11h6v-6h6v6h6V10z" />)
+    : svg(size, <path d="M4 10.5 12 4l8 6.5V20h-5v-6H9v6H4z" />, false);
+export const ChecklistIcon = ({ size = 24 }: P) =>
+  svg(size, <path d="M10 6h11M10 12h11M10 18h11M3 6l1.5 1.5L7 5M3 12l1.5 1.5L7 11M3 18l1.5 1.5L7 17" />, false);
+export const SearchIcon = ({ size = 24 }: P) =>
+  svg(size, <><circle cx="10.5" cy="10.5" r="6.5" /><path d="m15.5 15.5 5 5" /></>, false);
+export const RefreshIcon = ({ size = 24 }: P) =>
+  svg(size, <><path d="M20 11a8 8 0 1 0-2.3 5.7" /><path d="M20 4v7h-7" /></>, false);
+export const SunIcon = ({ size = 24 }: P) =>
+  svg(size, <><circle cx="12" cy="12" r="4" /><path d="M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4" /></>, false);
+export const MoonIcon = ({ size = 24 }: P) =>
+  svg(size, <path d="M20 14.5A8 8 0 0 1 9.5 4 8 8 0 1 0 20 14.5z" />, false);
+export const AutoThemeIcon = ({ size = 24 }: P) =>
+  svg(size, <><circle cx="12" cy="12" r="8.5" /><path d="M12 3.5v17a8.5 8.5 0 0 0 0-17z" fill="currentColor" /></>, false);
+export const ShortsOffIcon = ({ size = 24 }: P) =>
+  svg(size, <><rect x="6" y="3" width="12" height="18" rx="3" /><path d="m10.5 9.5 4 2.5-4 2.5z" /><path d="M3 3l18 18" /></>, false);
+export const NewTabIcon = ({ size = 24 }: P) =>
+  svg(size, <><path d="M14 4h6v6M20 4l-9 9" /><path d="M18 14v5a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1V7a1 1 0 0 1 1-1h5" /></>, false);
+export const ChevronRight = ({ size = 24 }: P) => svg(size, <path d="m9 6 6 6-6 6" />, false);
+export const LogoutIcon = ({ size = 24 }: P) =>
+  svg(size, <><path d="M15 4h4a1 1 0 0 1 1 1v14a1 1 0 0 1-1 1h-4" /><path d="M10 8l-4 4 4 4M6 12h10" /></>, false);
+export const CheckIcon = ({ size = 24 }: P) => svg(size, <path d="m5 12 5 5 9-10" />, false);
+export const CloseIcon = ({ size = 24 }: P) => svg(size, <path d="M6 6l12 12M18 6 6 18" />, false);
+export const ArrowLeftIcon = ({ size = 24 }: P) => svg(size, <path d="M20 12H4m6-6-6 6 6 6" />, false);
+
+/** subfeed 로고: 그라디언트 라운드 사각형 + 피드 막대 3개. */
+export function Logo({ size = 28 }: P) {
+  return (
+    <svg width={size} height={size} viewBox="0 0 64 64" aria-hidden>
+      <defs>
+        <linearGradient id="sf-logo" x1="0" y1="0" x2="1" y2="1">
+          <stop offset="0" stopColor="#3d63dd" />
+          <stop offset="1" stopColor="#8a5cf6" />
+        </linearGradient>
+      </defs>
+      <rect width="64" height="64" rx="16" fill="url(#sf-logo)" />
+      <rect x="14" y="17" width="36" height="7" rx="3.5" fill="#fff" />
+      <rect x="14" y="29" width="28" height="7" rx="3.5" fill="#fff" opacity=".85" />
+      <rect x="14" y="41" width="20" height="7" rx="3.5" fill="#fff" opacity=".7" />
+    </svg>
+  );
+}

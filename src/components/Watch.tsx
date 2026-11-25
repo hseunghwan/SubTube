@@ -1,0 +1,115 @@
+"use client";
+
+/* eslint-disable @next/next/no-img-element -- 썸네일/아바타 원본 URL 사용 */
+import Link from "next/link";
+import { useMemo, useState } from "react";
+import { formatViews, timeAgo } from "@/lib/format";
+import { MOCK_PLAYBACK_VIDEO_ID } from "@/lib/mock";
+import { useData } from "./DataProvider";
+import EmbedFrame from "./EmbedFrame";
+import { NewTabIcon } from "./Icons";
+import { ThumbBadge } from "./VideoCard";
+
+export default function Watch({ id }: { id: string | null }) {
+  const { feed, channels, status, settings } = useData();
+  const [expanded, setExpanded] = useState(false);
+  const [onlyChannel, setOnlyChannel] = useState(false);
+
+  const videos = useMemo(() => (feed.kind === "ready" ? feed.videos : []), [feed]);
+  const video = videos.find((v) => v.id === id);
+  const avatar = channels.find((c) => c.id === video?.channelId)?.thumbnail;
+  const embedId = status?.mode === "mock" ? MOCK_PLAYBACK_VIDEO_ID : id;
+
+  const upNext = useMemo(
+    () =>
+      videos.filter(
+        (v) =>
+          v.id !== id &&
+          (!settings.hideShorts || !v.isShort) &&
+          (!onlyChannel || v.channelId === video?.channelId),
+      ),
+    [videos, id, settings.hideShorts, onlyChannel, video?.channelId],
+  );
+
+  if (!id || !embedId) {
+    return <div className="empty"><h2>영상 ID가 없습니다</h2></div>;
+  }
+
+  const title = video?.title ?? (feed.kind === "loading" ? "" : "피드에 없는 영상");
+  const watchUrl = `https://www.youtube.com/watch?v=${embedId}`;
+
+  return (
+    <div className="watch">
+      <div className="watch-primary">
+        <div className="player">
+          <EmbedFrame id={embedId} title={title || "player"} />
+        </div>
+        <div className="watch-meta">
+          <h1 className="watch-title">{title}</h1>
+          <div className="watch-row">
+            <div className="owner">
+              {avatar ? <img className="owner-avatar" src={avatar} alt="" /> : <span className="owner-avatar" />}
+              <div className="owner-text">
+                <div className="owner-name">{video?.channelTitle}</div>
+                <div className="owner-sub">{video ? timeAgo(video.publishedAt) + " 업로드" : ""}</div>
+              </div>
+            </div>
+            <div className="watch-actions">
+              <a className="pill-btn" href={watchUrl} target="_blank" rel="noreferrer">
+                <NewTabIcon size={20} /> YouTube에서 열기
+              </a>
+            </div>
+          </div>
+          {video && (
+            <div
+              className={`description${expanded ? " expanded" : ""}`}
+              onClick={() => setExpanded(true)}
+              role={expanded ? undefined : "button"}
+            >
+              <div className="desc-info">
+                {[formatViews(video.views), timeAgo(video.publishedAt), new Date(video.publishedAt).toLocaleDateString("ko")]
+                  .filter(Boolean)
+                  .join("  ")}
+              </div>
+              <div className="desc-text">{video.description || "설명이 없습니다."}</div>
+              <button
+                className="desc-more"
+                onClick={(e) => {
+                  e.stopPropagation();
+                  setExpanded((x) => !x);
+                }}
+              >
+                {expanded ? "간략히" : "...더보기"}
+              </button>
+            </div>
+          )}
+        </div>
+      </div>
+      <div className="watch-secondary">
+        <div className="chips">
+          <button className="chip" aria-pressed={!onlyChannel} onClick={() => setOnlyChannel(false)}>
+            모두
+          </button>
+          {video && (
+            <button className="chip" aria-pressed={onlyChannel} onClick={() => setOnlyChannel(true)}>
+              {video.channelTitle} 제공
+            </button>
+          )}
+        </div>
+        {upNext.slice(0, 40).map((v) => (
+          <Link key={v.id} href={`/watch?v=${v.id}`} className="compact">
+            <div className="compact-thumb">
+              <img src={v.thumbnail} alt="" loading="lazy" />
+              <ThumbBadge video={v} />
+            </div>
+            <div className="compact-meta">
+              <h3>{v.title}</h3>
+              <div className="compact-sub">{v.channelTitle}</div>
+              <div className="compact-sub">{[formatViews(v.views), timeAgo(v.publishedAt)].filter(Boolean).join(" • ")}</div>
+            </div>
+          </Link>
+        ))}
+      </div>
+    </div>
+  );
+}

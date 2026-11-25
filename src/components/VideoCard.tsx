@@ -1,43 +1,49 @@
 /* eslint-disable @next/next/no-img-element -- i.ytimg.com 썸네일을 그대로 쓴다 */
+import Link from "next/link";
 import { formatDuration, formatViews, timeAgo } from "@/lib/format";
 import type { Video } from "@/lib/types";
 
-type Props = { video: Video; avatar?: string; onOpen: (v: Video) => void };
+type Props = { video: Video; avatar?: string; onOpen: (v: Video, e: React.MouseEvent) => void };
+
+export function ThumbBadge({ video }: { video: Video }) {
+  const duration = formatDuration(video.durationSec);
+  if (video.isLive) return <span className="badge badge-live">실시간</span>;
+  if (video.isShort) return <span className="badge">Shorts</span>;
+  return duration ? <span className="badge">{duration}</span> : null;
+}
 
 export default function VideoCard({ video, avatar, onOpen }: Props) {
-  const duration = formatDuration(video.durationSec);
-  const sub = [formatViews(video.views), timeAgo(video.publishedAt)].filter(Boolean).join(" · ");
+  const sub = [formatViews(video.views), timeAgo(video.publishedAt)].filter(Boolean).join(" • ");
+  const href = `/watch?v=${video.id}`;
   return (
-    <button className="card" onClick={() => onOpen(video)} title={video.title}>
-      <div className="thumb">
+    <div className="rich-item">
+      <Link href={href} className="thumb" onClick={(e) => onOpen(video, e)} tabIndex={-1} aria-hidden>
         <img src={video.thumbnail} alt="" loading="lazy" />
-        {video.isLive ? (
-          <span className="badge badge-live">LIVE</span>
-        ) : video.isShort ? (
-          <span className="badge">Shorts</span>
-        ) : duration ? (
-          <span className="badge">{duration}</span>
-        ) : null}
-      </div>
-      <div className="meta">
+        <ThumbBadge video={video} />
+      </Link>
+      <div className="details">
         {avatar ? <img className="avatar" src={avatar} alt="" loading="lazy" /> : <span className="avatar" />}
-        <div className="meta-text">
-          <h3 className="title">{video.title}</h3>
-          <div className="sub">{video.channelTitle}</div>
-          <div className="sub">{sub}</div>
+        <div className="meta">
+          <h3 className="video-title">
+            <Link href={href} onClick={(e) => onOpen(video, e)} title={video.title}>
+              {video.title}
+            </Link>
+          </h3>
+          <div className="byline">{video.channelTitle}</div>
+          <div className="byline">{sub}</div>
         </div>
       </div>
-    </button>
+    </div>
   );
 }
 
 export function SkeletonCard() {
   return (
-    <div className="card skeleton" aria-hidden>
+    <div className="rich-item skeleton" aria-hidden>
       <div className="thumb" />
-      <div className="meta">
+      <div className="details">
         <span className="avatar" />
-        <div className="meta-text" style={{ flex: 1 }}>
+        <div className="meta" style={{ flex: 1 }}>
           <div className="sk-line" style={{ width: "90%" }} />
           <div className="sk-line" style={{ width: "60%" }} />
         </div>
