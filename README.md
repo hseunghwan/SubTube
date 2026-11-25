@@ -49,7 +49,7 @@ npm run dev                  # http://localhost:3417
 | 데이터 | `~/workspace/subfeed/data/` (`users/<google-sub>.json`, `.session-secret`), 권한 700/600 |
 | 서비스 | LaunchAgent `com.cycle.subfeed` (`deploy/com.cycle.subfeed.plist` → `~/Library/LaunchAgents/`), `next start -H 127.0.0.1 -p 3417`, KeepAlive |
 | 로그 | `~/Library/Logs/subfeed.log` |
-| 터널 | `~/.cloudflared/config.yml` 의 `subfeed.cycle1223.com → http://127.0.0.1:3417` (예전 주소 `tube.cycle1223.com` 도 같은 포트로 받아 앱이 새 주소로 301 리디렉트, `SUBFEED_LEGACY_HOSTS`) (터널 `cycle1223`, LaunchDaemon `com.cycle1223.tunnel`) |
+| 터널 | `~/.cloudflared/config.yml` 의 `subfeed.cycle1223.com → http://127.0.0.1:3417` (터널 `cycle1223`, LaunchDaemon `com.cycle1223.tunnel`) |
 
 자주 쓰는 명령:
 
