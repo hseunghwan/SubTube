@@ -203,3 +203,48 @@ export function parseIsoDuration(iso?: string): number | undefined {
   const [, d, h, min, s] = m.map((x) => Number(x ?? 0));
   return d * 86400 + h * 3600 + min * 60 + s;
 }
+
+type ChannelsPage = { items?: { id: string; snippet: { title: string; thumbnails: Thumbs } }[] };
+
+/**
+ * 사용자가 입력한 채널 ID / 채널 URL / @handle 을 channels.list 로 확인한다(호출당 1 unit).
+ * 형식이 틀리면 Error("bad_input"), 채널이 없으면 null.
+ */
+export async function resolveChannel(key: StoreKey, input: string): Promise<Channel | null> {
+  const query = parseChannelInput(input);
+  if (!query) throw new Error("bad_input");
+  const page: ChannelsPage = await api(key, "channels", {
+    part: "snippet",
+    ...query,
+    fields: "items(id,snippet/title,snippet/thumbnails)",
+  });
+  const it = page.items?.[0];
+  if (!it) return null;
+  const th = it.snippet.thumbnails;
+  return { id: it.id, title: it.snippet.title, thumbnail: (th.medium ?? th.default ?? th.high)?.url ?? "" };
+}
+
+const CHANNEL_ID = /^UC[\w-]{22}$/;
+const HANDLE = /^@?([\w.\-·\p{L}\p{N}]{3,100})$/u;
+
+export function parseChannelInput(raw: string): { id: string } | { forHandle: string } | null {
+  const s = raw.trim();
+  if (!s || s.length > 300) return null;
+  if (CHANNEL_ID.test(s)) return { id: s };
+  let path = s;
+  if (/^(https?:\/\/)?([\w-]+\.)?youtube\.com\//i.test(s)) {
+    try {
+      path = decodeURIComponent(new URL(/^https?:/i.test(s) ? s : `https://${s}`).pathname);
+    } catch {
+      return null;
+    }
+    const seg = path.split("/").filter(Boolean);
+    if (seg[0] === "channel" && seg[1] && CHANNEL_ID.test(seg[1])) return { id: seg[1] };
+    if (!seg[0]?.startsWith("@")) return null;
+    path = seg[0];
+  } else if (!s.startsWith("@")) {
+    return null;
+  }
+  const m = path.match(HANDLE);
+  return m ? { forHandle: `@${m[1]}` } : null;
+}

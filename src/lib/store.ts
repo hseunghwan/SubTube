@@ -13,11 +13,13 @@ export type StoreData = {
   email?: string;
   tokens?: Tokens;
   channels?: { fetchedAt: number; items: Channel[] };
+  /** 구독하지 않고 직접 추가한 채널. 예전 파일에는 없으므로 기본값 []. */
+  extraChannels: Channel[];
   selected: string[];
   settings: Settings;
 };
 
-const DEFAULTS: StoreData = { selected: [], settings: { hideShorts: true, playMode: "embed" } };
+const DEFAULTS: StoreData = { extraChannels: [], selected: [], settings: { hideShorts: true, playMode: "embed" } };
 
 /** 저장소 키: 목업은 "mock", 실제 모드는 Google 계정 sub. 사용자마다 파일을 나눈다. */
 export type StoreKey = string;
@@ -37,7 +39,12 @@ const queues = new Map<StoreKey, Promise<unknown>>();
 async function readFile(file: string): Promise<StoreData | null> {
   try {
     const parsed = JSON.parse(await fs.readFile(file, "utf8")) as Partial<StoreData>;
-    return { ...DEFAULTS, ...parsed, settings: { ...DEFAULTS.settings, ...parsed.settings } };
+    return {
+      ...DEFAULTS,
+      ...parsed,
+      extraChannels: Array.isArray(parsed.extraChannels) ? parsed.extraChannels : [],
+      settings: { ...DEFAULTS.settings, ...parsed.settings },
+    };
   } catch {
     return null;
   }
@@ -82,4 +89,10 @@ export async function migrateLegacy(key: StoreKey): Promise<void> {
     d.channels = legacy.channels;
   });
   await fs.rename(LEGACY_FILE(), `${LEGACY_FILE()}.migrated`).catch(() => undefined);
+}
+
+/** 구독 목록 뒤에 직접 추가한 채널을 붙인다. 나중에 구독한 채널은 구독 쪽으로만 보인다. */
+export function mergeChannels(subscriptions: Channel[], extra: Channel[]): Channel[] {
+  const subIds = new Set(subscriptions.map((c) => c.id));
+  return [...subscriptions, ...extra.filter((c) => !subIds.has(c.id)).map((c) => ({ ...c, extra: true }))];
 }

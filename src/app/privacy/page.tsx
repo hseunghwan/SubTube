@@ -29,9 +29,9 @@ export default function PrivacyPage() {
           to keep each user&apos;s data separate.
         </li>
         <li>
-          <b>https://www.googleapis.com/auth/youtube.readonly</b>: 내 구독 채널 목록(subscriptions.list mine=true)과
-          피드에 보이는 영상의 길이·조회수·라이브 여부(videos.list)를 읽습니다. 읽기 전용이며 구독·재생목록·댓글 등을
-          만들거나 바꾸거나 지우지 않습니다. / Read-only access to your subscription list and to the duration, view
+          <b>https://www.googleapis.com/auth/youtube.readonly</b>: 내 구독 채널 목록(subscriptions.list mine=true), 직접 추가한
+          채널의 이름·썸네일(channels.list)과 피드에 보이는 영상의 길이·조회수·라이브 여부(videos.list)를 읽습니다. 읽기 전용이며 구독·재생목록·댓글 등을
+          만들거나 바꾸거나 지우지 않습니다. / Read-only access to your subscription list, the title and thumbnail of channels you add by ID, and to the duration, view
           count and live status of videos shown in your feed. subfeed never creates, modifies or deletes anything on
           your YouTube account.
         </li>
@@ -42,6 +42,10 @@ export default function PrivacyPage() {
         <li>OAuth 액세스 토큰·리프레시 토큰 / OAuth access and refresh tokens</li>
         <li>구독 채널 목록(채널 ID, 이름, 썸네일 URL) / Your subscription list (channel ID, title, thumbnail URL)</li>
         <li>피드에 넣기로 고른 채널 ID, 화면 설정 / The channel IDs you picked and your display settings</li>
+        <li>
+          구독하지 않고 직접 추가한 채널(채널 ID, 이름, 썸네일 URL) / Channels you added by ID without subscribing
+          (channel ID, title, thumbnail URL)
+        </li>
       </ul>
       <p>
         이 정보는 운영자의 서버에 사용자별 파일로만 저장되고(접근 권한 600), 다른 사용자나 제3자에게 공개·공유·판매하지

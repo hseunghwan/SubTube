@@ -2,7 +2,7 @@
 
 /* eslint-disable @next/next/no-img-element -- 채널 아바타는 yt3.ggpht.com 원본을 쓴다 */
 import Link from "next/link";
-import { useEffect, useMemo, useRef, useState } from "react";
+import { type FormEvent, useEffect, useMemo, useRef, useState } from "react";
 import { getJson, putJson } from "@/lib/client";
 import type { Channel } from "@/lib/types";
 import { useData } from "./DataProvider";
@@ -20,6 +20,10 @@ export default function ChannelPicker() {
   const [saveState, setSaveState] = useState<"idle" | "saving" | "saved" | "error">("idle");
   const [loading, setLoading] = useState(false);
   const saveTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const selectedRef = useRef(selected);
+  const [addInput, setAddInput] = useState("");
+  const [adding, setAdding] = useState(false);
+  const [addMessage, setAddMessage] = useState<{ ok: boolean; text: string } | null>(null);
 
   async function load(refresh: boolean) {
     setLoading(true);
@@ -28,7 +32,8 @@ export default function ChannelPicker() {
     if (!r.ok) return setError({ login: r.status === 401, message: r.message });
     setError(null);
     setChannels(r.data.channels);
-    setSelected(new Set(r.data.selected));
+    selectedRef.current = new Set(r.data.selected);
+    setSelected(selectedRef.current);
     setFetchedAt(r.data.fetchedAt);
   }
 
@@ -38,6 +43,7 @@ export default function ChannelPicker() {
   }, []);
 
   function commit(next: Set<string>) {
+    selectedRef.current = next;
     setSelected(next);
     setSaveState("saving");
     if (saveTimer.current) clearTimeout(saveTimer.current);
@@ -56,6 +62,42 @@ export default function ChannelPicker() {
     const next = new Set(selected);
     if (next.has(id)) next.delete(id);
     else next.add(id);
+    commit(next);
+  }
+
+  // 서버가 직접 추가한 채널을 선택에도 넣지만, 아직 저장 대기 중인 토글이 있을 수 있으므로
+  // 화면의 선택 상태를 기준으로 다시 저장한다.
+  async function addChannel(e: FormEvent) {
+    e.preventDefault();
+    const input = addInput.trim();
+    if (!input || adding) return;
+    setAdding(true);
+    setAddMessage(null);
+    const res = await fetch("/api/channels/extra", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ input }),
+    }).catch(() => null);
+    const body = res ? await res.json().catch(() => ({})) : {};
+    setAdding(false);
+    if (!res?.ok) return setAddMessage({ ok: false, text: body.message ?? "추가하지 못했습니다" });
+    const ch = body.channel as Channel;
+    setChannels((prev) => {
+      const list = prev ?? [];
+      return list.some((c) => c.id === ch.id) ? list : [...list, ch];
+    });
+    setAddInput("");
+    setAddMessage({ ok: true, text: `${ch.title} 추가됨` });
+    commit(new Set([...selectedRef.current, ch.id]));
+  }
+
+  async function removeExtra(c: Channel) {
+    const res = await fetch(`/api/channels/extra?id=${encodeURIComponent(c.id)}`, { method: "DELETE" }).catch(() => null);
+    if (!res?.ok) return setAddMessage({ ok: false, text: `${c.title} 삭제 실패` });
+    setChannels((prev) => (prev ?? []).filter((x) => x.id !== c.id));
+    setAddMessage({ ok: true, text: `${c.title} 삭제됨` });
+    const next = new Set(selectedRef.current);
+    next.delete(c.id);
     commit(next);
   }
 
@@ -98,7 +140,27 @@ export default function ChannelPicker() {
   return (
     <main className="picker">
       <h1 className="page-title">채널 선택</h1>
-      <p className="page-desc">피드에 넣을 구독 채널을 체크하세요. 선택은 바로 저장됩니다.</p>
+      <p className="page-desc">
+        피드에 넣을 구독 채널을 체크하세요. 선택은 바로 저장됩니다. 구독하지 않은 채널은 아래에서 직접 추가할 수
+        있습니다.
+      </p>
+      <form className="picker-bar add-channel" onSubmit={addChannel}>
+        <input
+          className="search"
+          placeholder="채널 ID / URL / @handle"
+          value={addInput}
+          onChange={(e) => setAddInput(e.target.value)}
+          aria-label="채널 ID, URL, @handle로 추가"
+        />
+        <button className="pill-btn" type="submit" disabled={adding || !addInput.trim()}>
+          {adding ? "확인 중…" : "채널 추가"}
+        </button>
+        {addMessage && (
+          <span className="saved-hint" role="status" style={addMessage.ok ? undefined : { color: "var(--danger, #d33)" }}>
+            {addMessage.text}
+          </span>
+        )}
+      </form>
       <div className="picker-bar">
         <input
           className="search"
@@ -150,6 +212,25 @@ export default function ChannelPicker() {
                 <span className="channel-name" title={c.title}>
                   {c.title}
                 </span>
+                {c.extra && (
+                  <>
+                    <span className="extra-badge" title="구독하지 않고 직접 추가한 채널">
+                      직접 추가
+                    </span>
+                    <button
+                      type="button"
+                      className="extra-remove"
+                      aria-label={`${c.title} 직접 추가 삭제`}
+                      title="직접 추가 삭제"
+                      onClick={(e) => {
+                        e.preventDefault();
+                        removeExtra(c);
+                      }}
+                    >
+                      ×
+                    </button>
+                  </>
+                )}
               </label>
             );
           })}

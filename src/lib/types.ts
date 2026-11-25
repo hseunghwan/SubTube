@@ -2,6 +2,8 @@ export type Channel = {
   id: string;
   title: string;
   thumbnail: string;
+  /** 구독하지 않고 채널 ID/URL/@handle 로 직접 추가한 채널 */
+  extra?: boolean;
 };
 
 export type Video = {
