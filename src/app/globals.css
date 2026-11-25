@@ -1461,3 +1461,24 @@ a.guide-section-title:hover {
   background: var(--hover, rgba(127, 127, 127, 0.2));
   color: var(--text);
 }
+
+.feed-sentinel {
+  height: 1px;
+}
+
+.feed-more {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  padding: 24px 0 40px;
+}
+
+.spinner {
+  width: 32px;
+  height: 32px;
+  border: 3px solid var(--skeleton);
+  border-top-color: var(--text-2);
+  border-radius: 50%;
+  animation: spin 0.9s linear infinite;
+}

@@ -1,6 +1,6 @@
 "use client";
 
-import { createContext, useCallback, useContext, useEffect, useMemo, useState } from "react";
+import { createContext, useCallback, useContext, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import { getJson, putJson, type StatusResponse } from "@/lib/client";
 import type { Channel, Settings, Video } from "@/lib/types";
 
@@ -9,7 +9,17 @@ type FeedState =
   | { kind: "loading" }
   | { kind: "login" }
   | { kind: "error"; message: string }
-  | { kind: "ready"; videos: Video[]; errors: FeedError[] };
+  | {
+      kind: "ready";
+      videos: Video[];
+      errors: FeedError[];
+      nextCursor: string | null;
+      hasMore: boolean;
+      loadingMore: boolean;
+      moreError?: string;
+    };
+
+type FeedPage = { videos: Video[]; errors: FeedError[]; nextCursor: string | null; hasMore: boolean };
 
 type Ctx = {
   status: StatusResponse | null;
@@ -23,6 +33,7 @@ type Ctx = {
   channelFilter: string | null;
   setChannelFilter: (id: string | null) => void;
   reload: (force?: boolean) => Promise<void>;
+  loadMore: () => void;
   updateSettings: (patch: Partial<Settings>) => Promise<void>;
   setSelectedLocal: (ids: string[]) => void;
 };
@@ -45,6 +56,30 @@ export default function DataProvider({ children }: { children: React.ReactNode }
   const [query, setQuery] = useState("");
   const [channelFilter, setChannelFilter] = useState<string | null>(null);
 
+  // 첫 페이지 요청 번호. 필터가 바뀌거나 새로고침하면 이전 요청의 응답은 버린다.
+  const seq = useRef(0);
+  const feedRef = useRef(feed);
+  // 자식(Feed)의 effect 가 loadMore 를 부르기 전에 최신 상태가 들어가도록 layout effect 로 갱신한다.
+  useLayoutEffect(() => {
+    feedRef.current = feed;
+  }, [feed]);
+  const moreInFlight = useRef(false);
+  const [nonce, setNonce] = useState(0);
+  const forceNext = useRef(false);
+  const settled = useRef<(() => void) | null>(null);
+  const loggedIn = status?.loggedIn ?? false;
+
+  const feedUrl = useCallback(
+    (cursor: string | null, force: boolean) => {
+      const p = new URLSearchParams({ shorts: settings.hideShorts ? "0" : "1" });
+      if (cursor) p.set("cursor", cursor);
+      if (channelFilter) p.set("channel", channelFilter);
+      if (force) p.set("refresh", "1");
+      return `/api/feed?${p}`;
+    },
+    [settings.hideShorts, channelFilter],
+  );
+
   const reload = useCallback(async (force = false) => {
     if (force) setRefreshing(true);
     try {
@@ -54,16 +89,18 @@ export default function DataProvider({ children }: { children: React.ReactNode }
       setSettings(st.data.settings);
       if (!st.data.loggedIn) return setFeed({ kind: "login" });
 
-      const [ch, fd] = await Promise.all([
-        getJson<{ channels: Channel[]; selected: string[] }>("/api/channels"),
-        getJson<{ videos: Video[]; errors: FeedError[] }>(`/api/feed${force ? "?refresh=1" : ""}`),
-      ]);
+      const ch = await getJson<{ channels: Channel[]; selected: string[] }>("/api/channels");
       if (ch.ok) {
         setChannels(ch.data.channels);
         setSelected(ch.data.selected);
       }
-      if (!fd.ok) return setFeed(fd.status === 401 ? { kind: "login" } : { kind: "error", message: fd.message });
-      setFeed({ kind: "ready", ...fd.data });
+      // 첫 페이지는 아래 effect 가 현재 필터로 불러온다. 끝날 때까지 기다린다.
+      forceNext.current = force;
+      await new Promise<void>((resolve) => {
+        settled.current?.();
+        settled.current = resolve;
+        setNonce((n) => n + 1);
+      });
     } finally {
       setRefreshing(false);
     }
@@ -73,6 +110,56 @@ export default function DataProvider({ children }: { children: React.ReactNode }
     // eslint-disable-next-line react-hooks/set-state-in-effect -- 앱 시작 시 1회 로드
     reload(false);
   }, [reload]);
+
+  // 첫 페이지: 새로고침(nonce) 또는 Shorts 숨기기·채널 필터가 바뀔 때.
+  useEffect(() => {
+    if (!nonce || !loggedIn) return;
+    const my = ++seq.current;
+    const force = forceNext.current;
+    forceNext.current = false;
+    // eslint-disable-next-line react-hooks/set-state-in-effect -- 필터가 바뀌면 목록을 비우고 다시 받는다
+    setFeed({ kind: "loading" });
+    getJson<FeedPage>(feedUrl(null, force)).then((fd) => {
+      if (my !== seq.current) return;
+      if (!fd.ok) setFeed(fd.status === 401 ? { kind: "login" } : { kind: "error", message: fd.message });
+      else setFeed({ kind: "ready", ...fd.data, loadingMore: false });
+      settled.current?.();
+      settled.current = null;
+    });
+  }, [nonce, loggedIn, feedUrl]);
+
+  const loadMore = useCallback(() => {
+    const cur = feedRef.current;
+    if (cur.kind !== "ready" || !cur.hasMore || cur.loadingMore || moreInFlight.current) return;
+    moreInFlight.current = true;
+    const my = seq.current;
+    setFeed({ ...cur, loadingMore: true, moreError: undefined });
+    getJson<FeedPage>(feedUrl(cur.nextCursor, false)).then((fd) => {
+      moreInFlight.current = false;
+      if (my !== seq.current) return;
+      setFeed((prev) => {
+        if (prev.kind !== "ready") return prev;
+        if (!fd.ok) return { ...prev, loadingMore: false, moreError: fd.message };
+        const seen = new Set(prev.videos.map((v) => v.id));
+        const errors = [...prev.errors];
+        for (const e of fd.data.errors) {
+          if (!errors.some((x) => x.channelId === e.channelId && x.message === e.message)) errors.push(e);
+        }
+        return {
+          kind: "ready",
+          videos: [...prev.videos, ...fd.data.videos.filter((v) => !seen.has(v.id))],
+          errors,
+          nextCursor: fd.data.nextCursor,
+          hasMore: fd.data.hasMore,
+          loadingMore: false,
+        };
+      });
+    }, (e: Error) => {
+      moreInFlight.current = false;
+      if (my !== seq.current) return;
+      setFeed((prev) => (prev.kind === "ready" ? { ...prev, loadingMore: false, moreError: e.message } : prev));
+    });
+  }, [feedUrl]);
 
   const updateSettings = useCallback(async (patch: Partial<Settings>) => {
     setSettings((s) => ({ ...s, ...patch }));
@@ -92,10 +179,11 @@ export default function DataProvider({ children }: { children: React.ReactNode }
       channelFilter,
       setChannelFilter,
       reload,
+      loadMore,
       updateSettings,
       setSelectedLocal: setSelected,
     }),
-    [status, settings, channels, selected, feed, refreshing, query, channelFilter, reload, updateSettings],
+    [status, settings, channels, selected, feed, refreshing, query, channelFilter, reload, loadMore, updateSettings],
   );
   return <DataContext.Provider value={value}>{children}</DataContext.Provider>;
 }

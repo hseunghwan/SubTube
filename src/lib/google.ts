@@ -1,6 +1,6 @@
 import { config, redirectUri } from "./config";
 import { loadStore, updateStore, type StoreKey, type Tokens } from "./store";
-import type { Channel } from "./types";
+import type { Channel, Video } from "./types";
 
 const AUTH_URL = "https://accounts.google.com/o/oauth2/v2/auth";
 const TOKEN_URL = "https://oauth2.googleapis.com/token";
@@ -247,4 +247,47 @@ export function parseChannelInput(raw: string): { id: string } | { forHandle: st
   }
   const m = path.match(HANDLE);
   return m ? { forHandle: `@${m[1]}` } : null;
+}
+
+type PlaylistItemsPage = {
+  nextPageToken?: string;
+  items: {
+    snippet: { title: string; description?: string; channelTitle?: string; videoOwnerChannelTitle?: string };
+    contentDetails: { videoId: string; videoPublishedAt?: string };
+  }[];
+};
+
+export type UploadsPage = { videos: Video[]; nextPageToken?: string };
+
+/**
+ * 채널 uploads 플레이리스트(UU…)를 최신순으로 50개씩 읽는다(호출당 1 unit).
+ * RSS(최근 15개)보다 오래된 영상을 무한 스크롤에서 이어 붙일 때만 쓴다.
+ */
+export async function fetchUploadsPage(key: StoreKey, channelId: string, pageToken?: string): Promise<UploadsPage> {
+  const page: PlaylistItemsPage = await api(key, "playlistItems", {
+    part: "snippet,contentDetails",
+    playlistId: `UU${channelId.slice(2)}`,
+    maxResults: "50",
+    fields:
+      "nextPageToken,items(snippet(title,description,channelTitle,videoOwnerChannelTitle),contentDetails(videoId,videoPublishedAt))",
+    ...(pageToken ? { pageToken } : {}),
+  });
+  const videos: Video[] = [];
+  for (const it of page.items) {
+    const id = it.contentDetails.videoId;
+    const publishedAt = it.contentDetails.videoPublishedAt;
+    // 비공개·삭제된 영상은 게시 시각이 없다.
+    if (!id || !publishedAt) continue;
+    videos.push({
+      id,
+      channelId,
+      channelTitle: it.snippet.videoOwnerChannelTitle ?? it.snippet.channelTitle ?? "",
+      title: it.snippet.title,
+      publishedAt,
+      thumbnail: `https://i.ytimg.com/vi/${id}/mqdefault.jpg`,
+      isShort: false,
+      description: (it.snippet.description ?? "").slice(0, 5000),
+    });
+  }
+  return { videos, nextPageToken: page.nextPageToken };
 }

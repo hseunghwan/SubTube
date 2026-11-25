@@ -1,15 +1,56 @@
 "use client";
 
 import Link from "next/link";
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { MOCK_PLAYBACK_VIDEO_ID } from "@/lib/mock";
 import type { Video } from "@/lib/types";
 import { useData } from "./DataProvider";
 import VideoCard, { SkeletonCard } from "./VideoCard";
 
+// 시청 화면으로 갔다가 돌아왔을 때 피드 스크롤 위치를 되살린다(목록은 DataProvider 가 들고 있다).
+let savedScrollY = 0;
+
 export default function Feed() {
-  const { status, settings, channels, selected, feed, query, setQuery, channelFilter, setChannelFilter } = useData();
+  const { status, settings, channels, selected, feed, query, setQuery, channelFilter, setChannelFilter, loadMore } =
+    useData();
   const [authError, setAuthError] = useState<string | null>(null);
+  const sentinel = useRef<HTMLDivElement>(null);
+  const [nearBottom, setNearBottom] = useState(false);
+  const restored = useRef(false);
+
+  // 바닥 근처(아래 1500px 이내)에 오면 다음 페이지. 불러온 뒤에도 여전히 바닥 근처면 계속 부른다.
+  useEffect(() => {
+    const el = sentinel.current;
+    if (!el) return;
+    const io = new IntersectionObserver(([e]) => setNearBottom(e.isIntersecting), { rootMargin: "0px 0px 1500px 0px" });
+    io.observe(el);
+    return () => io.disconnect();
+  }, []);
+
+  const ready = feed.kind === "ready";
+  const canLoadMore = ready && feed.hasMore && !feed.loadingMore && !feed.moreError;
+  const loadedCount = ready ? feed.videos.length : 0;
+  useEffect(() => {
+    // 검색 중에는 자동으로 끝까지 불러오지 않는다(쿼터 보호). 아래 버튼으로만 더 불러온다.
+    if (nearBottom && canLoadMore && !query) loadMore();
+  }, [nearBottom, canLoadMore, loadMore, query, loadedCount]);
+
+  useEffect(() => {
+    if (!ready || restored.current) return;
+    restored.current = true;
+    if (savedScrollY > 0) {
+      const y = savedScrollY;
+      requestAnimationFrame(() => window.scrollTo(0, y));
+    }
+  }, [ready]);
+
+  useEffect(() => {
+    const onScroll = () => {
+      if (restored.current) savedScrollY = window.scrollY;
+    };
+    window.addEventListener("scroll", onScroll, { passive: true });
+    return () => window.removeEventListener("scroll", onScroll);
+  }, []);
 
   useEffect(() => {
     // eslint-disable-next-line react-hooks/set-state-in-effect -- OAuth 콜백이 넘긴 오류 표시
@@ -91,7 +132,32 @@ export default function Feed() {
       <div className="rich-grid">
         {feed.kind === "loading" && Array.from({ length: 12 }, (_, i) => <SkeletonCard key={i} />)}
         {feed.kind === "ready" && visible.map((v) => <VideoCard key={v.id} video={v} avatar={avatars.get(v.channelId)} onOpen={open} />)}
+        {feed.kind === "ready" && feed.loadingMore && Array.from({ length: 4 }, (_, i) => <SkeletonCard key={`more-${i}`} />)}
       </div>
+      <div ref={sentinel} className="feed-sentinel" aria-hidden />
+      {feed.kind === "ready" && feed.loadingMore && (
+        <div className="feed-more" role="status" aria-label="영상을 더 불러오는 중">
+          <span className="spinner" />
+        </div>
+      )}
+      {feed.kind === "ready" && feed.moreError && (
+        <div className="feed-more">
+          더 불러오지 못했습니다 ({feed.moreError}){" "}
+          <button className="pill-btn" onClick={() => loadMore()}>
+            다시 시도
+          </button>
+        </div>
+      )}
+      {feed.kind === "ready" && query && canLoadMore && (
+        <div className="feed-more">
+          <button className="pill-btn" onClick={() => loadMore()}>
+            이전 영상 더 불러와서 찾기
+          </button>
+        </div>
+      )}
+      {feed.kind === "ready" && !feed.hasMore && visible.length > 0 && (
+        <div className="feed-more saved-hint">모든 영상을 불러왔습니다</div>
+      )}
 
       {feed.kind === "login" && (
         <Empty title="Google 계정으로 로그인하세요">
@@ -110,7 +176,7 @@ export default function Feed() {
           </Link>
         </Empty>
       )}
-      {feed.kind === "ready" && selected.length > 0 && visible.length === 0 && (
+      {feed.kind === "ready" && selected.length > 0 && visible.length === 0 && (!feed.hasMore || query) && (
         <Empty title="표시할 영상이 없습니다">
           {query ? "검색어를 바꿔 보세요." : settings.hideShorts ? "Shorts 숨기기를 끄면 더 보일 수 있습니다." : null}
         </Empty>
