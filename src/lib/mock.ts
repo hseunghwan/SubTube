@@ -64,6 +64,7 @@ export function mockVideos(channelIds: string[]): Video[] {
         views: ((seed * 7919) % 900_000) + 1200,
         durationSec: isShort ? 35 + seed : 180 + ((seed * 131) % 3000),
         isShort,
+        description: `목업 영상 설명입니다. 실제 모드에서는 채널 RSS의 영상 설명이 여기에 표시됩니다.\n\n${title} 채널의 ${n + 1}번째 가상 영상.`,
       });
     }
   });

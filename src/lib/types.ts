@@ -15,6 +15,7 @@ export type Video = {
   durationSec?: number;
   isShort: boolean;
   isLive?: boolean;
+  description?: string;
 };
 
 export type PlayMode = "embed" | "tab";

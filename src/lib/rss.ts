@@ -15,6 +15,7 @@ type Entry = {
   author?: { name?: string | number };
   "media:group"?: {
     "media:thumbnail"?: { "@url": string };
+    "media:description"?: string | number;
     "media:community"?: { "media:statistics"?: { "@views"?: string } };
   };
 };
@@ -48,6 +49,7 @@ export async function fetchChannelFeed(channelId: string, force = false): Promis
       thumbnail: `https://i.ytimg.com/vi/${id}/mqdefault.jpg`,
       views: views ? Number(views) : undefined,
       isShort: href.includes("/shorts/"),
+      description: String(e["media:group"]?.["media:description"] ?? "").slice(0, 5000),
     };
   });
   cache.set(channelId, { at: Date.now(), videos });

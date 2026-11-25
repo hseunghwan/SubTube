@@ -20,7 +20,7 @@ const DEFAULTS: StoreData = { selected: [], settings: { hideShorts: true, playMo
 
 // 목업 모드와 실제 모드의 선택을 섞지 않도록 파일을 나눈다.
 function filePath(mock: boolean) {
-  return path.join(process.cwd(), config.dataDir, mock ? "store.mock.json" : "store.json");
+  return path.join(/* turbopackIgnore: true */ process.cwd(), config.dataDir, mock ? "store.mock.json" : "store.json");
 }
 
 let queue: Promise<unknown> = Promise.resolve();
