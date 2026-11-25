@@ -5,7 +5,7 @@ export default function PrivacyPage() {
   return (
     <main className="doc-page">
       <h1>개인정보처리방침</h1>
-      <p className="byline">subfeed (tube.cycle1223.com) · 시행일 2026-11-26</p>
+      <p className="byline">subfeed (subfeed.cycle1223.com) · 시행일 2026-11-26</p>
 
       <h2>어떤 서비스인가</h2>
       <p>

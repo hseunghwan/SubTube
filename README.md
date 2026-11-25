@@ -38,18 +38,18 @@ npm run dev                  # http://localhost:3417
 
 **브라우저 주소는 `http://localhost:3417`로 열 것** (`127.0.0.1`이 아니라). OAuth 리디렉션 URI와 호스트가 같아야 로그인 쿠키(state)가 맞는다.
 
-## 공개 배포: https://tube.cycle1223.com
+## 공개 배포: https://subfeed.cycle1223.com
 
 이 맥 미니에서 상시 실행하고 Cloudflare Tunnel 로 공개한다.
 
 | 구성 | 위치 |
 | --- | --- |
 | 운영 체크아웃 | `~/workspace/subfeed` (main 브랜치) |
-| 운영 env | `~/workspace/subfeed/.env.production.local` (커밋 금지): `GOOGLE_CLIENT_ID/SECRET`, `SUBFEED_BASE_URL=https://tube.cycle1223.com`, `SUBFEED_ALLOWED_EMAILS`, `SUBFEED_DATA_DIR` |
+| 운영 env | `~/workspace/subfeed/.env.production.local` (커밋 금지): `GOOGLE_CLIENT_ID/SECRET`, `SUBFEED_BASE_URL=https://subfeed.cycle1223.com`, `SUBFEED_ALLOWED_EMAILS`, `SUBFEED_DATA_DIR` |
 | 데이터 | `~/workspace/subfeed/data/` (`users/<google-sub>.json`, `.session-secret`), 권한 700/600 |
 | 서비스 | LaunchAgent `com.cycle.subfeed` (`deploy/com.cycle.subfeed.plist` → `~/Library/LaunchAgents/`), `next start -H 127.0.0.1 -p 3417`, KeepAlive |
 | 로그 | `~/Library/Logs/subfeed.log` |
-| 터널 | `~/.cloudflared/config.yml` 의 `tube.cycle1223.com → http://127.0.0.1:3417` (터널 `cycle1223`, LaunchDaemon `com.cycle1223.tunnel`) |
+| 터널 | `~/.cloudflared/config.yml` 의 `subfeed.cycle1223.com → http://127.0.0.1:3417` (예전 주소 `tube.cycle1223.com` 도 같은 포트로 받아 앱이 새 주소로 301 리디렉트, `SUBFEED_LEGACY_HOSTS`) (터널 `cycle1223`, LaunchDaemon `com.cycle1223.tunnel`) |
 
 자주 쓰는 명령:
 
@@ -83,7 +83,7 @@ pkill -f "cloudflared.*tunnel run cycle1223"
    - **대상(테스트 사용자)**에 YouTube를 쓰는 본인 Google 계정을 추가. 게시 상태는 **테스트**로 둬도 된다.
 4. **사용자 인증 정보 → 사용자 인증 정보 만들기 → OAuth 클라이언트 ID**:
    - 애플리케이션 유형 **웹 애플리케이션**
-   - **승인된 리디렉션 URI**: `http://localhost:3417/api/auth/callback` (공개 배포면 `https://tube.cycle1223.com/api/auth/callback` 도 추가)
+   - **승인된 리디렉션 URI**: `http://localhost:3417/api/auth/callback` (공개 배포면 `https://subfeed.cycle1223.com/api/auth/callback` 도 추가)
 5. 발급된 클라이언트 ID/보안 비밀번호를 `.env.local`의 `GOOGLE_CLIENT_ID`, `GOOGLE_CLIENT_SECRET`에 넣고 `npm run dev`를 재시작.
 6. 사이트에서 **Google 로그인** → "Google에서 확인하지 않은 앱" 경고가 나오면 *고급 → (앱 이름)(으)로 이동* → 허용.
 7. **채널 선택**에서 채널을 체크하고 **피드**로.
