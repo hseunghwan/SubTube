@@ -16,7 +16,7 @@ export default function VideoCard({ video, avatar, onOpen }: Props) {
   const sub = [formatViews(video.views), timeAgo(video.publishedAt)].filter(Boolean).join(" • ");
   const href = `/watch?v=${video.id}`;
   return (
-    <div className="rich-item">
+    <div className="rich-item" data-vid={video.id}>
       <Link href={href} className="thumb" onClick={(e) => onOpen(video, e)} tabIndex={-1} aria-hidden>
         <img src={video.thumbnail} alt="" loading="lazy" />
         <ThumbBadge video={video} />

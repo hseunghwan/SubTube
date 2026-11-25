@@ -42,6 +42,20 @@ type Ctx = {
 
 const DataContext = createContext<Ctx | null>(null);
 
+/**
+ * 피드에서 재생 켬/끔. 사용자가 고르지 않았으면 기본 켬, 단 움직임 줄이기나 데이터 절약(Save-Data)이면 끔.
+ */
+export function useInlinePlayback(): boolean {
+  const { settings } = useData();
+  const [auto, setAuto] = useState(true);
+  useEffect(() => {
+    const conn = (navigator as Navigator & { connection?: { saveData?: boolean } }).connection;
+    // eslint-disable-next-line react-hooks/set-state-in-effect -- 기기 설정은 클라이언트에서만 알 수 있다
+    setAuto(!(matchMedia("(prefers-reduced-motion: reduce)").matches || conn?.saveData));
+  }, []);
+  return settings.inlinePlayback ?? auto;
+}
+
 export function useData(): Ctx {
   const ctx = useContext(DataContext);
   if (!ctx) throw new Error("DataProvider 밖에서 useData 호출");

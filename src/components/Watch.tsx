@@ -10,7 +10,7 @@ import EmbedFrame from "./EmbedFrame";
 import { NewTabIcon } from "./Icons";
 import { ThumbBadge } from "./VideoCard";
 
-export default function Watch({ id }: { id: string | null }) {
+export default function Watch({ id, start }: { id: string | null; start?: number }) {
   const { feed, channels, status, settings } = useData();
   const [expanded, setExpanded] = useState(false);
   const [onlyChannel, setOnlyChannel] = useState(false);
@@ -42,7 +42,7 @@ export default function Watch({ id }: { id: string | null }) {
     <div className="watch">
       <div className="watch-primary">
         <div className="player">
-          <EmbedFrame id={embedId} title={title || "player"} />
+          <EmbedFrame id={embedId} title={title || "player"} start={start} />
         </div>
         <div className="watch-meta">
           <h1 className="watch-title">{title}</h1>

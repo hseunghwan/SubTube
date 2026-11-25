@@ -4,7 +4,8 @@ import Link from "next/link";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { MOCK_PLAYBACK_VIDEO_ID } from "@/lib/mock";
 import type { FeedKind, Video } from "@/lib/types";
-import { useData } from "./DataProvider";
+import { useData, useInlinePlayback } from "./DataProvider";
+import InlinePreview from "./InlinePreview";
 import VideoCard, { SkeletonCard } from "./VideoCard";
 
 const KIND_CHIPS: { kind: FeedKind; label: string }[] = [
@@ -22,6 +23,8 @@ export default function Feed() {
     useData();
   const [authError, setAuthError] = useState<string | null>(null);
   const sentinel = useRef<HTMLDivElement>(null);
+  const gridRef = useRef<HTMLDivElement>(null);
+  const inlinePlayback = useInlinePlayback();
   const [nearBottom, setNearBottom] = useState(false);
   const restored = useRef(false);
 
@@ -142,10 +145,13 @@ export default function Feed() {
         </div>
       )}
 
-      <div className="rich-grid">
+      <div className="rich-grid" ref={gridRef}>
         {feed.kind === "loading" && Array.from({ length: 12 }, (_, i) => <SkeletonCard key={i} />)}
         {feed.kind === "ready" && visible.map((v) => <VideoCard key={v.id} video={v} avatar={avatars.get(v.channelId)} onOpen={open} />)}
         {feed.kind === "ready" && feed.loadingMore && Array.from({ length: 4 }, (_, i) => <SkeletonCard key={`more-${i}`} />)}
+        {feed.kind === "ready" && status?.mode !== "mock" && (
+          <InlinePreview gridRef={gridRef} videos={visible} enabled={inlinePlayback} openInTab={settings.playMode === "tab"} />
+        )}
       </div>
       <div ref={sentinel} className="feed-sentinel" aria-hidden />
       {feed.kind === "ready" && feed.loadingMore && (

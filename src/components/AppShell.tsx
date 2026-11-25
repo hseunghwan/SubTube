@@ -4,7 +4,7 @@
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
 import { useEffect, useRef, useState } from "react";
-import { useData } from "./DataProvider";
+import { useData, useInlinePlayback } from "./DataProvider";
 import {
   ChecklistIcon,
   ChevronRight,
@@ -14,6 +14,7 @@ import {
   LogoutIcon,
   MenuIcon,
   NewTabIcon,
+  PlayInlineIcon,
   RefreshIcon,
   SearchIcon,
   ShortsOffIcon,
@@ -300,6 +301,7 @@ function GuideEntry({
 function GuideContent() {
   const pathname = usePathname();
   const { channels, selected, channelFilter, setChannelFilter, settings, updateSettings } = useData();
+  const inlinePlayback = useInlinePlayback();
   const subs = channels.filter((c) => selected.includes(c.id));
   const [expanded, setExpanded] = useState(false);
   const shown = expanded ? subs : subs.slice(0, 7);
@@ -364,6 +366,13 @@ function GuideContent() {
       </section>
 
       <section className="guide-section">
+        <GuideEntry
+          icon={<PlayInlineIcon />}
+          label="피드에서 재생"
+          active={inlinePlayback}
+          onClick={() => updateSettings({ inlinePlayback: !inlinePlayback })}
+          trailing={<Switch on={inlinePlayback} />}
+        />
         <ThemeToggle variant="guide" />
       </section>
 

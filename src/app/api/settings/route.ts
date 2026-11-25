@@ -6,10 +6,11 @@ export async function PUT(req: Request) {
   if (!isSameOrigin(req)) return forbidden();
   try {
     const { key } = await requireUser();
-    const body = (await req.json()) as { hideShorts?: unknown; playMode?: unknown };
+    const body = (await req.json()) as { hideShorts?: unknown; playMode?: unknown; inlinePlayback?: unknown };
     const saved = await updateStore(key, (d) => {
       if (typeof body.hideShorts === "boolean") d.settings.hideShorts = body.hideShorts;
       if (body.playMode === "embed" || body.playMode === "tab") d.settings.playMode = body.playMode;
+      if (typeof body.inlinePlayback === "boolean") d.settings.inlinePlayback = body.inlinePlayback;
     });
     return Response.json({ settings: saved.settings });
   } catch (e) {
