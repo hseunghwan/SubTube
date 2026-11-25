@@ -1,23 +1,26 @@
 # subfeed
 
 구독 채널 중 **고른 채널만** YouTube 구독 피드처럼 보여주는 로컬용 사이트. 구독을 끊지 않고, 새 계정도 만들지 않고, 정보 채널만 모아 본다.
+화면은 YouTube 웹의 레이아웃·간격·색을 측정해 거의 그대로 재현했다(로고와 이름은 subfeed 자체 것). PWA로 설치할 수 있다.
 
 ![피드 (다크)](docs/screenshots/feed-dark.png)
 
-| 채널 선택 | 재생 | 라이트 / 모바일 |
+| 시청 화면 | 채널 선택 | 라이트 / 모바일 |
 | --- | --- | --- |
-| ![채널 선택](docs/screenshots/channels-dark.png) | ![플레이어](docs/screenshots/player-dark.png) | ![모바일](docs/screenshots/feed-mobile-light.png) |
+| ![시청](docs/screenshots/watch-dark.png) | ![채널 선택](docs/screenshots/channels-dark.png) | ![모바일](docs/screenshots/feed-mobile-light.png) |
 
-(스크린샷은 목업 모드)
+(스크린샷은 목업 모드. 원본 YouTube와 나란히 비교한 화면은 [docs/compare](docs/compare), 측정값은 [docs/design-notes.md](docs/design-notes.md))
 
 ## 기능
 
 - Google 로그인(`youtube.readonly`)으로 내 구독 채널 목록을 가져옴 (`subscriptions.list mine=true`, 50개씩 페이지네이션)
 - 채널을 체크해서 피드에 넣을 채널 선택. 검색, 선택한 것만 보기, 일괄 선택/해제. 선택은 `data/store.json`에 저장
 - 고른 채널의 최신 영상을 시간순 썸네일 그리드로: 썸네일, 제목, 채널명, 올린 시간, 길이, 조회수
-- 채널별 필터 칩, Shorts 숨기기(기본 켬), 라이브 표시
-- 영상 클릭 → 사이트 안 모달에서 `youtube.com/embed` 로 바로 재생. "YouTube에서 열기" 버튼과, 아예 새 탭으로 재생하는 옵션
-- 다크/라이트/시스템 테마, 모바일 레이아웃
+- 채널별 필터 칩, 상단 검색창(피드 안 제목/채널 검색), Shorts 숨기기(기본 켬), 라이브 표시
+- 왼쪽 가이드에 고른 채널 목록(누르면 그 채널만), 설정 스위치. 넓은 화면은 전체/미니 전환, 좁은 화면은 드로어
+- 영상 클릭 → YouTube 시청 화면 같은 `/watch?v=` 페이지에서 `youtube.com/embed` 로 재생, 설명(RSS), 오른쪽에 다음 영상 목록. "YouTube에서 열기" 버튼과, 아예 새 탭으로 재생하는 옵션
+- 다크/라이트/기기 테마, 모바일 레이아웃
+- PWA: 설치 가능(manifest + 아이콘 + service worker), 오프라인이면 캐시된 앱 셸/오프라인 페이지
 - 키가 없으면 목업 모드(가상 채널/영상)로 화면 구조 확인 가능
 
 ## 실행
@@ -67,6 +70,13 @@ YouTube Data API 기본 쿼터는 하루 10,000 unit.
 
 Shorts는 RSS의 링크가 `/shorts/`인지로 구분한다 (추가 호출 없음).
 
+## PWA 설치
+
+- Chrome/Edge: `http://localhost:3417` 을 열고 주소창 오른쪽의 설치 아이콘(또는 메뉴 → 앱 설치). localhost 는 HTTPS 없이도 설치된다.
+- Android Chrome / iOS Safari 에서 쓰려면 HTTPS 주소가 필요하다(예: Tailscale `tailscale serve`, Cloudflare Tunnel). 이 경우 `SUBFEED_BASE_URL` 과 Google 콘솔의 리디렉션 URI 를 그 주소로 바꾼다.
+- service worker(`public/sw.js`)는 앱 셸과 정적 파일만 캐시하고 `/api/*` 와 YouTube 리소스는 캐시하지 않는다. 캐시를 갱신하려면 `sw.js` 의 `VERSION` 을 올린다.
+- 아이콘은 `public/icons/logo.svg` 에서 `node scripts/gen-icons.mjs` 로 만든다.
+
 ## 임베드 광고 / Premium
 
 플레이어는 `youtube-nocookie.com`이 아닌 `www.youtube.com/embed`를 쓴다. 임베드 iframe이 youtube.com의 로그인 쿠키를 받을 수 있어야 Premium(광고 없음)이 적용되는데, 이건 브라우저의 **써드파티 쿠키** 정책에 달려 있다.
@@ -76,12 +86,17 @@ Shorts는 RSS의 링크가 `/shorts/`인지로 구분한다 (추가 호출 없�
 
 직접 확인하는 페이지: `http://localhost:3417/embed-test?v=<영상ID>` — 광고가 붙는 영상(인기 채널 최신 영상 등)을 여러 번 재생해 보고, 같은 영상을 youtube.com에서 연 것과 비교한다.
 
+2026-11-25 확인 결과 (Chromium 계열, localhost:3417):
+- Premium 계정(가족 멤버십)으로 로그인한 브라우저에서 실제 피드 영상 5개를 임베드로 재생 → 광고 없음.
+- 로그아웃 상태의 별도 Chrome에서 같은 영상 + 인기 영상 2개를 임베드로 재생 → 역시 광고 없음. 같은 브라우저로 youtube.com 본 사이트에서 연 인기 영상은 프리롤 광고가 나왔다.
+- 즉 이 조건에서는 Premium 여부와 상관없이 localhost 임베드에 광고가 붙지 않았다. YouTube 정책이 바뀌거나 다른 도메인/브라우저에서는 달라질 수 있으니 광고가 보이면 "새 탭에서 재생"을 켠다.
+
 ## 구조
 
 ```
 src/
   app/
-    page.tsx, channels/page.tsx, embed-test/page.tsx
+    page.tsx, channels/page.tsx, watch/page.tsx, embed-test/page.tsx, manifest.ts
     api/auth/{login,callback,logout}  OAuth (state 쿠키로 CSRF 방지)
     api/channels   구독 목록 (저장본, ?refresh=1 이면 API 재호출)
     api/selection  선택 저장 (PUT)
@@ -89,7 +104,8 @@ src/
     api/feed       RSS + videos.list 로 피드 생성 (?refresh=1 이면 캐시 무시)
     api/status     모드/로그인 상태
   lib/  google.ts(OAuth·Data API), rss.ts, feed.ts, store.ts(JSON 파일), mock.ts
-  components/  Feed, VideoCard, Player, EmbedFrame, ChannelPicker, Header, ThemeToggle
+  components/  AppShell(상단바·가이드), DataProvider, Feed, VideoCard, Watch, EmbedFrame, ChannelPicker, ThemeToggle, Icons, ServiceWorker
+public/        sw.js, offline.html, icons/
 data/store.json        토큰·구독 목록·선택·설정 (실제 모드, 0600)
 data/store.mock.json   목업 모드용 선택·설정
 ```
