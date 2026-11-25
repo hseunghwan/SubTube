@@ -1431,15 +1431,14 @@ a.guide-section-title:hover {
   margin-bottom: 12px;
 }
 
-.channel-item .channel-name {
+.channel-text {
+  display: flex;
   flex: 1 1 auto;
+  flex-direction: column;
+  min-width: 0;
 }
 
 .extra-badge {
-  flex: none;
-  padding: 2px 8px;
-  border-radius: 999px;
-  background: var(--chip-bg, var(--tonal));
   color: var(--text-2);
   font-size: 11px;
   white-space: nowrap;

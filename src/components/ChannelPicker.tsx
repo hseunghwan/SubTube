@@ -209,14 +209,18 @@ export default function ChannelPicker() {
               <label key={c.id} className={`channel-item${on ? " on" : ""}`}>
                 <input type="checkbox" checked={on} onChange={() => toggle(c.id)} />
                 {c.thumbnail ? <img className="avatar" src={c.thumbnail} alt="" loading="lazy" /> : <span className="avatar" />}
-                <span className="channel-name" title={c.title}>
-                  {c.title}
-                </span>
-                {c.extra && (
-                  <>
+                <span className="channel-text">
+                  <span className="channel-name" title={c.title}>
+                    {c.title}
+                  </span>
+                  {c.extra && (
                     <span className="extra-badge" title="구독하지 않고 직접 추가한 채널">
                       직접 추가
                     </span>
+                  )}
+                </span>
+                {c.extra && (
+                  <>
                     <button
                       type="button"
                       className="extra-remove"
