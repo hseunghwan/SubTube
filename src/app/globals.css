@@ -1334,3 +1334,29 @@ a.guide-section-title:hover {
     user-select: none;
   }
 }
+
+/* ---------- privacy / doc page ---------- */
+.doc-page {
+  max-width: 760px;
+  padding: 32px 24px 64px;
+  line-height: 24px;
+  font-size: 15px;
+}
+
+.doc-page h1 {
+  font-size: 28px;
+  line-height: 36px;
+}
+
+.doc-page h2 {
+  font-size: 18px;
+  margin: 28px 0 8px;
+}
+
+.doc-page a {
+  color: var(--link);
+}
+
+.doc-page ul {
+  padding-left: 20px;
+}

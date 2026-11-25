@@ -36,6 +36,12 @@ type TokenResponse = {
   error_description?: string;
 };
 
+class TokenError extends Error {
+  constructor(readonly code: string | undefined, message: string) {
+    super(message);
+  }
+}
+
 async function postToken(body: Record<string, string>): Promise<TokenResponse> {
   const res = await fetch(TOKEN_URL, {
     method: "POST",
@@ -46,8 +52,8 @@ async function postToken(body: Record<string, string>): Promise<TokenResponse> {
       ...body,
     }),
   });
-  const json = (await res.json()) as TokenResponse;
-  if (!res.ok) throw new Error(`토큰 요청 실패: ${json.error} ${json.error_description ?? ""}`);
+  const json = (await res.json().catch(() => ({}))) as TokenResponse;
+  if (!res.ok) throw new TokenError(json.error, `토큰 요청 실패(${res.status}): ${json.error} ${json.error_description ?? ""}`);
   return json;
 }
 
@@ -89,10 +95,14 @@ async function getAccessToken(key: StoreKey): Promise<string> {
   let t: TokenResponse;
   try {
     t = await postToken({ refresh_token: tokens.refreshToken, grant_type: "refresh_token" });
-  } catch {
-    // 리프레시 토큰이 폐기/만료됨(테스트 모드 앱은 7일 후 만료) → 다시 로그인
-    await updateStore(key, (d) => delete d.tokens);
-    throw new NotLoggedInError();
+  } catch (e) {
+    // invalid_grant: 리프레시 토큰이 폐기/만료됨(사용자가 권한 철회, 테스트 모드 앱의 7일 만료 등) → 다시 로그인.
+    // 네트워크 오류나 Google 일시 장애로는 토큰을 지우지 않는다.
+    if (e instanceof TokenError && e.code === "invalid_grant") {
+      await updateStore(key, (d) => delete d.tokens);
+      throw new NotLoggedInError();
+    }
+    throw e;
   }
   const next: Tokens = {
     accessToken: t.access_token,

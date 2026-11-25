@@ -6,7 +6,7 @@ import { config, isAllowedEmail, isMockMode } from "./config";
 import { MOCK_KEY, type StoreKey } from "./store";
 
 export const SESSION_COOKIE = "sf_session";
-const MAX_AGE_S = 60 * 60 * 24 * 30; // 30일
+const MAX_AGE_S = 60 * 60 * 24 * 180; // 180일
 
 export type Session = { sub: string; email: string; exp: number };
 
