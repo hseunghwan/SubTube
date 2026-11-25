@@ -8,6 +8,7 @@ import type { Video } from "./types";
  *
  * 채널마다 RSS(최근 15개, 쿼터 없음)를 먼저 읽고, 그보다 오래된 영상이 필요해지면 그 채널의
  * uploads 플레이리스트(playlistItems.list, 50개당 1 unit)를 이어서 읽어 채널별 목록에 붙인다.
+ * Shorts 를 숨길 때는 일반 영상만 담긴 UULF 플레이리스트를, 보일 때는 전체 UU 플레이리스트를 읽는다.
  *
  * 여러 채널을 시간순으로 합칠 때, 아직 더 오래된 영상이 남은 채널들 가운데 "가장 최근까지만 읽은"
  * 채널의 마지막 시각(frontier)보다 새 영상만 순서가 확정된다. 페이지를 채울 만큼 확정된 영상이 없으면
@@ -29,7 +30,10 @@ type ChannelState = {
   oldest: string; // 지금까지 읽은 가장 오래된 publishedAt(ISO). 영상이 없으면 ""
 };
 
+/** 키: `${channelId}:${mode}` — mode "long"(UULF, Shorts 제외) | "all"(UU) */
 const states = new Map<string, ChannelState>();
+type Mode = "long" | "all";
+const stateKey = (id: string, mode: Mode) => `${id}:${mode}`;
 const detailCache = new Map<string, { at: number; d: VideoDetails }>();
 const DETAIL_TTL_MS = 60 * 60 * 1000;
 const shortCache = new Map<string, boolean>();
@@ -64,18 +68,22 @@ function recomputeOldest(st: ChannelState) {
   st.oldest = oldest;
 }
 
-async function syncRss(id: string, force: boolean): Promise<void> {
-  if (force) states.delete(id);
+async function syncRss(id: string, mode: Mode, force: boolean): Promise<void> {
+  if (force) {
+    states.delete(stateKey(id, "long"));
+    states.delete(stateKey(id, "all"));
+  }
   const rss = await fetchChannelFeed(id, force);
-  let st = states.get(id);
+  let st = states.get(stateKey(id, mode));
   if (!st) {
     st = { videos: new Map(), started: false, exhausted: false, oldest: "" };
-    states.set(id, st);
+    states.set(stateKey(id, mode), st);
   }
   for (const v of rss) {
+    shortCache.set(v.id, v.isShort);
+    if (mode === "long" && v.isShort) continue;
     // RSS 쪽 정보(Shorts 여부, 조회수)가 더 정확하므로 덮어쓴다.
     st.videos.set(v.id, { ...v, publishedAt: iso(v.publishedAt) });
-    shortCache.set(v.id, v.isShort);
   }
   if (!st.started) st.exhausted = rss.length < RSS_MAX;
   recomputeOldest(st);
@@ -84,20 +92,22 @@ async function syncRss(id: string, force: boolean): Promise<void> {
 const extending = new Map<string, Promise<void>>();
 
 /** 같은 채널을 동시에 두 번 읽지 않도록 진행 중인 요청을 공유한다. */
-function extend(key: StoreKey, id: string, errors: FeedError[]): Promise<void> {
-  const running = extending.get(id);
+function extend(key: StoreKey, id: string, mode: Mode, errors: FeedError[]): Promise<void> {
+  const k = stateKey(id, mode);
+  const running = extending.get(k);
   if (running) return running;
-  const p = extendOnce(key, id, errors).finally(() => extending.delete(id));
-  extending.set(id, p);
+  const p = extendOnce(key, id, mode, errors).finally(() => extending.delete(k));
+  extending.set(k, p);
   return p;
 }
 
-async function extendOnce(key: StoreKey, id: string, errors: FeedError[]): Promise<void> {
-  const st = states.get(id);
+async function extendOnce(key: StoreKey, id: string, mode: Mode, errors: FeedError[]): Promise<void> {
+  const st = states.get(stateKey(id, mode));
   if (!st || st.exhausted) return;
   try {
-    const page = await fetchUploadsPage(key, id, st.pageToken);
+    const page = await fetchUploadsPage(key, id, mode === "long" ? "UULF" : "UU", st.pageToken);
     for (const v of page.videos) {
+      if (mode === "long") shortCache.set(v.id, false);
       if (!st.videos.has(v.id)) st.videos.set(v.id, { ...v, publishedAt: iso(v.publishedAt) });
     }
     st.started = true;
@@ -105,19 +115,23 @@ async function extendOnce(key: StoreKey, id: string, errors: FeedError[]): Promi
     st.exhausted = !page.nextPageToken;
     recomputeOldest(st);
   } catch (e) {
-    // 플레이리스트가 없거나 읽을 수 없으면 RSS 범위까지만 보여 준다.
+    // 플레이리스트가 없거나(일반 영상이 하나도 없는 채널의 UULF 는 404) 읽을 수 없으면 RSS 범위까지만 보여 준다.
     st.exhausted = true;
-    errors.push({ channelId: id, message: `이전 영상 조회 실패: ${(e as Error).message}` });
+    if (!/ 404:/.test((e as Error).message)) errors.push({ channelId: id, message: `이전 영상 조회 실패: ${(e as Error).message}` });
   }
 }
 
-async function ensureDetails(key: StoreKey, videos: Video[], errors: FeedError[]): Promise<void> {
+/** 요청 하나가 쓴 YouTube API 호출 수(쿼터 단위와 같다). 로그용. */
+type Usage = { uploads: number; details: number };
+
+async function ensureDetails(key: StoreKey, videos: Video[], errors: FeedError[], usage: Usage): Promise<void> {
   const now = Date.now();
   const missing = videos.filter((v) => {
     const c = detailCache.get(v.id);
     return !c || now - c.at > DETAIL_TTL_MS;
   });
   if (missing.length) {
+    usage.details += Math.ceil(missing.length / 50);
     try {
       const details = await fetchVideoDetails(key, missing.map((v) => v.id));
       for (const [id, d] of details) detailCache.set(id, { at: now, d });
@@ -157,17 +171,20 @@ export async function getFeedPage(key: StoreKey, channelIds: string[], q: FeedQu
   const limit = Math.min(Math.max(q.limit ?? PAGE_SIZE, 1), 60);
   const cursor = q.cursor || null;
 
+  const mode: Mode = q.hideShorts ? "long" : "all";
   await mapLimit(channelIds, 8, async (id) => {
     try {
-      await syncRss(id, q.force);
+      await syncRss(id, mode, q.force);
     } catch (e) {
       errors.push({ channelId: id, message: (e as Error).message });
     }
   });
 
   let calls = 0;
+  const usage: Usage = { uploads: 0, details: 0 };
+  const t0 = Date.now();
   for (;;) {
-    const live = channelIds.map((id) => states.get(id)).filter((s): s is ChannelState => !!s);
+    const live = channelIds.map((id) => states.get(stateKey(id, mode))).filter((s): s is ChannelState => !!s);
     // 더 읽을 게 남은 채널 중 가장 최근까지만 읽은 시각. 이보다 새 영상만 순서가 확정된다.
     const frontier = live.filter((s) => !s.exhausted).reduce((m, s) => (s.oldest > m ? s.oldest : m), "");
 
@@ -184,7 +201,7 @@ export async function getFeedPage(key: StoreKey, channelIds: string[], q: FeedQu
     const page: Video[] = [];
     for (let i = 0; i < candidates.length && page.length < limit; i += 50) {
       const chunk = candidates.slice(i, i + 50);
-      await ensureDetails(key, chunk, errors);
+      await ensureDetails(key, chunk, errors, usage);
       await classifyShorts(chunk);
       for (const v of chunk) {
         if (q.hideShorts && v.isShort) continue;
@@ -196,6 +213,11 @@ export async function getFeedPage(key: StoreKey, channelIds: string[], q: FeedQu
     const done = !frontier;
     if (page.length === limit || done || calls >= MAX_UPLOAD_CALLS_PER_REQUEST) {
       const last = page.at(-1);
+      usage.uploads = calls;
+      console.log(
+        `[feed] channels=${channelIds.length} mode=${mode} cursor=${cursor ? cursor.slice(0, 10) : "-"} ` +
+          `videos=${page.length} last=${last?.publishedAt.slice(0, 10) ?? "-"} quota=playlistItems:${usage.uploads}+videos:${usage.details} ${Date.now() - t0}ms`,
+      );
       return {
         videos: page,
         // 상한에 걸려 멈췄으면 같은 커서로 다시 부르면 이어서 읽는다.
@@ -210,8 +232,8 @@ export async function getFeedPage(key: StoreKey, channelIds: string[], q: FeedQu
       .filter((s) => !s.exhausted)
       .sort((a, b) => b.oldest.localeCompare(a.oldest))
       .slice(0, Math.min(EXTEND_PARALLEL, MAX_UPLOAD_CALLS_PER_REQUEST - calls));
-    const ids = channelIds.filter((id) => targets.includes(states.get(id)!));
+    const ids = channelIds.filter((id) => targets.includes(states.get(stateKey(id, mode))!));
     calls += ids.length;
-    await Promise.all(ids.map((id) => extend(key, id, errors)));
+    await Promise.all(ids.map((id) => extend(key, id, mode, errors)));
   }
 }

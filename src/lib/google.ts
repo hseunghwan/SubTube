@@ -263,10 +263,16 @@ export type UploadsPage = { videos: Video[]; nextPageToken?: string };
  * 채널 uploads 플레이리스트(UU…)를 최신순으로 50개씩 읽는다(호출당 1 unit).
  * RSS(최근 15개)보다 오래된 영상을 무한 스크롤에서 이어 붙일 때만 쓴다.
  */
-export async function fetchUploadsPage(key: StoreKey, channelId: string, pageToken?: string): Promise<UploadsPage> {
+export async function fetchUploadsPage(
+  key: StoreKey,
+  channelId: string,
+  prefix: "UU" | "UULF",
+  pageToken?: string,
+): Promise<UploadsPage> {
   const page: PlaylistItemsPage = await api(key, "playlistItems", {
     part: "snippet,contentDetails",
-    playlistId: `UU${channelId.slice(2)}`,
+    // UU…: 전체 업로드, UULF…: Shorts·라이브를 뺀 일반 영상만
+    playlistId: `${prefix}${channelId.slice(2)}`,
     maxResults: "50",
     fields:
       "nextPageToken,items(snippet(title,description,channelTitle,videoOwnerChannelTitle),contentDetails(videoId,videoPublishedAt))",
