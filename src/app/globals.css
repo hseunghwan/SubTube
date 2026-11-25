@@ -1041,6 +1041,7 @@ a.guide-section-title:hover {
 
 .watch-actions {
   display: flex;
+  flex-wrap: wrap;
   gap: 8px;
 }
 
@@ -1909,4 +1910,437 @@ a.guide-section-title.active {
   display: grid;
   place-items: center;
   color: var(--text-2);
+}
+
+/* ---------- 카드 더보기(⋮) 메뉴 ----------
+   넓은 화면: YouTube 웹 메뉴 팝업(radius 12px, padding 8px 0, 항목 36px·아이콘 24px·간격 16px).
+   좁은 화면/터치: mweb 떠 있는 시트(.YtmBottomSheetOverlayRendererContainer radius 20px, margin 0 8px 24px, max-width 400px). */
+.meta {
+  flex: 1;
+}
+
+.vmenu {
+  position: relative;
+  flex: none;
+  margin: -6px -8px 0 0;
+}
+
+.vmenu-btn {
+  opacity: 0;
+}
+
+.rich-item:hover .vmenu-btn,
+.vmenu-btn[aria-expanded="true"],
+.vmenu-btn:focus-visible {
+  opacity: 1;
+}
+
+@media (hover: none) {
+  .vmenu-btn {
+    opacity: 1;
+  }
+}
+
+.vmenu-scrim {
+  display: none;
+}
+
+.vmenu-pop {
+  position: absolute;
+  top: 40px;
+  right: 0;
+  z-index: 45;
+  min-width: 260px;
+  padding: 8px 0;
+  border-radius: 12px;
+  background: var(--menu-bg);
+  box-shadow: 0 4px 32px rgba(0, 0, 0, 0.1), 0 2px 4px rgba(0, 0, 0, 0.2);
+}
+
+.vmenu-item {
+  width: 100%;
+  min-height: 36px;
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  padding: 6px 16px;
+  font-size: 14px;
+  color: var(--text);
+  text-align: left;
+}
+
+.vmenu-item:hover {
+  background: var(--tonal);
+}
+
+.vmenu-item svg {
+  flex: none;
+}
+
+.vmenu-item small {
+  display: block;
+  font-size: 12px;
+  color: var(--text-2);
+}
+
+@media (max-width: 656px), (hover: none) {
+  .vmenu-scrim {
+    display: block;
+    position: fixed;
+    inset: 0;
+    z-index: 70;
+    background: rgba(0, 0, 0, 0.5);
+  }
+
+  .vmenu-pop {
+    position: fixed;
+    top: auto;
+    left: 8px;
+    right: 8px;
+    bottom: calc(24px + env(safe-area-inset-bottom));
+    z-index: 71;
+    max-width: 400px;
+    margin: 0 auto;
+    padding: 12px 0;
+    border-radius: 20px;
+    animation: snackbar-slide-in-from-bottom 0.25s ease;
+  }
+
+  .vmenu-item {
+    min-height: 56px;
+    gap: 24px;
+    padding: 8px 24px;
+    font-size: 16px;
+  }
+}
+
+/* ---------- 재생목록에 저장 시트 ---------- */
+.sheet-layer {
+  position: fixed;
+  inset: 0;
+  z-index: 80;
+  display: grid;
+  place-items: center;
+  background: rgba(0, 0, 0, 0.5);
+}
+
+.sheet {
+  width: min(400px, calc(100vw - 16px));
+  max-height: min(560px, calc(100vh - 48px));
+  display: flex;
+  flex-direction: column;
+  padding: 16px 0 8px;
+  border-radius: 20px;
+  background: var(--menu-bg);
+  color: var(--text);
+  box-shadow: 0 4px 32px rgba(0, 0, 0, 0.2);
+}
+
+@media (max-width: 656px) {
+  .sheet-layer {
+    place-items: end center;
+    padding-bottom: calc(24px + env(safe-area-inset-bottom));
+  }
+
+  .sheet {
+    animation: snackbar-slide-in-from-bottom 0.25s ease;
+  }
+}
+
+.sheet-title {
+  padding: 0 24px 12px;
+  font-size: 16px;
+  font-weight: 500;
+}
+
+.sheet-note {
+  padding: 16px 24px;
+  color: var(--text-2);
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  justify-content: center;
+}
+
+.sheet-list {
+  flex: 1;
+  overflow-y: auto;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.sheet-row {
+  width: 100%;
+  min-height: 48px;
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  padding: 0 24px;
+  text-align: left;
+  color: var(--text);
+}
+
+.sheet-row:hover {
+  background: var(--tonal);
+}
+
+.sheet-check {
+  flex: none;
+  width: 22px;
+  height: 22px;
+  border-radius: 4px;
+  border: 2px solid var(--text-2);
+  display: grid;
+  place-items: center;
+}
+
+.sheet-check.on {
+  border-color: var(--text);
+  background: var(--text);
+  color: var(--bg);
+}
+
+.sheet-row-title {
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-size: 14px;
+}
+
+.sheet-row-privacy {
+  color: var(--text-2);
+  display: grid;
+}
+
+.sheet-new {
+  margin: 8px 16px 0;
+  height: 40px;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 0 12px;
+  border-radius: 20px;
+  font-size: 14px;
+  font-weight: 500;
+  color: var(--text);
+}
+
+.sheet-new:hover {
+  background: var(--tonal);
+}
+
+.sheet-create {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  padding: 8px 24px 4px;
+}
+
+.sheet-create input {
+  flex: 1 1 180px;
+  height: 36px;
+  padding: 0 12px;
+  border-radius: 8px;
+  border: 1px solid var(--divider);
+  background: transparent;
+  color: var(--text);
+  font-size: 14px;
+}
+
+.sheet-create select {
+  height: 36px;
+  border-radius: 8px;
+  border: 1px solid var(--divider);
+  background: var(--menu-bg);
+  color: var(--text);
+  padding: 0 8px;
+}
+
+/* ---------- 시청 화면 좋아요 | 싫어요 (YouTube segmented 버튼, 크기 M: 끝 radius 18px, 가운데 1px×24px 구분선) ---------- */
+.watch-meta-line {
+  margin-top: 4px;
+  color: var(--text-2);
+  font-size: 14px;
+  white-space: pre-wrap;
+}
+
+.seg-btn {
+  display: inline-flex;
+  height: 36px;
+  border-radius: 18px;
+  background: var(--tonal);
+}
+
+.seg-btn button {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  height: 36px;
+  font-size: 14px;
+  font-weight: 500;
+  color: var(--text);
+}
+
+.seg-start {
+  position: relative;
+  padding: 0 12px 0 16px;
+  border-radius: 18px 0 0 18px;
+}
+
+.seg-start::before {
+  content: "";
+  position: absolute;
+  right: 0;
+  top: 6px;
+  width: 1px;
+  height: 24px;
+  background: var(--divider);
+}
+
+.seg-end {
+  padding: 0 16px 0 12px;
+  border-radius: 0 18px 18px 0;
+}
+
+.seg-btn button:hover {
+  background: var(--tonal-hover);
+}
+
+.seg-btn button.pop svg {
+  animation: rate-pop 300ms cubic-bezier(0.05, 0, 0, 1);
+}
+
+@keyframes rate-pop {
+  0% {
+    transform: scale(1);
+  }
+  40% {
+    transform: scale(1.25) rotate(-8deg);
+  }
+  100% {
+    transform: scale(1);
+  }
+}
+
+/* ---------- 고정 댓글 ---------- */
+.pinned {
+  display: flex;
+  gap: 16px;
+  margin-top: 24px;
+}
+
+.pinned-avatar {
+  flex: none;
+  width: 40px;
+  height: 40px;
+  border-radius: 50%;
+  background: var(--skeleton);
+}
+
+.pinned-body {
+  min-width: 0;
+  flex: 1;
+}
+
+.pinned-badge {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  font-size: 12px;
+  color: var(--text-2);
+  margin-bottom: 2px;
+}
+
+.pinned-head {
+  display: flex;
+  align-items: baseline;
+  gap: 4px;
+  font-size: 13px;
+}
+
+.pinned-author {
+  font-weight: 500;
+  color: var(--text);
+}
+
+.pinned-time {
+  color: var(--text-2);
+  font-size: 12px;
+}
+
+.pinned-text {
+  margin-top: 2px;
+  font-size: 14px;
+  line-height: 20px;
+  white-space: pre-wrap;
+  word-break: break-word;
+  display: -webkit-box;
+  -webkit-line-clamp: 4;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+}
+
+.pinned-text.expanded {
+  display: block;
+}
+
+.pinned-more {
+  margin-top: 4px;
+  font-size: 14px;
+  font-weight: 500;
+  color: var(--text-2);
+}
+
+.pinned-foot {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  margin-top: 6px;
+  font-size: 12px;
+  color: var(--text-2);
+}
+
+.pinned-replies {
+  margin-left: 12px;
+  font-weight: 500;
+  color: var(--accent);
+}
+
+/* ---------- 스낵바 (YouTube .ytSnackbarContainerOpened: snackbar-slide-in-from-bottom .5s ease) ---------- */
+.snackbar {
+  position: fixed;
+  left: 12px;
+  bottom: calc(12px + env(safe-area-inset-bottom));
+  z-index: 90;
+  max-width: min(480px, calc(100vw - 24px));
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  padding: 12px 16px;
+  border-radius: 8px;
+  background: #f1f1f1;
+  color: #0f0f0f;
+  font-size: 14px;
+  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.3);
+  animation: snackbar-slide-in-from-bottom 0.5s ease forwards;
+}
+
+.snackbar-action {
+  font-weight: 500;
+  color: #065fd4;
+  white-space: nowrap;
+}
+
+@keyframes snackbar-slide-in-from-bottom {
+  0% {
+    transform: translateY(100%);
+    opacity: 0;
+  }
+  to {
+    transform: translateY(0);
+    opacity: 1;
+  }
 }

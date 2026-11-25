@@ -2,6 +2,7 @@
 import Link from "next/link";
 import { formatDuration, formatViews, timeAgo } from "@/lib/format";
 import type { Video } from "@/lib/types";
+import VideoMenu from "./VideoMenu";
 
 type Props = { video: Video; avatar?: string; onOpen: (v: Video, e: React.MouseEvent) => void };
 
@@ -32,6 +33,7 @@ export default function VideoCard({ video, avatar, onOpen }: Props) {
           <div className="byline">{video.channelTitle}</div>
           <div className="byline">{sub}</div>
         </div>
+        <VideoMenu video={video} />
       </div>
     </div>
   );

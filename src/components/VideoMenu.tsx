@@ -1,0 +1,217 @@
+"use client";
+
+import { useEffect, useRef, useState } from "react";
+import { getJson } from "@/lib/client";
+import { shareVideo, toast, writeJson } from "@/lib/toast";
+import type { Video } from "@/lib/types";
+import { BookmarkIcon, CheckIcon, ClockIcon, GlobeIcon, LinkIcon, LockIcon, MoreVertIcon, PlusIcon, ShareIcon } from "./Icons";
+
+/**
+ * 카드 더보기(⋮) 메뉴: YouTube 앱 메뉴 중 세 가지만, 같은 순서·아이콘으로.
+ *   나중에 볼 동영상에 저장(시계) · 재생목록에 저장(책갈피) · 공유(화살표)
+ * 좁은 화면/터치는 떠 있는 둥근 시트(mweb .YtmBottomSheetOverlayRendererContainer: radius 20px, margin 0 8px 24px,
+ * max-width 400px), 넓은 화면은 버튼 옆 팝업 메뉴.
+ */
+export default function VideoMenu({ video }: { video: Video }) {
+  const [open, setOpen] = useState(false);
+  const [sheet, setSheet] = useState(false);
+  const [saving, setSaving] = useState(false);
+  const ref = useRef<HTMLDivElement>(null);
+
+  useEffect(() => {
+    if (!open) return;
+    const close = (e: Event) => {
+      if (e instanceof KeyboardEvent && e.key !== "Escape") return;
+      if (e instanceof MouseEvent && ref.current?.contains(e.target as Node)) return;
+      setOpen(false);
+    };
+    document.addEventListener("mousedown", close);
+    document.addEventListener("keydown", close);
+    window.addEventListener("scroll", close, { passive: true });
+    return () => {
+      document.removeEventListener("mousedown", close);
+      document.removeEventListener("keydown", close);
+      window.removeEventListener("scroll", close);
+    };
+  }, [open]);
+
+  async function watchLater() {
+    setOpen(false);
+    if (saving) return;
+    setSaving(true);
+    const r = await writeJson<{ title: string; already: boolean }>("/api/watch-later", "POST", { videoId: video.id });
+    setSaving(false);
+    // YouTube WL 은 API 로 넣을 수 없어 내 비공개 재생목록 '나중에 볼'에 저장한다.
+    if (r) toast(r.already ? `이미 '${r.title}'에 있습니다` : `'${r.title}' 재생목록에 저장했습니다`);
+  }
+
+  return (
+    <div className="vmenu" ref={ref}>
+      <button
+        type="button"
+        className="icon-btn vmenu-btn"
+        aria-label="작업 메뉴"
+        aria-haspopup="menu"
+        aria-expanded={open}
+        onClick={(e) => {
+          e.preventDefault();
+          e.stopPropagation();
+          setOpen((o) => !o);
+        }}
+      >
+        <MoreVertIcon />
+      </button>
+      {open && (
+        <>
+          <div className="vmenu-scrim" onClick={() => setOpen(false)} />
+          <div className="vmenu-pop" role="menu">
+            <button type="button" role="menuitem" className="vmenu-item" onClick={watchLater}>
+              <ClockIcon />
+              <span>
+                나중에 볼 동영상에 저장
+                <small>내 비공개 재생목록 &apos;나중에 볼&apos;</small>
+              </span>
+            </button>
+            <button
+              type="button"
+              role="menuitem"
+              className="vmenu-item"
+              onClick={() => {
+                setOpen(false);
+                setSheet(true);
+              }}
+            >
+              <BookmarkIcon />
+              <span>재생목록에 저장</span>
+            </button>
+            <button
+              type="button"
+              role="menuitem"
+              className="vmenu-item"
+              onClick={() => {
+                setOpen(false);
+                shareVideo(video.id, video.title);
+              }}
+            >
+              <ShareIcon />
+              <span>공유</span>
+            </button>
+          </div>
+        </>
+      )}
+      {sheet && <PlaylistSheet video={video} onClose={() => setSheet(false)} />}
+    </div>
+  );
+}
+
+type Item = { id: string; title: string; privacy: string; count: number; contains: boolean };
+
+/** '재생목록에 저장' 시트: 내 재생목록 체크로 넣기/빼기 + 새 재생목록 만들기(YouTube 앱 시트 모양). */
+export function PlaylistSheet({ video, onClose }: { video: Video; onClose: () => void }) {
+  const [items, setItems] = useState<Item[] | null>(null);
+  const [error, setError] = useState<string | null>(null);
+  const [busy, setBusy] = useState<string | null>(null);
+  const [creating, setCreating] = useState(false);
+  const [title, setTitle] = useState("");
+  const [privacy, setPrivacy] = useState("private");
+
+  useEffect(() => {
+    getJson<{ items: Item[] }>(`/api/playlists?video=${video.id}`).then((r) => {
+      if (r.ok) setItems(r.data.items);
+      else setError(r.status === 403 ? "need_scope" : r.message);
+    });
+  }, [video.id]);
+
+  useEffect(() => {
+    const onKey = (e: KeyboardEvent) => e.key === "Escape" && onClose();
+    document.addEventListener("keydown", onKey);
+    return () => document.removeEventListener("keydown", onKey);
+  }, [onClose]);
+
+  async function toggle(p: Item) {
+    if (busy) return;
+    setBusy(p.id);
+    const r = await writeJson<{ contains: boolean }>("/api/playlists/item", p.contains ? "DELETE" : "POST", {
+      playlistId: p.id,
+      videoId: video.id,
+    });
+    setBusy(null);
+    if (!r) return;
+    setItems((xs) => xs?.map((x) => (x.id === p.id ? { ...x, contains: r.contains, count: x.count + (r.contains ? 1 : -1) } : x)) ?? xs);
+    toast(r.contains ? `'${p.title}'에 저장했습니다` : `'${p.title}'에서 삭제했습니다`);
+  }
+
+  async function create(e: React.FormEvent) {
+    e.preventDefault();
+    const t = title.trim();
+    if (!t || busy) return;
+    setBusy("new");
+    const r = await writeJson<{ playlist: Item }>("/api/playlists", "POST", { title: t, privacy, videoId: video.id });
+    setBusy(null);
+    if (!r) return;
+    setItems((xs) => [r.playlist, ...(xs ?? [])]);
+    setCreating(false);
+    setTitle("");
+    toast(`'${t}'에 저장했습니다`);
+  }
+
+  return (
+    <div className="sheet-layer" onClick={onClose}>
+      <div className="sheet" role="dialog" aria-label="재생목록에 저장" onClick={(e) => e.stopPropagation()}>
+        <div className="sheet-title">재생목록에 저장</div>
+        {error === "need_scope" ? (
+          <div className="sheet-note">
+            재생목록을 쓰려면 YouTube 권한을 다시 승인해야 합니다.{" "}
+            <a className="pill-btn" href="/api/auth/login">
+              권한 승인
+            </a>
+          </div>
+        ) : error ? (
+          <div className="sheet-note">불러오지 못했습니다: {error}</div>
+        ) : !items ? (
+          <div className="sheet-note">
+            <span className="spinner" />
+          </div>
+        ) : (
+          <ul className="sheet-list">
+            {items.map((p) => (
+              <li key={p.id}>
+                <button type="button" className="sheet-row" onClick={() => toggle(p)} aria-pressed={p.contains} disabled={busy === p.id}>
+                  <span className={`sheet-check${p.contains ? " on" : ""}`}>{p.contains && <CheckIcon size={18} />}</span>
+                  <span className="sheet-row-title">{p.title}</span>
+                  <span className="sheet-row-privacy" title={p.privacy}>
+                    {p.privacy === "public" ? <GlobeIcon size={20} /> : p.privacy === "unlisted" ? <LinkIcon size={20} /> : <LockIcon size={20} />}
+                  </span>
+                </button>
+              </li>
+            ))}
+          </ul>
+        )}
+        {creating ? (
+          <form className="sheet-create" onSubmit={create}>
+            <input
+              autoFocus
+              value={title}
+              onChange={(e) => setTitle(e.target.value)}
+              placeholder="재생목록 이름"
+              maxLength={150}
+              aria-label="새 재생목록 이름"
+            />
+            <select value={privacy} onChange={(e) => setPrivacy(e.target.value)} aria-label="공개 범위">
+              <option value="private">비공개</option>
+              <option value="unlisted">일부 공개</option>
+              <option value="public">공개</option>
+            </select>
+            <button type="submit" className="pill-btn dark" disabled={!title.trim() || busy === "new"}>
+              만들기
+            </button>
+          </form>
+        ) : (
+          <button type="button" className="sheet-new" onClick={() => setCreating(true)} disabled={!items}>
+            <PlusIcon /> 새 재생목록
+          </button>
+        )}
+      </div>
+    </div>
+  );
+}

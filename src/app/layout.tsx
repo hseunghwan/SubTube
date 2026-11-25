@@ -3,6 +3,7 @@ import { Roboto } from "next/font/google";
 import AppShell from "@/components/AppShell";
 import DataProvider from "@/components/DataProvider";
 import ServiceWorker from "@/components/ServiceWorker";
+import Toaster from "@/components/Toaster";
 import TouchFeedback from "@/components/TouchFeedback";
 import "./globals.css";
 
@@ -41,6 +42,7 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
         </DataProvider>
         <ServiceWorker />
         <TouchFeedback />
+        <Toaster />
       </body>
     </html>
   );

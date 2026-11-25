@@ -9,11 +9,13 @@ import { useData } from "./DataProvider";
 import EmbedFrame from "./EmbedFrame";
 import { NewTabIcon } from "./Icons";
 import { ThumbBadge } from "./VideoCard";
+import WatchActions, { PinnedComment, WatchMeta, useRating } from "./WatchActions";
 
 export default function Watch({ id, start }: { id: string | null; start?: number }) {
   const { feed, channels, status, settings } = useData();
   const [expanded, setExpanded] = useState(false);
   const [onlyChannel, setOnlyChannel] = useState(false);
+  const [rating, setRating] = useRating(status?.mode === "mock" ? "" : (id ?? ""));
 
   const videos = useMemo(() => (feed.kind === "ready" ? feed.videos : []), [feed]);
   const video = videos.find((v) => v.id === id);
@@ -46,6 +48,7 @@ export default function Watch({ id, start }: { id: string | null; start?: number
         </div>
         <div className="watch-meta">
           <h1 className="watch-title">{title}</h1>
+          {video && <WatchMeta video={video} likeCount={rating.likeCount} />}
           <div className="watch-row">
             <div className="owner">
               {avatar ? <img className="owner-avatar" src={avatar} alt="" /> : <span className="owner-avatar" />}
@@ -55,6 +58,7 @@ export default function Watch({ id, start }: { id: string | null; start?: number
               </div>
             </div>
             <div className="watch-actions">
+              {video && status?.mode !== "mock" && <WatchActions video={video} rating={rating} setRating={setRating} />}
               <a className="pill-btn" href={watchUrl} target="_blank" rel="noreferrer">
                 <NewTabIcon size={20} /> YouTube에서 열기
               </a>
@@ -83,6 +87,7 @@ export default function Watch({ id, start }: { id: string | null; start?: number
               </button>
             </div>
           )}
+          {video && status?.mode !== "mock" && <PinnedComment video={video} />}
         </div>
       </div>
       <div className="watch-secondary">

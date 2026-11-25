@@ -137,9 +137,33 @@ async function getAccessToken(key: StoreKey, forceRefresh = false): Promise<stri
   return next.accessToken;
 }
 
-async function api<T>(key: StoreKey, pathname: string, params: Record<string, string>): Promise<T> {
+export class YouTubeApiError extends Error {
+  constructor(
+    readonly status: number,
+    readonly reason: string,
+    message: string,
+  ) {
+    super(message);
+  }
+}
+
+async function api<T>(
+  key: StoreKey,
+  pathname: string,
+  params: Record<string, string>,
+  init?: { method: "POST" | "DELETE"; body?: unknown },
+): Promise<T> {
   const url = `${API}/${pathname}?${new URLSearchParams(params)}`;
-  const call = (token: string) => fetch(url, { headers: { Authorization: `Bearer ${token}` }, cache: "no-store" });
+  const call = (token: string) =>
+    fetch(url, {
+      method: init?.method ?? "GET",
+      headers: {
+        Authorization: `Bearer ${token}`,
+        ...(init?.body !== undefined ? { "Content-Type": "application/json" } : {}),
+      },
+      body: init?.body !== undefined ? JSON.stringify(init.body) : undefined,
+      cache: "no-store",
+    });
   let res = await call(await getAccessToken(key));
   // 만료 전이라도 access token 이 거부되면 refresh token 으로 한 번 갱신해서 다시 시도한다.
   // refresh 자체가 invalid_grant 면 getAccessToken 이 토큰을 지우고 NotLoggedInError 를 던진다.
@@ -150,8 +174,17 @@ async function api<T>(key: StoreKey, pathname: string, params: Record<string, st
     if (/insufficient(Permissions| authentication scopes)|ACCESS_TOKEN_SCOPE_INSUFFICIENT/i.test(body)) throw new ScopeError();
     throw new Error(`YouTube API ${pathname} 403: ${body}`);
   }
-  if (!res.ok) throw new Error(`YouTube API ${pathname} ${res.status}: ${await res.text()}`);
-  return (await res.json()) as T;
+  if (!res.ok) {
+    const body = (await res.json().catch(() => ({}))) as { error?: { message?: string; errors?: { reason?: string }[] } };
+    throw new YouTubeApiError(
+      res.status,
+      body.error?.errors?.[0]?.reason ?? "",
+      `YouTube API ${pathname} ${res.status}: ${body.error?.message ?? ""}`,
+    );
+  }
+  if (res.status === 204) return undefined as T;
+  const text = await res.text();
+  return (text ? JSON.parse(text) : undefined) as T;
 }
 
 type Thumbs = Record<string, { url: string } | undefined>;
@@ -345,4 +378,143 @@ export async function fetchMyPicture(key: StoreKey): Promise<string> {
   });
   const th = page.items?.[0]?.snippet.thumbnails;
   return (th?.default ?? th?.medium ?? th?.high)?.url ?? "";
+}
+
+
+/* ---------- 좋아요 · 재생목록 · 고정 댓글 (youtube.force-ssl) ---------- */
+
+export type Rating = "like" | "dislike" | "none";
+
+/** 내 평가와 좋아요 수. getRating 1 unit + videos.list 1 unit. */
+export async function fetchRating(key: StoreKey, id: string): Promise<{ rating: Rating; likeCount?: number }> {
+  const [r, v] = await Promise.all([
+    api<{ items: { rating: Rating }[] }>(key, "videos/getRating", { id }),
+    api<{ items: { statistics?: { likeCount?: string } }[] }>(key, "videos", { part: "statistics", id, fields: "items(statistics/likeCount)" }),
+  ]);
+  const lc = v.items[0]?.statistics?.likeCount;
+  return { rating: r.items[0]?.rating ?? "none", likeCount: lc !== undefined ? Number(lc) : undefined };
+}
+
+/** 사용자가 누른 평가만 남긴다(videos.rate, 50 units). */
+export async function rateVideo(key: StoreKey, id: string, rating: Rating): Promise<void> {
+  await api(key, "videos/rate", { id, rating }, { method: "POST" });
+}
+
+export type Playlist = { id: string; title: string; privacy: string; count: number };
+
+export async function fetchMyPlaylists(key: StoreKey): Promise<Playlist[]> {
+  const out: Playlist[] = [];
+  let pageToken: string | undefined;
+  do {
+    const page: {
+      nextPageToken?: string;
+      items: { id: string; snippet: { title: string }; status?: { privacyStatus?: string }; contentDetails?: { itemCount?: number } }[];
+    } = await api(key, "playlists", {
+      part: "snippet,status,contentDetails",
+      mine: "true",
+      maxResults: "50",
+      fields: "nextPageToken,items(id,snippet/title,status/privacyStatus,contentDetails/itemCount)",
+      ...(pageToken ? { pageToken } : {}),
+    });
+    for (const p of page.items) {
+      out.push({ id: p.id, title: p.snippet.title, privacy: p.status?.privacyStatus ?? "private", count: p.contentDetails?.itemCount ?? 0 });
+    }
+    pageToken = page.nextPageToken;
+  } while (pageToken && out.length < 200);
+  return out;
+}
+
+/** 재생목록에 이 영상이 있으면 그 항목 ID(1 unit). */
+export async function findPlaylistItem(key: StoreKey, playlistId: string, videoId: string): Promise<string | null> {
+  const page: { items: { id: string }[] } = await api(key, "playlistItems", {
+    part: "id",
+    playlistId,
+    videoId,
+    maxResults: "1",
+    fields: "items(id)",
+  });
+  return page.items[0]?.id ?? null;
+}
+
+export async function addToPlaylist(key: StoreKey, playlistId: string, videoId: string): Promise<string> {
+  const r: { id: string } = await api(
+    key,
+    "playlistItems",
+    { part: "snippet" },
+    { method: "POST", body: { snippet: { playlistId, resourceId: { kind: "youtube#video", videoId } } } },
+  );
+  return r.id;
+}
+
+export async function removePlaylistItem(key: StoreKey, itemId: string): Promise<void> {
+  await api(key, "playlistItems", { id: itemId }, { method: "DELETE" });
+}
+
+export async function createPlaylist(key: StoreKey, title: string, privacy: "private" | "unlisted" | "public"): Promise<Playlist> {
+  const r: { id: string; snippet: { title: string }; status: { privacyStatus: string } } = await api(
+    key,
+    "playlists",
+    { part: "snippet,status" },
+    { method: "POST", body: { snippet: { title }, status: { privacyStatus: privacy } } },
+  );
+  return { id: r.id, title: r.snippet.title, privacy: r.status.privacyStatus, count: 0 };
+}
+
+export type PinnedComment = {
+  author: string;
+  authorAvatar: string;
+  authorUrl?: string;
+  text: string;
+  likeCount: number;
+  publishedAt: string;
+  replyCount: number;
+};
+
+/**
+ * 채널 주인이 고정한 댓글. Data API 에는 고정 여부 필드가 없어서, 관련성순 첫 댓글의 작성자가 영상 채널이면
+ * 고정 댓글로 본다(실제 30개 영상 대조에서 있음/없음·같은 댓글 모두 30/30 일치). 1 unit.
+ */
+export async function fetchPinnedComment(key: StoreKey, videoId: string, channelId: string): Promise<PinnedComment | null> {
+  let page: {
+    items?: {
+      snippet: {
+        totalReplyCount?: number;
+        topLevelComment: {
+          snippet: {
+            authorDisplayName: string;
+            authorProfileImageUrl?: string;
+            authorChannelUrl?: string;
+            authorChannelId?: { value?: string };
+            textOriginal?: string;
+            textDisplay?: string;
+            likeCount?: number;
+            publishedAt: string;
+          };
+        };
+      };
+    }[];
+  };
+  try {
+    page = await api(key, "commentThreads", { part: "snippet", videoId, order: "relevance", maxResults: "1", textFormat: "plainText" });
+  } catch (e) {
+    // 댓글을 막아 둔 영상은 403 commentsDisabled
+    if (e instanceof YouTubeApiError && (e.reason === "commentsDisabled" || e.status === 404)) return null;
+    throw e;
+  }
+  const t = page.items?.[0];
+  const c = t?.snippet.topLevelComment.snippet;
+  if (!t || !c || c.authorChannelId?.value !== channelId) return null;
+  return {
+    author: c.authorDisplayName,
+    authorAvatar: c.authorProfileImageUrl ?? "",
+    authorUrl: c.authorChannelUrl,
+    text: c.textOriginal ?? c.textDisplay ?? "",
+    likeCount: c.likeCount ?? 0,
+    publishedAt: c.publishedAt,
+    replyCount: t.snippet.totalReplyCount ?? 0,
+  };
+}
+
+export function mapPrivacy(v: unknown): "private" | "unlisted" | "public" {
+  return v === "public" || v === "unlisted" ? v : "private";
 }

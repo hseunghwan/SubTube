@@ -72,3 +72,24 @@ export const PlayInlineIcon = ({ size = 24 }: P) =>
 export const HistoryIcon = ({ size = 24 }: P) =>
   svg(size, <path d="M3.5 12a8.5 8.5 0 1 0 2.5-6M3 4v4h4M12 7.5V12l3 2" />, false);
 export const ArrowUpLeftIcon = ({ size = 24 }: P) => svg(size, <path d="M17 17 7 7M7 15V7h8" />, false);
+export const MoreVertIcon = ({ size = 24 }: P) =>
+  svg(size, <path d="M12 7a1.5 1.5 0 1 0 0-3 1.5 1.5 0 0 0 0 3zm0 6.5a1.5 1.5 0 1 0 0-3 1.5 1.5 0 0 0 0 3zm0 6.5a1.5 1.5 0 1 0 0-3 1.5 1.5 0 0 0 0 3z" />);
+export const ClockIcon = ({ size = 24 }: P) => svg(size, <path d="M12 3a9 9 0 1 0 0 18 9 9 0 0 0 0-18zM12 7v5l3.5 2" />, false);
+export const BookmarkIcon = ({ size = 24, filled }: P & { filled?: boolean }) =>
+  filled ? svg(size, <path d="M6 3h12v18l-6-4.5L6 21z" />) : svg(size, <path d="M6.5 3.5h11v16.5L12 16l-5.5 4z" />, false);
+export const ShareIcon = ({ size = 24 }: P) => svg(size, <path d="M14 5l7 7-7 7v-4c-5 0-8.5 1.5-11 5 1-5 4-10 11-11z" />, false);
+export const ThumbUpIcon = ({ size = 24, filled }: P & { filled?: boolean }) =>
+  filled
+    ? svg(size, <path d="M3 10h4v11H3zM9 21h8.5a2 2 0 0 0 2-1.6l1.4-7A2 2 0 0 0 19 10h-5.5l.9-4.2A1.8 1.8 0 0 0 12.6 4L8.9 10.2A2 2 0 0 0 9 11z" />)
+    : svg(size, <path d="M7 10v11H3V10zM7 11l4.2-6.6a1.6 1.6 0 0 1 2.9 1.2L13.4 10H19a2 2 0 0 1 2 2.4l-1.4 7A2 2 0 0 1 17.6 21H7" />, false);
+export const ThumbDownIcon = ({ size = 24, filled }: P & { filled?: boolean }) =>
+  filled
+    ? svg(size, <path d="M21 14h-4V3h4zM15 3H6.5a2 2 0 0 0-2 1.6l-1.4 7A2 2 0 0 0 5 14h5.5l-.9 4.2a1.8 1.8 0 0 0 1.8 1.8l3.7-6.2A2 2 0 0 0 15 13z" />)
+    : svg(size, <path d="M17 14V3h4v11zM17 13l-4.2 6.6a1.6 1.6 0 0 1-2.9-1.2l.7-4.4H5a2 2 0 0 1-2-2.4l1.4-7A2 2 0 0 1 6.4 3H17" />, false);
+export const PinIcon = ({ size = 24 }: P) => svg(size, <path d="M9 3h6l-1 6 3 3v2H7v-2l3-3zM12 14v7" />, false);
+export const PlusIcon = ({ size = 24 }: P) => svg(size, <path d="M12 5v14M5 12h14" />, false);
+export const LockIcon = ({ size = 24 }: P) => svg(size, <path d="M6 11h12v9H6zM8.5 11V8a3.5 3.5 0 0 1 7 0v3" />, false);
+export const GlobeIcon = ({ size = 24 }: P) =>
+  svg(size, <path d="M12 3a9 9 0 1 0 0 18 9 9 0 0 0 0-18zM3 12h18M12 3c2.5 2.5 3.5 5.5 3.5 9s-1 6.5-3.5 9c-2.5-2.5-3.5-5.5-3.5-9S9.5 5.5 12 3z" />, false);
+export const LinkIcon = ({ size = 24 }: P) =>
+  svg(size, <path d="M10 14a4 4 0 0 0 5.7 0l3-3a4 4 0 0 0-5.7-5.7l-1 1M14 10a4 4 0 0 0-5.7 0l-3 3a4 4 0 0 0 5.7 5.7l1-1" />, false);
