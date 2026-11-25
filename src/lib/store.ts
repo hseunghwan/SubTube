@@ -9,7 +9,8 @@ export type Tokens = {
   expiresAt: number; // epoch ms
 };
 
-type StoreData = {
+export type StoreData = {
+  email?: string;
   tokens?: Tokens;
   channels?: { fetchedAt: number; items: Channel[] };
   selected: string[];
@@ -18,43 +19,67 @@ type StoreData = {
 
 const DEFAULTS: StoreData = { selected: [], settings: { hideShorts: true, playMode: "embed" } };
 
-// 목업 모드와 실제 모드의 선택을 섞지 않도록 파일을 나눈다.
-function filePath(mock: boolean) {
-  return path.join(/* turbopackIgnore: true */ process.cwd(), config.dataDir, mock ? "store.mock.json" : "store.json");
+/** 저장소 키: 목업은 "mock", 실제 모드는 Google 계정 sub. 사용자마다 파일을 나눈다. */
+export type StoreKey = string;
+export const MOCK_KEY: StoreKey = "mock";
+
+function filePath(key: StoreKey) {
+  if (key === MOCK_KEY) return path.join(config.dataDir, "store.mock.json");
+  if (!/^[\w-]{1,64}$/.test(key)) throw new Error("잘못된 사용자 키");
+  return path.join(config.dataDir, "users", `${key}.json`);
 }
 
-let queue: Promise<unknown> = Promise.resolve();
+/** 사용자별 저장소 도입 전의 단일 파일. 처음 로그인한 허용 사용자의 선택/설정을 옮겨 온다. */
+const LEGACY_FILE = () => path.join(config.dataDir, "store.json");
 
-async function read(mock: boolean): Promise<StoreData> {
+const queues = new Map<StoreKey, Promise<unknown>>();
+
+async function readFile(file: string): Promise<StoreData | null> {
   try {
-    const raw = await fs.readFile(filePath(mock), "utf8");
-    const parsed = JSON.parse(raw) as Partial<StoreData>;
-    return {
-      ...DEFAULTS,
-      ...parsed,
-      settings: { ...DEFAULTS.settings, ...parsed.settings },
-    };
+    const parsed = JSON.parse(await fs.readFile(file, "utf8")) as Partial<StoreData>;
+    return { ...DEFAULTS, ...parsed, settings: { ...DEFAULTS.settings, ...parsed.settings } };
   } catch {
-    return structuredClone(DEFAULTS);
+    return null;
   }
 }
 
-export function loadStore(mock: boolean): Promise<StoreData> {
-  return read(mock);
+async function read(key: StoreKey): Promise<StoreData> {
+  return (await readFile(filePath(key))) ?? structuredClone(DEFAULTS);
 }
 
-// 읽기-수정-쓰기를 직렬화해서 동시 요청이 서로의 변경을 덮어쓰지 않게 한다.
-export function updateStore(mock: boolean, fn: (d: StoreData) => void): Promise<StoreData> {
-  const run = queue.then(async () => {
-    const data = await read(mock);
+export function loadStore(key: StoreKey): Promise<StoreData> {
+  return read(key);
+}
+
+async function write(file: string, data: StoreData) {
+  await fs.mkdir(path.dirname(file), { recursive: true, mode: 0o700 });
+  const tmp = `${file}.tmp`;
+  await fs.writeFile(tmp, JSON.stringify(data, null, 2), { mode: 0o600 });
+  await fs.rename(tmp, file);
+}
+
+// 같은 사용자의 읽기-수정-쓰기를 직렬화해서 동시 요청이 서로의 변경을 덮어쓰지 않게 한다.
+export function updateStore(key: StoreKey, fn: (d: StoreData) => void): Promise<StoreData> {
+  const prev = queues.get(key) ?? Promise.resolve();
+  const run = prev.then(async () => {
+    const data = await read(key);
     fn(data);
-    const file = filePath(mock);
-    await fs.mkdir(path.dirname(file), { recursive: true });
-    const tmp = `${file}.tmp`;
-    await fs.writeFile(tmp, JSON.stringify(data, null, 2), { mode: 0o600 });
-    await fs.rename(tmp, file);
+    await write(filePath(key), data);
     return data;
   });
-  queue = run.catch(() => undefined);
+  queues.set(key, run.catch(() => undefined));
   return run;
+}
+
+/** 사용자 파일이 없으면 예전 단일 저장소의 선택/설정/구독 목록을 가져온다(토큰은 옮기지 않음). */
+export async function migrateLegacy(key: StoreKey): Promise<void> {
+  if (await readFile(filePath(key))) return;
+  const legacy = await readFile(LEGACY_FILE());
+  if (!legacy) return;
+  await updateStore(key, (d) => {
+    d.selected = legacy.selected;
+    d.settings = legacy.settings;
+    d.channels = legacy.channels;
+  });
+  await fs.rename(LEGACY_FILE(), `${LEGACY_FILE()}.migrated`).catch(() => undefined);
 }

@@ -189,11 +189,14 @@ function AccountButton() {
   return (
     <div className="account">
       <button className="avatar-btn" onClick={() => setOpen((o) => !o)} aria-label="계정 메뉴" aria-expanded={open}>
-        <span className="avatar-initial">{status.mode === "mock" ? "M" : "나"}</span>
+        <span className="avatar-initial">{status.mode === "mock" ? "M" : (status.email?.[0] ?? "나").toUpperCase()}</span>
       </button>
       {open && (
         <div className="menu" role="menu" onMouseLeave={() => setOpen(false)}>
-          <div className="menu-head">{status.mode === "mock" ? "목업 모드" : "Google 계정 연결됨"}</div>
+          <div className="menu-head">
+            {status.mode === "mock" ? "목업 모드" : "Google 계정 연결됨"}
+            {status.email && <div className="menu-email">{status.email}</div>}
+          </div>
           {status.mode === "live" ? (
             <button className="menu-item" role="menuitem" onClick={logout}>
               <LogoutIcon /> 로그아웃

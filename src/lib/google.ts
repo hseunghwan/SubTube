@@ -1,11 +1,11 @@
 import { config, redirectUri } from "./config";
-import { loadStore, updateStore, type Tokens } from "./store";
+import { loadStore, updateStore, type StoreKey, type Tokens } from "./store";
 import type { Channel } from "./types";
 
 const AUTH_URL = "https://accounts.google.com/o/oauth2/v2/auth";
 const TOKEN_URL = "https://oauth2.googleapis.com/token";
 const API = "https://www.googleapis.com/youtube/v3";
-export const SCOPE = "https://www.googleapis.com/auth/youtube.readonly";
+export const SCOPE = "openid email https://www.googleapis.com/auth/youtube.readonly";
 
 export class NotLoggedInError extends Error {
   constructor() {
@@ -29,6 +29,7 @@ export function buildAuthUrl(state: string): string {
 
 type TokenResponse = {
   access_token: string;
+  id_token?: string;
   expires_in: number;
   refresh_token?: string;
   error?: string;
@@ -50,19 +51,38 @@ async function postToken(body: Record<string, string>): Promise<TokenResponse> {
   return json;
 }
 
-export async function exchangeCode(code: string): Promise<void> {
+export type GoogleIdentity = { sub: string; email: string; emailVerified: boolean };
+
+/** 인가 코드를 토큰으로 바꾸고 id_token 에서 계정 정보를 읽는다. 저장은 호출한 쪽이 허용 여부를 확인한 뒤에 한다. */
+export async function exchangeCode(code: string): Promise<{ identity: GoogleIdentity; tokens: Tokens }> {
   const t = await postToken({ code, grant_type: "authorization_code", redirect_uri: redirectUri });
-  await updateStore(false, (d) => {
-    d.tokens = {
+  if (!t.id_token) throw new Error("id_token 이 없습니다(openid email 범위 확인)");
+  // 토큰 엔드포인트에서 TLS 로 직접 받은 id_token 이라 서명 검증 없이 payload 를 읽어도 된다(OIDC Core 3.1.3.7).
+  const claims = JSON.parse(Buffer.from(t.id_token.split(".")[1], "base64url").toString()) as {
+    sub: string;
+    email?: string;
+    email_verified?: boolean;
+    aud: string;
+  };
+  if (claims.aud !== config.clientId) throw new Error("id_token aud 불일치");
+  return {
+    identity: { sub: claims.sub, email: claims.email ?? "", emailVerified: claims.email_verified === true },
+    tokens: {
       accessToken: t.access_token,
-      refreshToken: t.refresh_token ?? d.tokens?.refreshToken,
+      refreshToken: t.refresh_token,
       expiresAt: Date.now() + t.expires_in * 1000,
-    };
-  });
+    },
+  };
 }
 
-async function getAccessToken(): Promise<string> {
-  const { tokens } = await loadStore(false);
+export async function revokeToken(token: string): Promise<void> {
+  await fetch(`https://oauth2.googleapis.com/revoke?token=${encodeURIComponent(token)}`, { method: "POST" }).catch(
+    () => undefined,
+  );
+}
+
+async function getAccessToken(key: StoreKey): Promise<string> {
+  const { tokens } = await loadStore(key);
   if (!tokens) throw new NotLoggedInError();
   if (tokens.expiresAt - 60_000 > Date.now()) return tokens.accessToken;
   if (!tokens.refreshToken) throw new NotLoggedInError();
@@ -71,7 +91,7 @@ async function getAccessToken(): Promise<string> {
     t = await postToken({ refresh_token: tokens.refreshToken, grant_type: "refresh_token" });
   } catch {
     // 리프레시 토큰이 폐기/만료됨(테스트 모드 앱은 7일 후 만료) → 다시 로그인
-    await updateStore(false, (d) => delete d.tokens);
+    await updateStore(key, (d) => delete d.tokens);
     throw new NotLoggedInError();
   }
   const next: Tokens = {
@@ -79,18 +99,18 @@ async function getAccessToken(): Promise<string> {
     refreshToken: t.refresh_token ?? tokens.refreshToken,
     expiresAt: Date.now() + t.expires_in * 1000,
   };
-  await updateStore(false, (d) => (d.tokens = next));
+  await updateStore(key, (d) => (d.tokens = next));
   return next.accessToken;
 }
 
-async function api<T>(pathname: string, params: Record<string, string>): Promise<T> {
-  const token = await getAccessToken();
+async function api<T>(key: StoreKey, pathname: string, params: Record<string, string>): Promise<T> {
+  const token = await getAccessToken(key);
   const res = await fetch(`${API}/${pathname}?${new URLSearchParams(params)}`, {
     headers: { Authorization: `Bearer ${token}` },
     cache: "no-store",
   });
   if (res.status === 401) {
-    await updateStore(false, (d) => delete d.tokens);
+    await updateStore(key, (d) => delete d.tokens);
     throw new NotLoggedInError();
   }
   if (!res.ok) throw new Error(`YouTube API ${pathname} ${res.status}: ${await res.text()}`);
@@ -107,11 +127,11 @@ type SubscriptionsPage = {
 };
 
 /** subscriptions.list mine=true 를 끝까지 페이지네이션 (페이지당 1 unit). */
-export async function fetchSubscriptions(): Promise<Channel[]> {
+export async function fetchSubscriptions(key: StoreKey): Promise<Channel[]> {
   const out: Channel[] = [];
   let pageToken: string | undefined;
   do {
-    const page: SubscriptionsPage = await api("subscriptions", {
+    const page: SubscriptionsPage = await api(key, "subscriptions", {
       part: "snippet",
       mine: "true",
       maxResults: "50",
@@ -143,11 +163,11 @@ type VideosPage = {
 };
 
 /** videos.list 로 길이/조회수를 50개씩 일괄 조회 (호출당 1 unit). */
-export async function fetchVideoDetails(ids: string[]): Promise<Map<string, VideoDetails>> {
+export async function fetchVideoDetails(key: StoreKey, ids: string[]): Promise<Map<string, VideoDetails>> {
   const out = new Map<string, VideoDetails>();
   for (let i = 0; i < ids.length; i += 50) {
     const chunk = ids.slice(i, i + 50);
-    const page: VideosPage = await api("videos", {
+    const page: VideosPage = await api(key, "videos", {
       part: "contentDetails,statistics,snippet",
       id: chunk.join(","),
       maxResults: "50",

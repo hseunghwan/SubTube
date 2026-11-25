@@ -41,8 +41,14 @@ export default function Feed() {
     <div className="browse">
       {authError && (
         <div className="notice">
-          로그인에 실패했습니다 ({authError}). Google 콘솔의 리디렉션 URI가 <code>/api/auth/callback</code>과 정확히
-          같은지, 테스트 사용자에 계정이 추가돼 있는지, 브라우저를 <code>localhost</code> 주소로 열었는지 확인하세요.
+          {authError === "not_allowed" ? (
+            <>이 Google 계정은 subfeed 사용이 허용되지 않았습니다. 허용된 계정으로 다시 로그인하세요.</>
+          ) : (
+            <>
+              로그인에 실패했습니다 ({authError}). Google 콘솔의 리디렉션 URI가 <code>/api/auth/callback</code>과 정확히
+              같은지, 테스트 사용자에 계정이 추가돼 있는지 확인하세요.
+            </>
+          )}
         </div>
       )}
       {status?.mode === "mock" && (
@@ -89,7 +95,7 @@ export default function Feed() {
 
       {feed.kind === "login" && (
         <Empty title="Google 계정으로 로그인하세요">
-          구독 채널 목록을 읽기 위해 YouTube 읽기 권한(youtube.readonly)만 요청합니다.
+          허용된 Google 계정만 쓸 수 있습니다. 계정 이메일과 YouTube 읽기 권한(youtube.readonly)만 요청합니다.
           <a className="pill-outline" href="/api/auth/login">
             <span className="g-circle">G</span> 로그인
           </a>

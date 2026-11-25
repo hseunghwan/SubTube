@@ -346,6 +346,13 @@ code {
   margin-bottom: 8px;
 }
 
+.menu-email {
+  margin-top: 4px;
+  font-size: 14px;
+  font-weight: 400;
+  color: var(--text-2);
+}
+
 .menu-item {
   width: 100%;
   height: 40px;

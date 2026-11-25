@@ -28,4 +28,5 @@ export type Settings = {
 export type AuthStatus = {
   mode: "mock" | "live";
   loggedIn: boolean;
+  email?: string;
 };

@@ -1,13 +1,29 @@
+import path from "path";
+
 // 서버 전용 설정. 클라이언트 ID가 없거나 SUBFEED_MOCK=1이면 목업 모드로 동작한다.
+const baseUrl = (process.env.SUBFEED_BASE_URL ?? "http://localhost:3417").replace(/\/$/, "");
+
 export const config = {
   clientId: process.env.GOOGLE_CLIENT_ID ?? "",
   clientSecret: process.env.GOOGLE_CLIENT_SECRET ?? "",
-  baseUrl: (process.env.SUBFEED_BASE_URL ?? "http://localhost:3417").replace(/\/$/, ""),
-  dataDir: process.env.SUBFEED_DATA_DIR ?? "data",
+  baseUrl,
+  /** 프록시(Cloudflare Tunnel) 뒤에서도 공개 주소 기준으로 HTTPS 여부를 판단한다. */
+  secureCookies: baseUrl.startsWith("https://"),
+  dataDir: path.resolve(/* turbopackIgnore: true */ process.cwd(), process.env.SUBFEED_DATA_DIR ?? "data"),
+  /** 로그인을 허용할 Google 계정. 쉼표로 구분. */
+  allowedEmails: (process.env.SUBFEED_ALLOWED_EMAILS ?? "")
+    .split(",")
+    .map((s) => s.trim().toLowerCase())
+    .filter(Boolean),
+  sessionSecret: process.env.SUBFEED_SESSION_SECRET ?? "",
 };
 
 export const redirectUri = `${config.baseUrl}/api/auth/callback`;
 
 export function isMockMode(): boolean {
   return process.env.SUBFEED_MOCK === "1" || !config.clientId || !config.clientSecret;
+}
+
+export function isAllowedEmail(email: string): boolean {
+  return config.allowedEmails.includes(email.trim().toLowerCase());
 }

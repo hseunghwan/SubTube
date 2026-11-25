@@ -1,7 +1,13 @@
 import { cookies } from "next/headers";
-import { redirect } from "next/navigation";
-import type { NextRequest } from "next/server";
-import { exchangeCode } from "@/lib/google";
+import { NextResponse, type NextRequest } from "next/server";
+import { config, isAllowedEmail } from "@/lib/config";
+import { exchangeCode, revokeToken } from "@/lib/google";
+import { SESSION_COOKIE, encodeSession, sessionCookieOptions } from "@/lib/session";
+import { migrateLegacy, updateStore } from "@/lib/store";
+
+function to(path: string) {
+  return NextResponse.redirect(new URL(path, config.baseUrl));
+}
 
 export async function GET(req: NextRequest) {
   const q = req.nextUrl.searchParams;
@@ -10,15 +16,33 @@ export async function GET(req: NextRequest) {
   jar.delete("oauth_state");
 
   const err = q.get("error");
-  if (err) redirect(`/?auth_error=${encodeURIComponent(err)}`);
+  if (err) return to(`/?auth_error=${encodeURIComponent(err)}`);
   const code = q.get("code");
-  if (!code || !expected || q.get("state") !== expected) redirect("/?auth_error=state_mismatch");
+  if (!code || !expected || q.get("state") !== expected) return to("/?auth_error=state_mismatch");
 
+  let result;
   try {
-    await exchangeCode(code);
+    result = await exchangeCode(code);
   } catch (e) {
     console.error(e);
-    redirect("/?auth_error=token_exchange");
+    return to("/?auth_error=token_exchange");
   }
-  redirect("/channels");
+  const { identity, tokens } = result;
+
+  // 허용 목록에 없는 계정은 토큰을 저장하지 않고 즉시 폐기한다.
+  if (!identity.emailVerified || !isAllowedEmail(identity.email)) {
+    console.warn(`subfeed: 허용되지 않은 계정의 로그인 거부 (${identity.email || "이메일 없음"})`);
+    await revokeToken(tokens.refreshToken ?? tokens.accessToken);
+    return to("/?auth_error=not_allowed");
+  }
+
+  await migrateLegacy(identity.sub);
+  await updateStore(identity.sub, (d) => {
+    d.email = identity.email;
+    d.tokens = { ...tokens, refreshToken: tokens.refreshToken ?? d.tokens?.refreshToken };
+  });
+
+  const res = to("/channels");
+  res.cookies.set(SESSION_COOKIE, await encodeSession(identity.sub, identity.email), sessionCookieOptions);
+  return res;
 }

@@ -1,5 +1,6 @@
 import { fetchVideoDetails, type VideoDetails } from "./google";
 import { fetchChannelFeed, mapLimit } from "./rss";
+import type { StoreKey } from "./store";
 import type { Video } from "./types";
 
 const detailCache = new Map<string, { at: number; d: VideoDetails }>();
@@ -8,7 +9,7 @@ export const FEED_LIMIT = 300;
 
 export type FeedResult = { videos: Video[]; errors: { channelId: string; message: string }[] };
 
-export async function buildFeed(channelIds: string[], force: boolean): Promise<FeedResult> {
+export async function buildFeed(key: StoreKey, channelIds: string[], force: boolean): Promise<FeedResult> {
   const errors: FeedResult["errors"] = [];
   const lists = await mapLimit(channelIds, 8, async (id) => {
     try {
@@ -31,7 +32,7 @@ export async function buildFeed(channelIds: string[], force: boolean): Promise<F
   });
   if (missing.length) {
     try {
-      const details = await fetchVideoDetails(missing.map((v) => v.id));
+      const details = await fetchVideoDetails(key, missing.map((v) => v.id));
       for (const [id, d] of details) detailCache.set(id, { at: now, d });
     } catch (e) {
       errors.push({ channelId: "*", message: `영상 상세 조회 실패: ${(e as Error).message}` });
