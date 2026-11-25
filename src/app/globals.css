@@ -198,6 +198,7 @@ code {
 }
 
 .searchbox {
+  position: relative;
   flex: 1;
   display: flex;
   min-width: 0;
@@ -1754,4 +1755,158 @@ a.guide-section-title.active {
 .inline-progress-played {
   height: 100%;
   background: linear-gradient(90deg, #f03 80%, #ff2791);
+}
+
+/* ---------- 최근 검색어 ----------
+   넓은 화면: YouTube 웹 .ytSearchboxComponentSuggestionsContainer(top 44px, radius 12px, padding 16px 0 8px,
+   그림자 0 2px 4px rgba(0,0,0,.2)) + .ytSuggestionComponentSuggestion(높이 32px, 16px, padding 0 24px 0 16px),
+   아이콘 오른쪽 여백 14px, '삭제' 링크 13px. */
+.search-suggest {
+  position: absolute;
+  top: 44px;
+  left: 0;
+  right: 64px;
+  z-index: 40;
+  margin: 0;
+  padding: 16px 0 8px;
+  list-style: none;
+  background: var(--menu-bg);
+  border-radius: 12px;
+  box-shadow: 0 2px 4px rgba(0, 0, 0, 0.2);
+  max-height: 80vh;
+  overflow-y: auto;
+}
+
+.search-suggest li {
+  display: flex;
+  align-items: center;
+  height: 32px;
+  padding: 0 24px 0 0;
+}
+
+.search-suggest li:hover {
+  background: var(--tonal);
+}
+
+.suggest-item {
+  flex: 1;
+  min-width: 0;
+  height: 100%;
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  padding-left: 16px;
+  font-size: 16px;
+  font-weight: 500;
+  color: var(--text);
+  text-align: left;
+}
+
+.suggest-item svg {
+  flex: none;
+}
+
+.suggest-text {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.search-suggest .suggest-delete {
+  font-size: 13px;
+  color: var(--text-2);
+  opacity: 0;
+}
+
+.search-suggest li:hover .suggest-delete,
+.search-suggest .suggest-delete:focus-visible {
+  opacity: 1;
+}
+
+.search-suggest .suggest-delete:hover {
+  text-decoration: underline;
+}
+
+/* 좁은 화면: YouTube 앱 검색 화면(녹화 기준) — 뒤로가기·둥근 입력창·검색, 아래 최근 검색 목록.
+   오른쪽에서 밀려 들어옴(약 150ms 감속), 닫을 때 오른쪽으로(약 150ms 가속). */
+.m-search {
+  position: fixed;
+  inset: 0;
+  z-index: 60;
+  display: flex;
+  flex-direction: column;
+  background: var(--bg);
+  padding-top: env(safe-area-inset-top);
+  transform: translate3d(100%, 0, 0);
+  transition: transform 150ms cubic-bezier(0.4, 0, 1, 1);
+}
+
+.m-search.open {
+  transform: none;
+  transition-timing-function: cubic-bezier(0, 0, 0.2, 1);
+}
+
+.m-search-bar {
+  flex: none;
+  height: 56px;
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  padding: 0 8px;
+}
+
+.m-search-input {
+  flex: 1;
+  min-width: 0;
+  height: 36px;
+  display: flex;
+  align-items: center;
+  padding: 0 4px 0 16px;
+  border-radius: 18px;
+  background: var(--tonal);
+}
+
+.m-search-input input {
+  flex: 1;
+  min-width: 0;
+  border: 0;
+  outline: 0;
+  background: transparent;
+  color: var(--text);
+  font: 400 16px/22px var(--font-roboto), Roboto, Arial, sans-serif;
+}
+
+.m-search-input .icon-btn {
+  width: 32px;
+  height: 32px;
+  padding: 6px;
+}
+
+.m-suggest {
+  flex: 1;
+  overflow-y: auto;
+  margin: 0;
+  padding: 4px 0;
+  list-style: none;
+}
+
+.m-suggest li {
+  display: flex;
+  align-items: center;
+  height: 48px;
+  padding-right: 4px;
+}
+
+.m-suggest .suggest-item {
+  gap: 24px;
+  font-weight: 400;
+}
+
+.m-suggest .suggest-delete {
+  width: 40px;
+  height: 40px;
+  display: grid;
+  place-items: center;
+  color: var(--text-2);
 }

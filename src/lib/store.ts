@@ -13,6 +13,8 @@ export type StoreData = {
   email?: string;
   tokens?: Tokens;
   channels?: { fetchedAt: number; items: Channel[] };
+  /** 최근 검색어(최신순, 중복 없음, 최대 30개) */
+  searchHistory?: string[];
   /** 상단바 아바타: 내 YouTube 채널 썸네일(channels.list mine=true). 채널이 없으면 "" */
   profile?: { picture: string; fetchedAt: number };
   /** 구독하지 않고 직접 추가한 채널. 예전 파일에는 없으므로 기본값 []. */

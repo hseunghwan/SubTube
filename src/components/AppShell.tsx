@@ -3,7 +3,8 @@
 /* eslint-disable @next/next/no-img-element -- 채널 아바타는 원본 URL을 그대로 쓴다 */
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
+import { getJson } from "@/lib/client";
 import { useData, useInlinePlayback } from "./DataProvider";
 import {
   ChecklistIcon,
@@ -19,6 +20,8 @@ import {
   SearchIcon,
   ShortsOffIcon,
   ArrowLeftIcon,
+  ArrowUpLeftIcon,
+  HistoryIcon,
 } from "./Icons";
 import ThemeToggle from "./ThemeToggle";
 
@@ -113,7 +116,9 @@ function Masthead({ onMenu }: { onMenu: () => void }) {
   const router = useRouter();
   const pathname = usePathname();
   const [draft, setDraft] = useState(query);
-  const [mobileSearch, setMobileSearch] = useState(false);
+  const [focused, setFocused] = useState(false);
+  const [overlay, setOverlay] = useState(false); // 좁은 화면: YouTube 앱처럼 전체 화면 검색
+  const history = useSearchHistory();
   const inputRef = useRef<HTMLInputElement>(null);
 
   // 검색어가 바뀌면(주소의 ?q= 복원, 다른 곳에서 지움) 입력칸도 맞춘다.
@@ -122,25 +127,34 @@ function Masthead({ onMenu }: { onMenu: () => void }) {
     setDraft(query);
   }, [query]);
 
-  function submit(e: React.FormEvent) {
-    e.preventDefault();
-    const q = draft.trim();
+  const narrow = () => window.matchMedia("(max-width: 656px)").matches;
+
+  function run(raw: string) {
+    const q = raw.trim();
+    setDraft(q);
     setQuery(q);
+    if (q) history.add(q);
     inputRef.current?.blur();
-    if (!q) setMobileSearch(false);
+    setFocused(false);
+    setOverlay(false);
     if (pathname !== "/") router.push(q ? `/?q=${encodeURIComponent(q)}` : "/");
   }
 
-  // YouTube 처럼 지우면 검색창은 열린 채로 두고 입력칸에 커서를 둔다.
+  function openOverlay() {
+    history.load();
+    setOverlay(true);
+  }
+
+  // YouTube 처럼 지우면 입력칸에 커서를 둔다(좁은 화면은 검색 화면을 연다).
   function clear() {
     setDraft("");
     setQuery("");
-    setMobileSearch(true);
-    requestAnimationFrame(() => inputRef.current?.focus());
+    if (narrow()) openOverlay();
+    else requestAnimationFrame(() => inputRef.current?.focus());
   }
 
-  // YouTube 처럼 검색어가 있으면 좁은 화면에서도 검색창을 펼친 채로 둔다.
-  const searching = mobileSearch || !!query;
+  // 검색어가 있으면 좁은 화면에서도 상단바에 검색창을 펼친 채로 둔다.
+  const searching = !!query;
 
   return (
     <header className={`masthead${searching ? " searching" : ""}`}>
@@ -153,18 +167,18 @@ function Masthead({ onMenu }: { onMenu: () => void }) {
       </div>
       <div className="mh-center">
         {searching && (
-          <button
-            className="icon-btn search-back"
-            onClick={() => {
-              setMobileSearch(false);
-              setQuery("");
-            }}
-            aria-label="검색 닫기"
-          >
+          <button className="icon-btn search-back" onClick={() => setQuery("")} aria-label="검색 닫기">
             <ArrowLeftIcon />
           </button>
         )}
-        <form className="searchbox" onSubmit={submit} role="search">
+        <form
+          className="searchbox"
+          onSubmit={(e) => {
+            e.preventDefault();
+            run(draft);
+          }}
+          role="search"
+        >
           <div className="search-input">
             {/* YouTube ytSearchboxComponentInnerSearchIcon: 포커스 때만 왼쪽 48px 자리에 보인다 */}
             <span className="search-inner-icon" aria-hidden>
@@ -174,10 +188,24 @@ function Masthead({ onMenu }: { onMenu: () => void }) {
               ref={inputRef}
               value={draft}
               onChange={(e) => setDraft(e.target.value)}
+              onFocus={(e) => {
+                if (narrow()) {
+                  e.currentTarget.blur();
+                  openOverlay();
+                  return;
+                }
+                history.load();
+                setFocused(true);
+              }}
+              onBlur={() => setFocused(false)}
+              onKeyDown={(e) => e.key === "Escape" && inputRef.current?.blur()}
               placeholder="피드에서 검색"
               aria-label="피드에서 검색"
+              role="combobox"
+              aria-expanded={focused}
+              aria-controls="search-suggest"
+              autoComplete="off"
               enterKeyHint="search"
-              autoFocus={mobileSearch && !query}
             />
             {draft && (
               <button
@@ -194,6 +222,15 @@ function Masthead({ onMenu }: { onMenu: () => void }) {
           <button className="search-btn" type="submit" aria-label="검색">
             <SearchIcon />
           </button>
+          {focused && (
+            <SuggestList
+              id="search-suggest"
+              className="search-suggest"
+              items={history.match(draft)}
+              onPick={run}
+              onDelete={history.remove}
+            />
+          )}
         </form>
         <button
           className="circle-btn"
@@ -208,12 +245,215 @@ function Masthead({ onMenu }: { onMenu: () => void }) {
         </button>
       </div>
       <div className="mh-end">
-        <button className="icon-btn search-toggle" onClick={() => setMobileSearch(true)} aria-label="검색">
+        <button className="icon-btn search-toggle" onClick={openOverlay} aria-label="검색">
           <SearchIcon />
         </button>
         <AccountButton />
       </div>
+      <MobileSearch
+        open={overlay}
+        initial={query}
+        history={history}
+        onClose={() => setOverlay(false)}
+        onSubmit={run}
+      />
     </header>
+  );
+}
+
+type History = ReturnType<typeof useSearchHistory>;
+
+/** 사용자별 최근 검색어(서버 저장). 처음 열 때 한 번 불러온다. */
+function useSearchHistory() {
+  const [items, setItems] = useState<string[]>([]);
+  const loaded = useRef(false);
+  return useMemo(
+    () => ({
+      items,
+      load() {
+        if (loaded.current) return;
+        loaded.current = true;
+        getJson<{ items: string[] }>("/api/search-history").then((r) => r.ok && setItems(r.data.items));
+      },
+      add(q: string) {
+        setItems((xs) => [q, ...xs.filter((x) => x.toLowerCase() !== q.toLowerCase())].slice(0, 30));
+        fetch("/api/search-history", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ q }),
+        }).catch(() => undefined);
+      },
+      remove(q: string) {
+        setItems((xs) => xs.filter((x) => x !== q));
+        fetch(`/api/search-history?q=${encodeURIComponent(q)}`, { method: "DELETE" }).catch(() => undefined);
+      },
+      // 입력 중에는 최근 검색어 중 입력과 일치하는 것만
+      match(draft: string) {
+        const d = draft.trim().toLowerCase();
+        return (d ? items.filter((x) => x.toLowerCase().includes(d)) : items).slice(0, 12);
+      },
+    }),
+    [items],
+  );
+}
+
+/** 최근 검색어 목록. 넓은 화면은 검색창 아래 드롭다운(YouTube 웹), 좁은 화면은 전체 화면 목록(YouTube 앱). */
+function SuggestList({
+  id,
+  className,
+  items,
+  onPick,
+  onDelete,
+  onFill,
+}: {
+  id?: string;
+  className: string;
+  items: string[];
+  onPick: (q: string) => void;
+  onDelete: (q: string) => void;
+  onFill?: (q: string) => void;
+}) {
+  if (!items.length) return null;
+  return (
+    <ul id={id} className={className} role="listbox" aria-label="최근 검색어">
+      {items.map((q) => (
+        <li key={q} role="option" aria-selected={false}>
+          <button
+            type="button"
+            className="suggest-item"
+            onMouseDown={(e) => e.preventDefault()}
+            onClick={() => onPick(q)}
+          >
+            <HistoryIcon />
+            <span className="suggest-text">{q}</span>
+          </button>
+          {onFill && (
+            <button
+              type="button"
+              className="icon-btn suggest-fill"
+              onMouseDown={(e) => e.preventDefault()}
+              onClick={() => onFill(q)}
+              aria-label={`'${q}' 입력칸에 넣기`}
+            >
+              <ArrowUpLeftIcon />
+            </button>
+          )}
+          <button
+            type="button"
+            className="suggest-delete"
+            onMouseDown={(e) => e.preventDefault()}
+            onClick={() => onDelete(q)}
+            aria-label={`'${q}' 검색 기록에서 삭제`}
+          >
+            {onFill ? <CloseIcon size={20} /> : "삭제"}
+          </button>
+        </li>
+      ))}
+    </ul>
+  );
+}
+
+/**
+ * 좁은 화면 검색 화면. 오너가 찍은 YouTube 앱 녹화(60fps)를 프레임 단위로 재면
+ * 오른쪽에서 밀려 들어오며 약 150ms(감속), 닫을 때 오른쪽으로 약 150ms(가속) 나간다.
+ */
+function MobileSearch({
+  open,
+  initial,
+  history,
+  onClose,
+  onSubmit,
+}: {
+  open: boolean;
+  initial: string;
+  history: History;
+  onClose: () => void;
+  onSubmit: (q: string) => void;
+}) {
+  const [mounted, setMounted] = useState(false);
+  const [shown, setShown] = useState(false);
+  const [draft, setDraft] = useState(initial);
+  const inputRef = useRef<HTMLInputElement>(null);
+
+  useEffect(() => {
+    if (open) {
+      // eslint-disable-next-line react-hooks/set-state-in-effect -- 열 때 현재 검색어로 시작하고 다음 프레임에 밀어 넣는다
+      setDraft(initial);
+      setMounted(true);
+      const raf = requestAnimationFrame(() => requestAnimationFrame(() => setShown(true)));
+      return () => cancelAnimationFrame(raf);
+    }
+    setShown(false);
+    const t = window.setTimeout(() => setMounted(false), 150);
+    return () => window.clearTimeout(t);
+  }, [open, initial]);
+
+  // 키보드가 바로 뜨도록 열자마자 포커스(iOS 는 사용자 탭과 같은 흐름이어야 해서 마운트 직후)
+  useEffect(() => {
+    if (mounted && open) inputRef.current?.focus();
+  }, [mounted, open]);
+
+  useEffect(() => {
+    if (!open) return;
+    const onKey = (e: KeyboardEvent) => e.key === "Escape" && onClose();
+    document.addEventListener("keydown", onKey);
+    return () => document.removeEventListener("keydown", onKey);
+  }, [open, onClose]);
+
+  if (!mounted) return null;
+  return (
+    <div className={`m-search${shown ? " open" : ""}`} role="dialog" aria-label="검색">
+      <form
+        className="m-search-bar"
+        onSubmit={(e) => {
+          e.preventDefault();
+          onSubmit(draft);
+        }}
+        role="search"
+      >
+        <button type="button" className="icon-btn" onClick={onClose} aria-label="뒤로">
+          <ArrowLeftIcon />
+        </button>
+        <div className="m-search-input">
+          <input
+            ref={inputRef}
+            value={draft}
+            onChange={(e) => setDraft(e.target.value)}
+            placeholder="피드에서 검색"
+            aria-label="피드에서 검색"
+            autoComplete="off"
+            enterKeyHint="search"
+          />
+          {draft && (
+            <button
+              type="button"
+              className="icon-btn"
+              onMouseDown={(e) => e.preventDefault()}
+              onClick={() => {
+                setDraft("");
+                inputRef.current?.focus();
+              }}
+              aria-label="검색어 지우기"
+            >
+              <CloseIcon size={20} />
+            </button>
+          )}
+        </div>
+        <button type="submit" className="icon-btn" aria-label="검색">
+          <SearchIcon />
+        </button>
+      </form>
+      <SuggestList
+        className="m-suggest"
+        items={history.match(draft)}
+        onPick={onSubmit}
+        onDelete={history.remove}
+        onFill={(q) => {
+          setDraft(q);
+          inputRef.current?.focus();
+        }}
+      />
+    </div>
   );
 }
 

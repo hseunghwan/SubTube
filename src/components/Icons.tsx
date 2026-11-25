@@ -69,3 +69,6 @@ export const VolumeOnIcon = ({ size = 24 }: P) =>
   svg(size, <path d="M4 9v6h4l5 4V5L8 9zM16.5 8.5a5 5 0 0 1 0 7M19 6a8.5 8.5 0 0 1 0 12" />, false);
 export const PlayInlineIcon = ({ size = 24 }: P) =>
   svg(size, <path d="M3 5h18v14H3zM10 9v6l5-3z" />, false);
+export const HistoryIcon = ({ size = 24 }: P) =>
+  svg(size, <path d="M3.5 12a8.5 8.5 0 1 0 2.5-6M3 4v4h4M12 7.5V12l3 2" />, false);
+export const ArrowUpLeftIcon = ({ size = 24 }: P) => svg(size, <path d="M17 17 7 7M7 15V7h8" />, false);

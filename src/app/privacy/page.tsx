@@ -46,6 +46,7 @@ export default function PrivacyPage() {
           shown as your profile picture
         </li>
         <li>피드에 넣기로 고른 채널 ID, 화면 설정 / The channel IDs you picked and your display settings</li>
+        <li>피드 검색창에 입력한 최근 검색어(최대 30개, 개별 삭제 가능) / Your recent feed searches (up to 30, each can be deleted)</li>
         <li>
           구독하지 않고 직접 추가한 채널(채널 ID, 이름, 썸네일 URL) / Channels you added by ID without subscribing
           (channel ID, title, thumbnail URL)
