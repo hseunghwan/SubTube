@@ -311,7 +311,7 @@ function GuideContent() {
       <footer className="guide-footer">
         subfeed · 구독을 끊지 않고 고른 채널만 보기
         <br />
-        로컬 전용 개인 도구
+        허용된 계정만 쓰는 개인 도구
       </footer>
     </div>
   );
