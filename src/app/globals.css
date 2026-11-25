@@ -551,6 +551,10 @@ button {
     padding: 8px 12px 12px;
   }
 
+  .chips {
+    flex-basis: 100%;
+  }
+
   .channel-grid {
     padding: 0 12px;
   }

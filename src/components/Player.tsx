@@ -3,6 +3,7 @@
 import { useEffect } from "react";
 import { formatViews, timeAgo } from "@/lib/format";
 import type { Video } from "@/lib/types";
+import EmbedFrame from "./EmbedFrame";
 
 type Props = { video: Video; embedId: string; onClose: () => void };
 
@@ -18,8 +19,6 @@ export default function Player({ video, embedId, onClose }: Props) {
     };
   }, [onClose]);
 
-  // youtube-nocookie.com 이 아니라 youtube.com 을 써야 브라우저의 YouTube 로그인(Premium)이 붙을 여지가 있다.
-  const src = `https://www.youtube.com/embed/${embedId}?autoplay=1&rel=0&playsinline=1`;
   const watchUrl = `https://www.youtube.com/watch?v=${embedId}`;
   const sub = [video.channelTitle, formatViews(video.views), timeAgo(video.publishedAt)].filter(Boolean).join(" · ");
 
@@ -27,13 +26,7 @@ export default function Player({ video, embedId, onClose }: Props) {
     <div className="player-backdrop" onClick={onClose} role="dialog" aria-modal="true" aria-label={video.title}>
       <div className="player" onClick={(e) => e.stopPropagation()}>
         <div className="player-frame">
-          <iframe
-            src={src}
-            title={video.title}
-            allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share; fullscreen"
-            allowFullScreen
-            referrerPolicy="strict-origin-when-cross-origin"
-          />
+          <EmbedFrame id={embedId} title={video.title} />
         </div>
         <div className="player-info">
           <div>
