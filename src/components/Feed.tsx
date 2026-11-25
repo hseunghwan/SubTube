@@ -3,15 +3,22 @@
 import Link from "next/link";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { MOCK_PLAYBACK_VIDEO_ID } from "@/lib/mock";
-import type { Video } from "@/lib/types";
+import type { FeedKind, Video } from "@/lib/types";
 import { useData } from "./DataProvider";
 import VideoCard, { SkeletonCard } from "./VideoCard";
+
+const KIND_CHIPS: { kind: FeedKind; label: string }[] = [
+  { kind: "all", label: "전체" },
+  { kind: "video", label: "동영상" },
+  { kind: "short", label: "Shorts" },
+  { kind: "live", label: "라이브" },
+];
 
 // 시청 화면으로 갔다가 돌아왔을 때 피드 스크롤 위치를 되살린다(목록은 DataProvider 가 들고 있다).
 let savedScrollY = 0;
 
 export default function Feed() {
-  const { status, settings, channels, selected, feed, query, setQuery, channelFilter, setChannelFilter, loadMore } =
+  const { status, settings, channels, selected, feed, query, setQuery, channelFilter, setChannelFilter, kind, setKind, loadMore } =
     useData();
   const [authError, setAuthError] = useState<string | null>(null);
   const sentinel = useRef<HTMLDivElement>(null);
@@ -58,7 +65,8 @@ export default function Feed() {
   }, []);
 
   const avatars = useMemo(() => new Map(channels.map((c) => [c.id, c.thumbnail])), [channels]);
-  const chipChannels = useMemo(() => channels.filter((c) => selected.includes(c.id)), [channels, selected]);
+  const filterChannel = channelFilter ? channels.find((c) => c.id === channelFilter) : undefined;
+  const kindChips = KIND_CHIPS.filter((c) => !(settings.hideShorts && c.kind === "short"));
 
   const visible = useMemo(() => {
     if (feed.kind !== "ready") return [];
@@ -100,22 +108,27 @@ export default function Feed() {
         </div>
       )}
 
-      {chipChannels.length > 0 && (
+      {selected.length > 0 && (
         <div className="chip-bar">
-          <div className="chips" role="toolbar" aria-label="채널 필터">
-            <button className="chip" aria-pressed={!channelFilter} onClick={() => setChannelFilter(null)}>
-              전체
-            </button>
-            {chipChannels.map((c) => (
+          <div className="chips" role="toolbar" aria-label="영상 종류">
+            {filterChannel && (
               <button
-                key={c.id}
-                className="chip"
-                aria-pressed={channelFilter === c.id}
-                onClick={() => setChannelFilter(channelFilter === c.id ? null : c.id)}
+                className="chip chip-channel"
+                aria-pressed
+                title="채널 필터 해제"
+                onClick={() => setChannelFilter(null)}
               >
-                {c.title}
+                {filterChannel.title} <span aria-hidden>✕</span>
+              </button>
+            )}
+            {kindChips.map((c) => (
+              <button key={c.kind} className="chip" aria-pressed={kind === c.kind} onClick={() => setKind(c.kind)}>
+                {c.label}
               </button>
             ))}
+            <button className="chip" disabled aria-disabled title="게시물은 준비 중입니다">
+              게시물 <span className="chip-note">준비 중</span>
+            </button>
           </div>
         </div>
       )}

@@ -17,6 +17,8 @@ export type Video = {
   durationSec?: number;
   isShort: boolean;
   isLive?: boolean;
+  /** 라이브 방송(지난 라이브 포함) */
+  isLiveContent?: boolean;
   description?: string;
 };
 
@@ -32,3 +34,6 @@ export type AuthStatus = {
   loggedIn: boolean;
   email?: string;
 };
+
+/** 피드 칩: 전체 / 동영상 / Shorts / 라이브 (게시물은 준비 중) */
+export type FeedKind = "all" | "video" | "short" | "live";

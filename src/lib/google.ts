@@ -163,7 +163,14 @@ export async function fetchSubscriptions(key: StoreKey): Promise<Channel[]> {
   return out;
 }
 
-export type VideoDetails = { durationSec?: number; views?: number; isLive: boolean };
+export type VideoDetails = {
+  durationSec?: number;
+  views?: number;
+  /** 지금 방송 중이거나 예정된 라이브 */
+  isLive: boolean;
+  /** 라이브로 방송했거나 방송 중·예정(liveStreamingDetails 가 있음) */
+  liveContent: boolean;
+};
 
 type VideosPage = {
   items: {
@@ -171,6 +178,7 @@ type VideosPage = {
     contentDetails?: { duration?: string };
     statistics?: { viewCount?: string };
     snippet?: { liveBroadcastContent?: string };
+    liveStreamingDetails?: { actualStartTime?: string; scheduledStartTime?: string };
   }[];
 };
 
@@ -180,16 +188,20 @@ export async function fetchVideoDetails(key: StoreKey, ids: string[]): Promise<M
   for (let i = 0; i < ids.length; i += 50) {
     const chunk = ids.slice(i, i + 50);
     const page: VideosPage = await api(key, "videos", {
-      part: "contentDetails,statistics,snippet",
+      part: "contentDetails,statistics,snippet,liveStreamingDetails",
       id: chunk.join(","),
       maxResults: "50",
-      fields: "items(id,contentDetails/duration,statistics/viewCount,snippet/liveBroadcastContent)",
+      fields:
+        "items(id,contentDetails/duration,statistics/viewCount,snippet/liveBroadcastContent," +
+        "liveStreamingDetails(actualStartTime,scheduledStartTime))",
     });
     for (const v of page.items) {
+      const isLive = v.snippet?.liveBroadcastContent === "live" || v.snippet?.liveBroadcastContent === "upcoming";
       out.set(v.id, {
         durationSec: parseIsoDuration(v.contentDetails?.duration),
         views: v.statistics?.viewCount ? Number(v.statistics.viewCount) : undefined,
-        isLive: v.snippet?.liveBroadcastContent === "live" || v.snippet?.liveBroadcastContent === "upcoming",
+        isLive,
+        liveContent: isLive || !!v.liveStreamingDetails,
       });
     }
   }
@@ -258,6 +270,8 @@ type PlaylistItemsPage = {
 };
 
 export type UploadsPage = { videos: Video[]; nextPageToken?: string };
+/** UU: 전체, UULF: 일반 영상(Shorts·라이브 제외), UUSH: Shorts, UULV: 라이브 */
+export type UploadsPrefix = "UU" | "UULF" | "UUSH" | "UULV";
 
 /**
  * 채널 uploads 플레이리스트(UU…)를 최신순으로 50개씩 읽는다(호출당 1 unit).
@@ -266,12 +280,11 @@ export type UploadsPage = { videos: Video[]; nextPageToken?: string };
 export async function fetchUploadsPage(
   key: StoreKey,
   channelId: string,
-  prefix: "UU" | "UULF",
+  prefix: UploadsPrefix,
   pageToken?: string,
 ): Promise<UploadsPage> {
   const page: PlaylistItemsPage = await api(key, "playlistItems", {
     part: "snippet,contentDetails",
-    // UU…: 전체 업로드, UULF…: Shorts·라이브를 뺀 일반 영상만
     playlistId: `${prefix}${channelId.slice(2)}`,
     maxResults: "50",
     fields:

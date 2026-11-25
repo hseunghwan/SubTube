@@ -2,7 +2,7 @@
 
 import { createContext, useCallback, useContext, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import { getJson, putJson, type StatusResponse } from "@/lib/client";
-import type { Channel, Settings, Video } from "@/lib/types";
+import type { Channel, FeedKind, Settings, Video } from "@/lib/types";
 
 type FeedError = { channelId: string; message: string };
 type FeedState =
@@ -32,6 +32,8 @@ type Ctx = {
   setQuery: (q: string) => void;
   channelFilter: string | null;
   setChannelFilter: (id: string | null) => void;
+  kind: FeedKind;
+  setKind: (k: FeedKind) => void;
   reload: (force?: boolean) => Promise<void>;
   loadMore: () => void;
   updateSettings: (patch: Partial<Settings>) => Promise<void>;
@@ -55,6 +57,9 @@ export default function DataProvider({ children }: { children: React.ReactNode }
   const [refreshing, setRefreshing] = useState(false);
   const [query, setQuery] = useState("");
   const [channelFilter, setChannelFilter] = useState<string | null>(null);
+  const [kindState, setKind] = useState<FeedKind>("all");
+  // Shorts 숨기기를 켜면 Shorts 칩이 사라지므로 전체로 돌아간다.
+  const kind: FeedKind = settings.hideShorts && kindState === "short" ? "all" : kindState;
 
   // 첫 페이지 요청 번호. 필터가 바뀌거나 새로고침하면 이전 요청의 응답은 버린다.
   const seq = useRef(0);
@@ -71,13 +76,13 @@ export default function DataProvider({ children }: { children: React.ReactNode }
 
   const feedUrl = useCallback(
     (cursor: string | null, force: boolean) => {
-      const p = new URLSearchParams({ shorts: settings.hideShorts ? "0" : "1" });
+      const p = new URLSearchParams({ kind, shorts: settings.hideShorts ? "0" : "1" });
       if (cursor) p.set("cursor", cursor);
       if (channelFilter) p.set("channel", channelFilter);
       if (force) p.set("refresh", "1");
       return `/api/feed?${p}`;
     },
-    [settings.hideShorts, channelFilter],
+    [settings.hideShorts, channelFilter, kind],
   );
 
   const reload = useCallback(async (force = false) => {
@@ -178,12 +183,14 @@ export default function DataProvider({ children }: { children: React.ReactNode }
       setQuery,
       channelFilter,
       setChannelFilter,
+      kind,
+      setKind,
       reload,
       loadMore,
       updateSettings,
       setSelectedLocal: setSelected,
     }),
-    [status, settings, channels, selected, feed, refreshing, query, channelFilter, reload, loadMore, updateSettings],
+    [status, settings, channels, selected, feed, refreshing, query, channelFilter, kind, reload, loadMore, updateSettings],
   );
   return <DataContext.Provider value={value}>{children}</DataContext.Provider>;
 }
