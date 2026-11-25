@@ -87,10 +87,10 @@ export async function revokeToken(token: string): Promise<void> {
   );
 }
 
-async function getAccessToken(key: StoreKey): Promise<string> {
+async function getAccessToken(key: StoreKey, forceRefresh = false): Promise<string> {
   const { tokens } = await loadStore(key);
   if (!tokens) throw new NotLoggedInError();
-  if (tokens.expiresAt - 60_000 > Date.now()) return tokens.accessToken;
+  if (!forceRefresh && tokens.expiresAt - 60_000 > Date.now()) return tokens.accessToken;
   if (!tokens.refreshToken) throw new NotLoggedInError();
   let t: TokenResponse;
   try {
@@ -114,15 +114,13 @@ async function getAccessToken(key: StoreKey): Promise<string> {
 }
 
 async function api<T>(key: StoreKey, pathname: string, params: Record<string, string>): Promise<T> {
-  const token = await getAccessToken(key);
-  const res = await fetch(`${API}/${pathname}?${new URLSearchParams(params)}`, {
-    headers: { Authorization: `Bearer ${token}` },
-    cache: "no-store",
-  });
-  if (res.status === 401) {
-    await updateStore(key, (d) => delete d.tokens);
-    throw new NotLoggedInError();
-  }
+  const url = `${API}/${pathname}?${new URLSearchParams(params)}`;
+  const call = (token: string) => fetch(url, { headers: { Authorization: `Bearer ${token}` }, cache: "no-store" });
+  let res = await call(await getAccessToken(key));
+  // 만료 전이라도 access token 이 거부되면 refresh token 으로 한 번 갱신해서 다시 시도한다.
+  // refresh 자체가 invalid_grant 면 getAccessToken 이 토큰을 지우고 NotLoggedInError 를 던진다.
+  if (res.status === 401) res = await call(await getAccessToken(key, true));
+  if (res.status === 401) throw new NotLoggedInError();
   if (!res.ok) throw new Error(`YouTube API ${pathname} ${res.status}: ${await res.text()}`);
   return (await res.json()) as T;
 }
