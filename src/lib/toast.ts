@@ -4,7 +4,7 @@ export type ToastMsg = { text: string; action?: { label: string; href: string } 
 
 /** 화면 아래 스낵바 한 줄(YouTube .ytSnackbarContainerOpened). Toaster 가 받아서 보여 준다. */
 export function toast(text: string, action?: ToastMsg["action"]) {
-  window.dispatchEvent(new CustomEvent<ToastMsg>("subfeed-toast", { detail: { text, action } }));
+  window.dispatchEvent(new CustomEvent<ToastMsg>("subtube-toast", { detail: { text, action } }));
 }
 
 /** 쓰기 API 공통 처리: 권한이 부족하면 재승인 링크를 띄운다. */

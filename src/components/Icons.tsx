@@ -1,4 +1,4 @@
-// subfeed 자체 아이콘. 24px 그리드의 단순한 선/면 도형으로 직접 그렸다.
+// subtube 자체 아이콘. 24px 그리드의 단순한 선/면 도형으로 직접 그렸다.
 type P = { size?: number };
 const svg = (size: number, children: React.ReactNode, fill = true) => (
   <svg
@@ -46,7 +46,7 @@ export const CheckIcon = ({ size = 24 }: P) => svg(size, <path d="m5 12 5 5 9-10
 export const CloseIcon = ({ size = 24 }: P) => svg(size, <path d="M6 6l12 12M18 6 6 18" />, false);
 export const ArrowLeftIcon = ({ size = 24 }: P) => svg(size, <path d="M20 12H4m6-6-6 6 6 6" />, false);
 
-/** subfeed 로고: 그라디언트 라운드 사각형 + 피드 막대 3개. */
+/** subtube 로고: 그라디언트 라운드 사각형 + 피드 막대 3개. */
 export function Logo({ size = 28 }: P) {
   return (
     <svg width={size} height={size} viewBox="0 0 64 64" aria-hidden>

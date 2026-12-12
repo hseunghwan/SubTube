@@ -3,7 +3,7 @@
 <plist version="1.0">
 <dict>
   <key>Label</key>
-  <string>com.cycle.subfeed</string>
+  <string>com.cycle.subtube</string>
   <key>WorkingDirectory</key>
   <string>__APP_DIR__</string>
   <key>ProgramArguments</key>
@@ -29,8 +29,8 @@
   <key>ThrottleInterval</key>
   <integer>5</integer>
   <key>StandardOutPath</key>
-  <string>__HOME__/Library/Logs/subfeed.log</string>
+  <string>__HOME__/Library/Logs/subtube.log</string>
   <key>StandardErrorPath</key>
-  <string>__HOME__/Library/Logs/subfeed.log</string>
+  <string>__HOME__/Library/Logs/subtube.log</string>
 </dict>
 </plist>

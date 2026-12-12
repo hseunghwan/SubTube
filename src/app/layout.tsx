@@ -10,10 +10,10 @@ import "./globals.css";
 const roboto = Roboto({ subsets: ["latin"], weight: ["400", "500", "700"], variable: "--font-roboto" });
 
 export const metadata: Metadata = {
-  title: "subfeed",
+  title: "subtube",
   description: "고른 구독 채널만 보는 피드",
-  applicationName: "subfeed",
-  appleWebApp: { capable: true, title: "subfeed", statusBarStyle: "black-translucent" },
+  applicationName: "subtube",
+  appleWebApp: { capable: true, title: "subtube", statusBarStyle: "black-translucent" },
   formatDetection: { telephone: false },
 };
 

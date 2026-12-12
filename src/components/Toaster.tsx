@@ -14,9 +14,9 @@ export default function Toaster() {
       window.clearTimeout(timer);
       timer = window.setTimeout(() => setMsg(null), d.action ? 8000 : 4000);
     };
-    window.addEventListener("subfeed-toast", on);
+    window.addEventListener("subtube-toast", on);
     return () => {
-      window.removeEventListener("subfeed-toast", on);
+      window.removeEventListener("subtube-toast", on);
       window.clearTimeout(timer);
     };
   }, []);

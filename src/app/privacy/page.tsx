@@ -1,21 +1,21 @@
-export const metadata = { title: "개인정보처리방침 · subfeed" };
+export const metadata = { title: "개인정보처리방침 · subtube" };
 
 // OAuth 심사용 개인정보처리방침. YouTube API Services 개발자 정책이 요구하는 항목(사용·저장·공유·삭제)을 담는다.
 export default function PrivacyPage() {
   return (
     <main className="doc-page">
       <h1>개인정보처리방침 / Privacy Policy</h1>
-      <p className="byline">subfeed (subfeed.cycle1223.com) · 시행일 / Effective 2026-11-26</p>
+      <p className="byline">subtube (subtube.cycle1223.com) · 시행일 / Effective 2026-11-26</p>
 
       <p>
-        subfeed 는 YouTube API Services 를 사용합니다. subfeed 를 사용하면{" "}
+        subtube 는 YouTube API Services 를 사용합니다. subtube 를 사용하면{" "}
         <a href="https://www.youtube.com/t/terms" target="_blank" rel="noreferrer">YouTube 서비스 약관</a>에 동의하게
         되며, Google 의 정보 처리는{" "}
         <a href="https://policies.google.com/privacy" target="_blank" rel="noreferrer">Google 개인정보처리방침</a>을
         따릅니다.
       </p>
       <p lang="en">
-        subfeed uses YouTube API Services. By using subfeed you agree to the{" "}
+        subtube uses YouTube API Services. By using subtube you agree to the{" "}
         <a href="https://www.youtube.com/t/terms" target="_blank" rel="noreferrer">YouTube Terms of Service</a>, and
         Google&apos;s handling of your information is governed by the{" "}
         <a href="https://policies.google.com/privacy" target="_blank" rel="noreferrer">Google Privacy Policy</a>.
@@ -46,7 +46,7 @@ export default function PrivacyPage() {
             </li>
             <li>
               하지 않는 일: 영상·댓글·자막을 올리거나 고치거나 지우지 않고, 구독을 바꾸지 않으며, 사용자가 누르지 않은 쓰기는
-              하지 않습니다. / subfeed never uploads, edits or deletes videos, comments or captions, never changes your
+              하지 않습니다. / subtube never uploads, edits or deletes videos, comments or captions, never changes your
               subscriptions, and never writes anything you did not tap.
             </li>
           </ul>
@@ -83,7 +83,7 @@ export default function PrivacyPage() {
         <a href="https://developers.google.com/terms/api-services-user-data-policy" target="_blank" rel="noreferrer">
           Google API Services User Data Policy
         </a>
-        (Limited Use 요건 포함)를 따릅니다. / subfeed&apos;s use and transfer of information received from Google APIs
+        (Limited Use 요건 포함)를 따릅니다. / subtube&apos;s use and transfer of information received from Google APIs
         adheres to the Google API Services User Data Policy, including the Limited Use requirements.
       </p>
 
@@ -99,8 +99,8 @@ export default function PrivacyPage() {
       <ul>
         <li>
           권한 철회: <a href="https://security.google.com/settings/security/permissions" target="_blank" rel="noreferrer">Google 계정 → 보안 → 서드파티 액세스</a>
-          에서 subfeed 의 접근을 언제든 철회할 수 있습니다. 철회하면 저장된 토큰은 더 이상 쓸 수 없고, 다음 접근 때
-          서버에서 지워집니다. / You can revoke subfeed&apos;s access at any time from the Google security settings page.
+          에서 subtube 의 접근을 언제든 철회할 수 있습니다. 철회하면 저장된 토큰은 더 이상 쓸 수 없고, 다음 접근 때
+          서버에서 지워집니다. / You can revoke subtube&apos;s access at any time from the Google security settings page.
         </li>
         <li>
           데이터 삭제: 아래 이메일로 요청하면 7일 안에 해당 계정의 파일(토큰, 구독 목록, 선택)을 모두 삭제합니다. /

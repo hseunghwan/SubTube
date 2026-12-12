@@ -31,7 +31,7 @@ export async function GET(req: NextRequest) {
 
   // 허용 목록에 없는 계정은 토큰을 저장하지 않고 즉시 폐기한다.
   if (!identity.emailVerified || !isAllowedEmail(identity.email)) {
-    console.warn(`subfeed: 허용되지 않은 계정의 로그인 거부 (${identity.email || "이메일 없음"})`);
+    console.warn(`subtube: 허용되지 않은 계정의 로그인 거부 (${identity.email || "이메일 없음"})`);
     await revokeToken(tokens.refreshToken ?? tokens.accessToken);
     return to("/?auth_error=not_allowed");
   }

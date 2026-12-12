@@ -105,9 +105,9 @@ export default function AppShell({ children }: { children: React.ReactNode }) {
 
 function Brand() {
   return (
-    <Link href="/" className="brand" aria-label="subfeed 홈">
+    <Link href="/" className="brand" aria-label="subtube 홈">
       <Logo size={26} />
-      <span className="brand-text">subfeed</span>
+      <span className="brand-text">subtube</span>
     </Link>
   );
 }
@@ -626,14 +626,14 @@ function GuideContent() {
       </section>
 
       <footer className="guide-footer">
-        subfeed · 구독을 끊지 않고 고른 채널만 보기
+        subtube · 구독을 끊지 않고 고른 채널만 보기
         <br />
         허용된 계정만 쓰는 개인 도구
         <br />
         <Link href="/privacy">개인정보처리방침</Link> · <Link href="/terms">이용약관</Link>
         <a
           className="guide-github"
-          href="https://github.com/hseunghwan/subfeed"
+          href="https://github.com/hseunghwan/subtube"
           target="_blank"
           rel="noopener noreferrer"
         >

@@ -1,6 +1,6 @@
 import Watch from "@/components/Watch";
 
-export const metadata = { title: "재생 · subfeed" };
+export const metadata = { title: "재생 · subtube" };
 
 export default async function WatchPage({ searchParams }: PageProps<"/watch">) {
   const sp = await searchParams;

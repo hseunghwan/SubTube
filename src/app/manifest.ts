@@ -2,8 +2,8 @@ import type { MetadataRoute } from "next";
 
 export default function manifest(): MetadataRoute.Manifest {
   return {
-    name: "subfeed",
-    short_name: "subfeed",
+    name: "subtube",
+    short_name: "subtube",
     description: "고른 구독 채널만 보는 피드",
     id: "/",
     start_url: "/",

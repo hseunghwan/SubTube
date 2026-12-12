@@ -1,6 +1,6 @@
 # YouTube 웹 레이아웃 측정값
 
-subfeed 화면은 youtube.com 데스크톱 웹(2026-11 기준)을 1440×900, 배율 1에서 계산된 스타일로 측정해 재현했다.
+subtube 화면은 youtube.com 데스크톱 웹(2026-11 기준)을 1440×900, 배율 1에서 계산된 스타일로 측정해 재현했다.
 YouTube 로고·이름·에셋 파일은 쓰지 않았다. 로고와 아이콘은 직접 그린 SVG다.
 
 측정 방법: 로그인된 브라우저(구독 피드는 로그인 필요)에서 `getComputedStyle`/`getBoundingClientRect`로 요소별 값을 뽑고,
@@ -26,7 +26,7 @@ YouTube 로고·이름·에셋 파일은 쓰지 않았다. 로고와 아이콘�
 - 높이 56px, 좌우 패딩 16px, 3구역 `space-between`
 - 메뉴 버튼 40×40(패딩 8), 로고 영역 x=56..185
 - 가운데 영역 최대 732px: 검색 폼 margin-left 40, 입력 상자 margin-left 32, 높이 40, 반경 `40px 0 0 40px`, 입력 글꼴 16/22
-- 검색 버튼 64×40, 반경 `0 40px 40px 0`. 옆 원형 버튼 40×40, margin-left 12 (YouTube는 음성 검색, subfeed는 새로고침)
+- 검색 버튼 64×40, 반경 `0 40px 40px 0`. 옆 원형 버튼 40×40, margin-left 12 (YouTube는 음성 검색, subtube는 새로고침)
 
 ## 가이드 (사이드바)
 

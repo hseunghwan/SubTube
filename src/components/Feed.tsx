@@ -94,7 +94,7 @@ export default function Feed() {
       {authError && (
         <div className="notice">
           {authError === "not_allowed" ? (
-            <>이 Google 계정은 subfeed 사용이 허용되지 않았습니다. 허용된 계정으로 다시 로그인하세요.</>
+            <>이 Google 계정은 subtube 사용이 허용되지 않았습니다. 허용된 계정으로 다시 로그인하세요.</>
           ) : (
             <>
               로그인에 실패했습니다 ({authError}). Google 콘솔의 리디렉션 URI가 <code>/api/auth/callback</code>과 정확히

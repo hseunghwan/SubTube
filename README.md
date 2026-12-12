@@ -1,7 +1,7 @@
-# subfeed
+# subtube
 
 구독 채널 중 **고른 채널만** YouTube 구독 피드처럼 보여주는 로컬용 사이트. 구독을 끊지 않고, 새 계정도 만들지 않고, 정보 채널만 모아 본다.
-화면은 YouTube 웹의 레이아웃·간격·색을 측정해 거의 그대로 재현했다(로고와 이름은 subfeed 자체 것). PWA로 설치할 수 있다.
+화면은 YouTube 웹의 레이아웃·간격·색을 측정해 거의 그대로 재현했다(로고와 이름은 subtube 자체 것). PWA로 설치할 수 있다.
 
 ![피드 (다크)](docs/screenshots/feed-dark.png)
 
@@ -38,44 +38,44 @@ npm run dev                  # http://localhost:3417
 
 **브라우저 주소는 `http://localhost:3417`로 열 것** (`127.0.0.1`이 아니라). OAuth 리디렉션 URI와 호스트가 같아야 로그인 쿠키(state)가 맞는다.
 
-## 공개 배포: https://subfeed.cycle1223.com
+## 공개 배포: https://subtube.cycle1223.com
 
 이 맥 미니에서 상시 실행하고 Cloudflare Tunnel 로 공개한다.
 
 | 구성 | 위치 |
 | --- | --- |
-| 운영 체크아웃 | `~/workspace/subfeed` (main 브랜치) |
-| 운영 env | `~/workspace/subfeed/.env.production.local` (커밋 금지): `GOOGLE_CLIENT_ID/SECRET`, `SUBFEED_BASE_URL=https://subfeed.cycle1223.com`, `SUBFEED_ALLOWED_EMAILS`, `SUBFEED_DATA_DIR` |
-| 데이터 | `~/workspace/subfeed/data/` (`users/<google-sub>.json`, `.session-secret`), 권한 700/600 |
-| 서비스 | LaunchAgent `com.cycle.subfeed` (`deploy/com.cycle.subfeed.plist` → `~/Library/LaunchAgents/`), `next start -H 127.0.0.1 -p 3417`, KeepAlive |
-| 로그 | `~/Library/Logs/subfeed.log` |
-| 터널 | `~/.cloudflared/config.yml` 의 `subfeed.cycle1223.com → http://127.0.0.1:3417` (터널 `cycle1223`, LaunchDaemon `com.cycle1223.tunnel`) |
+| 운영 체크아웃 | `~/workspace/subtube` (main 브랜치) |
+| 운영 env | `~/workspace/subtube/.env.production.local` (커밋 금지): `GOOGLE_CLIENT_ID/SECRET`, `SUBTUBE_BASE_URL=https://subtube.cycle1223.com`, `SUBTUBE_ALLOWED_EMAILS`, `SUBTUBE_DATA_DIR` |
+| 데이터 | `~/workspace/subtube/data/` (`users/<google-sub>.json`, `.session-secret`), 권한 700/600 |
+| 서비스 | LaunchAgent `com.cycle.subtube` (`deploy/com.cycle.subtube.plist` → `~/Library/LaunchAgents/`), `next start -H 127.0.0.1 -p 3417`, KeepAlive |
+| 로그 | `~/Library/Logs/subtube.log` |
+| 터널 | `~/.cloudflared/config.yml` 의 `subtube.cycle1223.com → http://127.0.0.1:3417` (터널 `cycle1223`, LaunchDaemon `com.cycle1223.tunnel`) |
 
 자주 쓰는 명령:
 
 ```bash
 # 새 버전 배포 (main 에 합친 뒤)
-cd ~/workspace/subfeed && ./deploy/deploy.sh
+cd ~/workspace/subtube && ./deploy/deploy.sh
 # 재시작 / 중지 / 시작
-launchctl kickstart -k gui/$(id -u)/com.cycle.subfeed
-launchctl bootout gui/$(id -u)/com.cycle.subfeed
-launchctl bootstrap gui/$(id -u) ~/Library/LaunchAgents/com.cycle.subfeed.plist
+launchctl kickstart -k gui/$(id -u)/com.cycle.subtube
+launchctl bootout gui/$(id -u)/com.cycle.subtube
+launchctl bootstrap gui/$(id -u) ~/Library/LaunchAgents/com.cycle.subtube.plist
 # 로그
-tail -f ~/Library/Logs/subfeed.log
+tail -f ~/Library/Logs/subtube.log
 # 터널 설정을 바꾼 뒤: 검증 → 프로세스 종료(KeepAlive 가 바로 다시 띄움)
 cloudflared tunnel --config ~/.cloudflared/config.yml ingress validate
 pkill -f "cloudflared.*tunnel run cycle1223"
 ```
 
 보안:
-- `SUBFEED_ALLOWED_EMAILS` 에 있는, 이메일 인증된 Google 계정만 로그인된다. 다른 계정은 콜백에서 토큰을 바로 폐기하고 거부한다.
+- `SUBTUBE_ALLOWED_EMAILS` 에 있는, 이메일 인증된 Google 계정만 로그인된다. 다른 계정은 콜백에서 토큰을 바로 폐기하고 거부한다.
 - 세션은 HMAC 서명 쿠키(HttpOnly, SameSite=Lax, Secure, 30일). 모든 데이터 API 는 세션이 있어야 하고, 사용자별 파일만 읽는다. 상태를 바꾸는 요청은 Origin 을 확인한다.
-- 로그아웃은 그 기기의 세션만 끝낸다. YouTube 권한까지 끊으려면 Google 계정 → 보안 → 서드파티 앱에서 subfeed 액세스를 삭제한다.
+- 로그아웃은 그 기기의 세션만 끝낸다. YouTube 권한까지 끊으려면 Google 계정 → 보안 → 서드파티 앱에서 subtube 액세스를 삭제한다.
 - 앱은 127.0.0.1 에만 바인딩되어 터널을 통해서만 외부에서 접근된다.
 
 ## Google OAuth 설정 (오너가 1회)
 
-1. [Google Cloud Console](https://console.cloud.google.com/)에서 프로젝트를 만든다 (예: `subfeed`).
+1. [Google Cloud Console](https://console.cloud.google.com/)에서 프로젝트를 만든다 (예: `subtube`).
 2. **API 및 서비스 → 라이브러리**에서 **YouTube Data API v3**를 검색해 **사용 설정**.
 3. **API 및 서비스 → OAuth 동의 화면** (새 콘솔에서는 *Google 인증 플랫폼*):
    - 사용자 유형 **외부**, 앱 이름/지원 이메일만 채우면 된다.
@@ -83,7 +83,7 @@ pkill -f "cloudflared.*tunnel run cycle1223"
    - **대상(테스트 사용자)**에 YouTube를 쓰는 본인 Google 계정을 추가. 게시 상태는 **테스트**로 둬도 된다.
 4. **사용자 인증 정보 → 사용자 인증 정보 만들기 → OAuth 클라이언트 ID**:
    - 애플리케이션 유형 **웹 애플리케이션**
-   - **승인된 리디렉션 URI**: `http://localhost:3417/api/auth/callback` (공개 배포면 `https://subfeed.cycle1223.com/api/auth/callback` 도 추가)
+   - **승인된 리디렉션 URI**: `http://localhost:3417/api/auth/callback` (공개 배포면 `https://subtube.cycle1223.com/api/auth/callback` 도 추가)
 5. 발급된 클라이언트 ID/보안 비밀번호를 `.env.local`의 `GOOGLE_CLIENT_ID`, `GOOGLE_CLIENT_SECRET`에 넣고 `npm run dev`를 재시작.
 6. 사이트에서 **Google 로그인** → "Google에서 확인하지 않은 앱" 경고가 나오면 *고급 → (앱 이름)(으)로 이동* → 허용.
 7. **채널 선택**에서 채널을 체크하고 **피드**로.
@@ -91,7 +91,7 @@ pkill -f "cloudflared.*tunnel run cycle1223"
 참고:
 - 테스트 모드 앱의 리프레시 토큰은 **7일 뒤 만료**된다. 만료되면 자동으로 로그인 화면이 나오니 다시 로그인하면 된다. 불편하면 동의 화면을 *프로덕션*으로 올리면 되지만, `youtube.readonly`는 민감 범위라 검증 전까지 경고 화면은 그대로다(본인만 쓰면 문제없음).
 - 시크릿과 토큰은 커밋되지 않는다: `.env*`(예외: `.env.example`)와 `data/`는 `.gitignore`에 있다.
-- 다른 포트/주소를 쓰려면 `SUBFEED_BASE_URL`과 Google 콘솔의 리디렉션 URI를 같이 바꾼다.
+- 다른 포트/주소를 쓰려면 `SUBTUBE_BASE_URL`과 Google 콘솔의 리디렉션 URI를 같이 바꾼다.
 
 ## API 쿼터
 
@@ -108,7 +108,7 @@ Shorts는 RSS의 링크가 `/shorts/`인지로 구분한다 (추가 호출 없�
 ## PWA 설치
 
 - Chrome/Edge: `http://localhost:3417` 을 열고 주소창 오른쪽의 설치 아이콘(또는 메뉴 → 앱 설치). localhost 는 HTTPS 없이도 설치된다.
-- Android Chrome / iOS Safari 에서 쓰려면 HTTPS 주소가 필요하다(예: Tailscale `tailscale serve`, Cloudflare Tunnel). 이 경우 `SUBFEED_BASE_URL` 과 Google 콘솔의 리디렉션 URI 를 그 주소로 바꾼다.
+- Android Chrome / iOS Safari 에서 쓰려면 HTTPS 주소가 필요하다(예: Tailscale `tailscale serve`, Cloudflare Tunnel). 이 경우 `SUBTUBE_BASE_URL` 과 Google 콘솔의 리디렉션 URI 를 그 주소로 바꾼다.
 - service worker(`public/sw.js`)는 앱 셸과 정적 파일만 캐시하고 `/api/*` 와 YouTube 리소스는 캐시하지 않는다. 캐시를 갱신하려면 `sw.js` 의 `VERSION` 을 올린다.
 - 아이콘은 `public/icons/logo.svg` 에서 `node scripts/gen-icons.mjs` 로 만든다.
 

@@ -1,5 +1,5 @@
-// subfeed service worker: 앱 셸만 캐시한다. API 응답과 YouTube 리소스는 캐시하지 않는다.
-const VERSION = "subfeed-v1";
+// subtube service worker: 앱 셸만 캐시한다. API 응답과 YouTube 리소스는 캐시하지 않는다.
+const VERSION = "subtube-v1";
 const SHELL = ["/", "/channels", "/offline.html", "/icons/icon-192.png", "/icons/logo.svg"];
 
 self.addEventListener("install", (event) => {
