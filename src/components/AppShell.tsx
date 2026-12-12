@@ -22,6 +22,7 @@ import {
   ArrowLeftIcon,
   ArrowUpLeftIcon,
   HistoryIcon,
+  GitHubIcon,
 } from "./Icons";
 import ThemeToggle from "./ThemeToggle";
 
@@ -630,6 +631,15 @@ function GuideContent() {
         허용된 계정만 쓰는 개인 도구
         <br />
         <Link href="/privacy">개인정보처리방침</Link> · <Link href="/terms">이용약관</Link>
+        <a
+          className="guide-github"
+          href="https://github.com/hseunghwan/subfeed"
+          target="_blank"
+          rel="noopener noreferrer"
+        >
+          <GitHubIcon size={16} />
+          GitHub
+        </a>
       </footer>
     </div>
   );

@@ -625,6 +625,18 @@ a.guide-section-title:hover {
   line-height: 18px;
 }
 
+.guide-github {
+  display: flex;
+  width: fit-content;
+  align-items: center;
+  gap: 6px;
+  margin-top: 12px;
+  color: var(--text-2);
+}
+.guide-github:hover {
+  color: var(--text);
+}
+
 .mini-guide {
   width: 72px;
   padding: 4px;
