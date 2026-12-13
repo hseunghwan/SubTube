@@ -44,6 +44,9 @@ await png(canvas({ radius: 0.76 }, "#FFFFFF"), 512, "public/icons/maskable-512.p
 // iOS 는 투명 부분을 검게 칠하고 둥근 사각형으로 자르므로 흰 바탕을 채운다.
 await png(canvas({ width: 0.72 }, "#FFFFFF"), 180, "public/icons/apple-touch-icon.png");
 await copyFile(file("public/icons/apple-touch-icon.png"), file("src/app/apple-icon.png"));
+// Google OAuth 동의 화면 로고: 정사각형 120x120, 흰 바탕 가운데에 런처 아이콘처럼 판 + SUB.
+await mkdir(file("docs/store"), { recursive: true });
+await png(canvas({ width: 0.72 }, "#FFFFFF"), 120, "docs/store/oauth-logo-120.png");
 
 // ---------- 안드로이드 ----------
 const RES = "android/app/src/main/res";
