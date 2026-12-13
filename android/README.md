@@ -3,16 +3,18 @@
 https://subtube.cycle1223.com 을 WebView 로 감싼 앱. 영상을 보다가 홈으로 나가면 PIP 창으로 이어 재생한다.
 웹만으로는 할 수 없다(영상이 YouTube iframe 이라 페이지가 PIP 를 부를 수 없고, Chrome 자동 PIP·Document PiP 는 데스크톱 전용, TWA 도 같은 제약).
 
-| 화면 | 로그인(Custom Tab) |
+| 화면 (모바일 웹 크기로 찍음) | 로그인(Custom Tab) |
 | --- | --- |
 | ![첫 화면](../docs/screenshots/android-landing.png) | ![로그인](../docs/screenshots/android-login-customtab.png) |
 
 - 패키지 `com.cycle1223.subtube`, minSdk 26(Android 8), targetSdk 36, compileSdk 37
 - 코드: `app/src/main/java/com/cycle1223/subtube/MainActivity.kt` 한 파일
+- 런처 아이콘: 흰 배경 + 빨간 판·SUB 의 adaptive icon(`mipmap-anydpi-v26`, monochrome 포함). `node scripts/gen-icons.mjs` 가 만든다.
+  `-v26` 을 떼면 APK 에서 `-v21` 로 들어가 런처가 레거시 PNG 를 써서, minSdk 26 이어도 lint ObsoleteSdkInt 를 감수하고 둔다.
 
 ## 동작
 
-- **WebView**: JS, DOM storage, 사용자 제스처 없는 미디어 재생, YouTube iframe 의 서드파티 쿠키. 전체 화면 영상은 `onShowCustomView`.
+- **WebView**: JS, DOM storage, 사용자 제스처 없는 미디어 재생, YouTube iframe 의 서드파티 쿠키. 전체 화면 영상은 `onShowCustomView` 로 띄우고 가로(센서 가로)로 돌린다. 끝나면 방향 고정을 푼다.
 - **뒤로**: WebView 기록을 따른다. 시청 화면에서 뒤로 가면 웹의 미니 플레이어로 접힌다. 기록이 없으면 앱을 닫는다.
 - **외부 링크**: 이 사이트 밖으로 가는 메인 프레임 이동은 브라우저(또는 YouTube 앱)로 연다.
 - **PIP**: 페이지가 `{"type":"playback","active","playing"}` 를 보낸다(웹 `src/lib/androidApp.ts`, `SubtubeAndroid` 브리지는 이 사이트 출처의 메인 프레임에만 들어간다).
@@ -35,6 +37,7 @@ GCP OAuth 클라이언트 설정(리디렉션 URI)은 바꾸지 않았다. 웹 �
 4. 앱은 자기가 시작한 로그인(저장된 verifier, 10분 안)일 때만 코드를 쓴다. WebView 로 `/api/auth/app-exchange` 를 열면서
    코드와 verifier 를 `X-Subtube-Code`, `X-Subtube-Verifier` 헤더로 보낸다.
 5. 서버는 코드를 지우고(맞든 틀리든 한 번만), `sha256(verifier)` 가 challenge 와 같으면 WebView 에 세션 쿠키를 준다.
+6. 로그인 탭을 결과 없이 닫고 돌아오면 "로그인이 완료되지 않았어요. 다시 시도해 주세요" 안내를 띄우고 verifier 를 지운다.
 
 코드를 다른 앱이 가로채도 verifier 가 없으면 쓸 수 없다(PKCE 와 같은 원리). 헤더로만 받으므로 다른 사이트가 폼·링크로
 남의 계정 로그인을 밀어 넣을 수 없고, 코드가 URL·로그에 남지 않는다. 웹 쪽 코드는 `src/lib/appLogin.ts`.

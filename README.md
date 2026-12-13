@@ -1,7 +1,7 @@
 # subtube
 
 구독 채널 중 **고른 채널만** YouTube 구독 피드처럼 보여주는 로컬용 사이트. 구독을 끊지 않고, 새 계정도 만들지 않고, 정보 채널만 모아 본다.
-화면은 YouTube 웹의 레이아웃·간격·색을 측정해 거의 그대로 재현했다(로고와 이름은 subtube 자체 것). PWA로 설치할 수 있다.
+화면은 YouTube 웹의 레이아웃·간격·색을 측정해 거의 그대로 재현했다. 로고는 YouTube 아이콘 판 모양(29:20)에 직접 그린 SUB 글자, 대표색은 `#FF0033`. PWA로 설치할 수 있다.
 
 ![피드 (다크)](docs/screenshots/feed-dark.png)
 
@@ -9,7 +9,7 @@
 | --- | --- | --- |
 | ![시청](docs/screenshots/watch-dark.png) | ![채널 선택](docs/screenshots/channels-dark.png) | ![모바일](docs/screenshots/feed-mobile-light.png) |
 
-(스크린샷은 목업 모드. 원본 YouTube와 나란히 비교한 화면은 [docs/compare](docs/compare), 측정값은 [docs/design-notes.md](docs/design-notes.md))
+(스크린샷은 subtube.cycle1223.com 실제 화면, 모바일 화면 아래는 미니 플레이어. 원본 YouTube와 나란히 비교한 화면은 [docs/compare](docs/compare), 측정값은 [docs/design-notes.md](docs/design-notes.md))
 
 ## 기능
 
@@ -116,7 +116,7 @@ Shorts는 RSS의 링크가 `/shorts/`인지로 구분한다 (추가 호출 없�
 - Chrome/Edge: `http://localhost:3417` 을 열고 주소창 오른쪽의 설치 아이콘(또는 메뉴 → 앱 설치). localhost 는 HTTPS 없이도 설치된다.
 - Android Chrome / iOS Safari 에서 쓰려면 HTTPS 주소가 필요하다(예: Tailscale `tailscale serve`, Cloudflare Tunnel). 이 경우 `SUBTUBE_BASE_URL` 과 Google 콘솔의 리디렉션 URI 를 그 주소로 바꾼다.
 - service worker(`public/sw.js`)는 앱 셸과 정적 파일만 캐시하고 `/api/*` 와 YouTube 리소스는 캐시하지 않는다. 캐시를 갱신하려면 `sw.js` 의 `VERSION` 을 올린다.
-- 아이콘은 `public/icons/logo.svg` 에서 `node scripts/gen-icons.mjs` 로 만든다.
+- 아이콘 원본은 `public/icons/logo-mark.svg`(빨간 판 + 흰 SUB). `node scripts/gen-icons.mjs` 가 파비콘, PWA 아이콘(maskable·apple-touch-icon 은 흰 바탕), 안드로이드 런처 아이콘까지 만든다.
 
 ## 임베드 광고 / Premium
 

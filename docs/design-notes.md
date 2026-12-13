@@ -1,7 +1,7 @@
 # YouTube 웹 레이아웃 측정값
 
 subtube 화면은 youtube.com 데스크톱 웹(2026-11 기준)을 1440×900, 배율 1에서 계산된 스타일로 측정해 재현했다.
-YouTube 로고·이름·에셋 파일은 쓰지 않았다. 로고와 아이콘은 직접 그린 SVG다.
+YouTube 이름·에셋 파일은 쓰지 않았다. 로고는 YouTube 아이콘의 판 모양(29:20 path)에 직접 그린 SUB 글자를 얹은 SVG(`public/icons/logo-mark.svg`)이고, 대표색은 `#FF0033`이다.
 
 측정 방법: 로그인된 브라우저(구독 피드는 로그인 필요)에서 `getComputedStyle`/`getBoundingClientRect`로 요소별 값을 뽑고,
 로그아웃 Chrome(headless, CDP)에서 홈·채널·시청 화면을 교차 확인했다. 결과 비교는 `docs/compare/`.

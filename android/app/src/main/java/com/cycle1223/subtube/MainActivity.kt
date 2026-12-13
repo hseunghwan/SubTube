@@ -9,6 +9,7 @@ import android.content.BroadcastReceiver
 import android.content.Context
 import android.content.Intent
 import android.content.IntentFilter
+import android.content.pm.ActivityInfo
 import android.content.res.Configuration
 import android.graphics.Color
 import android.graphics.drawable.Icon
@@ -56,6 +57,9 @@ class MainActivity : ComponentActivity() {
     private lateinit var root: FrameLayout
     private lateinit var webView: WebView
     private var customView: View? = null
+    // 로그인 Custom Tab 을 열었고(loginInFlight) 앱이 가려진 적이 있으면(loginLeftApp), 돌아왔을 때 결과가 없으면 취소로 본다.
+    private var loginInFlight = false
+    private var loginLeftApp = false
     private var customViewCallback: WebChromeClient.CustomViewCallback? = null
 
     /** 플레이어가 떠 있는지(시청 화면 또는 미니 플레이어). */
@@ -153,8 +157,24 @@ class MainActivity : ComponentActivity() {
         webView.onResume()
     }
 
+    override fun onResume() {
+        super.onResume()
+        if (loginInFlight && loginLeftApp) {
+            // 리디렉트로 돌아온 경우 onNewIntent 가 먼저 처리되도록 한 박자 미룬다.
+            root.post {
+                if (loginInFlight && prefs.getString(KEY_VERIFIER, null) != null) {
+                    prefs.edit().remove(KEY_VERIFIER).remove(KEY_STARTED).apply()
+                    Toast.makeText(this, R.string.login_cancelled, Toast.LENGTH_LONG).show()
+                }
+                loginInFlight = false
+                loginLeftApp = false
+            }
+        }
+    }
+
     override fun onStop() {
         super.onStop()
+        if (loginInFlight) loginLeftApp = true
         // PIP 창이 닫히거나 그냥 백그라운드로 가면 소리가 남지 않게 멈춘다.
         if (playing) sendCommand(CMD_PAUSE)
         webView.onPause()
@@ -280,6 +300,8 @@ class MainActivity : ComponentActivity() {
             customViewCallback = callback
             root.addView(view, FrameLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT))
             root.setBackgroundColor(Color.BLACK)
+            // 전체 화면 영상은 가로로 (센서에 따라 양쪽 가로 모두).
+            requestedOrientation = ActivityInfo.SCREEN_ORIENTATION_SENSOR_LANDSCAPE
             WindowCompat.getInsetsController(window, root).apply {
                 systemBarsBehavior = WindowInsetsControllerCompat.BEHAVIOR_SHOW_TRANSIENT_BARS_BY_SWIPE
                 hide(WindowInsetsCompat.Type.systemBars())
@@ -295,6 +317,7 @@ class MainActivity : ComponentActivity() {
             customViewCallback?.onCustomViewHidden()
             customViewCallback = null
             root.setBackgroundColor(0xFF0F0F0F.toInt())
+            requestedOrientation = ActivityInfo.SCREEN_ORIENTATION_UNSPECIFIED
             WindowCompat.getInsetsController(window, root).show(WindowInsetsCompat.Type.systemBars())
             ViewCompat.requestApplyInsets(root)
             updatePipParams()
@@ -319,6 +342,8 @@ class MainActivity : ComponentActivity() {
         val url = baseUri.buildUpon().path("/api/auth/login").appendQueryParameter("app", challenge).build()
         try {
             CustomTabsIntent.Builder().setShowTitle(true).build().launchUrl(this, url)
+            loginInFlight = true
+            loginLeftApp = false
         } catch (_: ActivityNotFoundException) {
             Toast.makeText(this, R.string.no_browser, Toast.LENGTH_SHORT).show()
         }
@@ -329,6 +354,7 @@ class MainActivity : ComponentActivity() {
         val data = intent?.data ?: return false
         if (data.scheme != "subtube" || data.host != "auth") return false
         intent.data = null
+        loginInFlight = false
         val verifier = prefs.getString(KEY_VERIFIER, null)
         val started = prefs.getLong(KEY_STARTED, 0)
         prefs.edit().remove(KEY_VERIFIER).remove(KEY_STARTED).apply()
