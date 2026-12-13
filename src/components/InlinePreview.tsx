@@ -4,6 +4,7 @@ import { useRouter } from "next/navigation";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { formatDuration } from "@/lib/format";
 import type { Video } from "@/lib/types";
+import { loadYouTubeApi as loadApi, type YTPlayer } from "@/lib/ytApi";
 import { VolumeOffIcon, VolumeOnIcon } from "./Icons";
 
 /*
@@ -26,49 +27,6 @@ const STABILITY_PX = 5;
 const DWELL_MS = 500;
 const TOUCH_THRESHOLD = 0.8;
 const START_TIMEOUT_MS = 5000; // 자동재생이 막힌 기기(iOS 저전력 모드 등)에서 포기하는 시간
-
-type YTPlayer = {
-  loadVideoById(id: string): void;
-  stopVideo(): void;
-  mute(): void;
-  unMute(): void;
-  isMuted(): boolean;
-  playVideo(): void;
-  getCurrentTime(): number;
-  getDuration(): number;
-  destroy(): void;
-};
-type YTNamespace = {
-  Player: new (
-    el: HTMLElement,
-    opts: {
-      videoId: string;
-      width: string;
-      height: string;
-      host?: string;
-      playerVars: Record<string, string | number>;
-      events: { onReady?: (e: { target: YTPlayer }) => void; onStateChange?: (e: { data: number }) => void; onError?: () => void };
-    },
-  ) => YTPlayer;
-};
-
-let apiPromise: Promise<YTNamespace> | null = null;
-function loadApi(): Promise<YTNamespace> {
-  const w = window as unknown as { YT?: YTNamespace & { loaded?: number }; onYouTubeIframeAPIReady?: () => void };
-  if (w.YT?.Player) return Promise.resolve(w.YT);
-  apiPromise ??= new Promise((resolve) => {
-    const prev = w.onYouTubeIframeAPIReady;
-    w.onYouTubeIframeAPIReady = () => {
-      prev?.();
-      resolve(w.YT!);
-    };
-    const s = document.createElement("script");
-    s.src = "https://www.youtube.com/iframe_api";
-    s.async = true;
-    document.head.appendChild(s);
-  });
-  return apiPromise;
-}
 
 type Box = { top: number; left: number; width: number; height: number };
 

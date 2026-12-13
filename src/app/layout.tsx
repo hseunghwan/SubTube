@@ -2,6 +2,7 @@ import type { Metadata, Viewport } from "next";
 import { Roboto } from "next/font/google";
 import AppShell from "@/components/AppShell";
 import DataProvider from "@/components/DataProvider";
+import PlayerProvider from "@/components/MiniPlayer";
 import ServiceWorker from "@/components/ServiceWorker";
 import Toaster from "@/components/Toaster";
 import TouchFeedback from "@/components/TouchFeedback";
@@ -38,7 +39,9 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
       </head>
       <body>
         <DataProvider>
-          <AppShell>{children}</AppShell>
+          <PlayerProvider>
+            <AppShell>{children}</AppShell>
+          </PlayerProvider>
         </DataProvider>
         <ServiceWorker />
         <TouchFeedback />

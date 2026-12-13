@@ -2,12 +2,12 @@
 
 /* eslint-disable @next/next/no-img-element -- 썸네일/아바타 원본 URL 사용 */
 import Link from "next/link";
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { formatViews, timeAgo } from "@/lib/format";
 import { MOCK_PLAYBACK_VIDEO_ID } from "@/lib/mock";
 import { useData } from "./DataProvider";
-import EmbedFrame from "./EmbedFrame";
 import { NewTabIcon } from "./Icons";
+import { usePlayer, usePullToCollapse } from "./MiniPlayer";
 import { ThumbBadge } from "./VideoCard";
 import WatchActions, { PinnedComment, WatchMeta, useRating } from "./WatchActions";
 
@@ -21,6 +21,15 @@ export default function Watch({ id, start }: { id: string | null; start?: number
   const video = videos.find((v) => v.id === id);
   const avatar = channels.find((c) => c.id === video?.channelId)?.thumbnail;
   const embedId = status?.mode === "mock" ? MOCK_PLAYBACK_VIDEO_ID : id;
+  const { open, setMeta, registerSlot } = usePlayer();
+  const watchRef = useRef<HTMLDivElement>(null);
+  usePullToCollapse(watchRef);
+
+  // 플레이어(iframe)는 레이아웃에 하나만 있고, 이 화면의 .player 자리 위에 겹쳐 그려진다.
+  // 미니 플레이어에서 같은 영상을 펼치면 다시 로드하지 않고 이어서 재생한다.
+  useEffect(() => {
+    if (id && embedId) open({ id, embedId, start });
+  }, [id, embedId, start, open]);
 
   const upNext = useMemo(
     () =>
@@ -33,19 +42,22 @@ export default function Watch({ id, start }: { id: string | null; start?: number
     [videos, id, settings.hideShorts, onlyChannel, video?.channelId],
   );
 
+  const metaTitle = video?.title ?? (feed.kind === "loading" ? "" : "피드에 없는 영상");
+  useEffect(() => {
+    if (id) setMeta(id, { title: metaTitle, channelTitle: video?.channelTitle });
+  }, [id, metaTitle, video?.channelTitle, setMeta]);
+
   if (!id || !embedId) {
     return <div className="empty"><h2>영상 ID가 없습니다</h2></div>;
   }
 
-  const title = video?.title ?? (feed.kind === "loading" ? "" : "피드에 없는 영상");
+  const title = metaTitle;
   const watchUrl = `https://www.youtube.com/watch?v=${embedId}`;
 
   return (
-    <div className="watch">
+    <div className="watch" ref={watchRef}>
       <div className="watch-primary">
-        <div className="player">
-          <EmbedFrame id={embedId} title={title || "player"} start={start} />
-        </div>
+        <div className="player" ref={registerSlot} />
         <div className="watch-meta">
           <h1 className="watch-title">{title}</h1>
           {video && <WatchMeta video={video} likeCount={rating.likeCount} />}

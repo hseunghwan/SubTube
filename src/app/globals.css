@@ -2346,3 +2346,245 @@ a.guide-section-title.active {
     opacity: 1;
   }
 }
+
+/* ---------- 시청 플레이어 / 미니 플레이어 (components/MiniPlayer.tsx) ----------
+   같은 iframe 하나가 시청 화면에서는 .player 자리 위(.mp-full, 문서 좌표 absolute)에,
+   다른 화면에서는 미니 플레이어(.mp-mini, fixed)로 떠 있다.
+   데스크톱 값: youtube.com ytdMiniplayerComponent* (400×225, right/bottom 16, 반경 12, 정보 바 76px).
+   모바일 값: YouTube 앱 하단 미니 바(높이 64, 16:9 영상, 제목/채널, 재생·닫기, 아래 진행 막대). */
+:root {
+  --mini-bar-h: 64px;
+}
+
+.mp {
+  position: absolute;
+  z-index: 5;
+  touch-action: manipulation;
+}
+
+.mp-video {
+  position: relative;
+  background: #000;
+  overflow: hidden;
+}
+
+.mp-frame,
+.mp-frame iframe {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  border: 0;
+}
+
+.mp-full .mp-video {
+  width: 100%;
+  height: 100%;
+  border-radius: 12px;
+}
+
+.mp-mini {
+  position: fixed;
+  right: 16px;
+  bottom: 16px;
+  z-index: 25;
+  width: 400px;
+  display: flex;
+  flex-direction: column;
+  border-radius: 12px;
+  background: var(--raised);
+  box-shadow: 0 2px 5px 0 rgba(0, 0, 0, 0.16), 0 3px 6px 0 rgba(0, 0, 0, 0.2);
+  cursor: pointer;
+  touch-action: none;
+  user-select: none;
+  -webkit-user-select: none;
+}
+
+.mp-mini .mp-video {
+  width: 400px;
+  height: 225px;
+  flex: none;
+  border-radius: 12px 12px 0 0;
+}
+
+/* 미니 상태에서는 iframe 을 누르지 않고 미니 플레이어(펼치기·끌기)가 입력을 받는다. */
+.mp-mini .mp-frame {
+  pointer-events: none;
+}
+
+.mp-scrim {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  place-items: center;
+  background: rgba(0, 0, 0, 0.5);
+  opacity: 0;
+  transition: opacity 0.2s cubic-bezier(0.4, 0, 0.2, 1) 0.1s;
+}
+
+.mp-mini:hover .mp-scrim,
+.mp-scrim:focus-within {
+  opacity: 1;
+}
+
+.mp-btn {
+  display: grid;
+  place-items: center;
+  width: 40px;
+  height: 40px;
+  padding: 8px;
+  border: 0;
+  border-radius: 50%;
+  background: none;
+  color: #fff;
+  cursor: pointer;
+}
+
+.mp-btn:hover {
+  background: rgba(255, 255, 255, 0.1);
+}
+
+.mp-expand {
+  position: absolute;
+  top: 0;
+  left: 0;
+}
+
+.mp-close {
+  position: absolute;
+  top: 0;
+  right: 0;
+}
+
+.mp-play {
+  width: 64px;
+  height: 64px;
+  padding: 14px;
+}
+
+.mp-info {
+  flex: none;
+  min-width: 0;
+  height: 76px;
+  box-sizing: border-box;
+  padding: 12px 16px;
+  overflow: hidden;
+  animation: mp-fade-in 0.366s cubic-bezier(0.05, 0, 0, 1);
+}
+
+.mp-title {
+  overflow: hidden;
+  font-size: 14px;
+  line-height: 20px;
+  font-weight: 500;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+  color: var(--text);
+}
+
+.mp-sub {
+  margin-top: 4px;
+  overflow: hidden;
+  font-size: 12px;
+  line-height: 18px;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+  color: var(--text-2);
+}
+
+.mp-actions {
+  display: none;
+}
+
+.mp-progress {
+  position: absolute;
+  left: 0;
+  right: 0;
+  top: 223px;
+  height: 2px;
+  background: rgba(255, 255, 255, 0.2);
+  pointer-events: none;
+}
+
+.mp-progress-played {
+  height: 100%;
+  background: linear-gradient(90deg, #f03 80%, #ff2791);
+}
+
+@keyframes mp-fade-in {
+  from {
+    opacity: 0;
+  }
+}
+
+/* 시청 화면 상단바의 '접기'(앱 안 뒤로) 버튼은 좁은 화면에서만 */
+.icon-btn.watch-collapse {
+  display: none;
+}
+
+@media (max-width: 656px) {
+  .icon-btn.watch-collapse {
+    display: grid;
+  }
+
+  .mp-mini {
+    left: 0;
+    right: 0;
+    bottom: 0;
+    width: auto;
+    height: calc(var(--mini-bar-h) + env(safe-area-inset-bottom));
+    padding-bottom: env(safe-area-inset-bottom);
+    box-sizing: border-box;
+    flex-direction: row;
+    align-items: center;
+    border-radius: 0;
+    background: var(--menu-bg);
+    box-shadow: 0 -1px 0 var(--divider);
+  }
+
+  .mp-mini .mp-video {
+    width: calc(var(--mini-bar-h) * 16 / 9);
+    height: var(--mini-bar-h);
+    border-radius: 0;
+  }
+
+  .mp-mini .mp-scrim {
+    display: none;
+  }
+
+  .mp-info {
+    flex: 1;
+    height: auto;
+    padding: 0 8px 0 12px;
+  }
+
+  .mp-actions {
+    display: flex;
+    flex: none;
+    padding-right: 4px;
+    animation: mp-fade-in 0.366s cubic-bezier(0.05, 0, 0, 1);
+  }
+
+  .mp-progress {
+    top: auto;
+    bottom: env(safe-area-inset-bottom);
+    background: var(--tonal-hover);
+  }
+
+  .mp-full .mp-video {
+    border-radius: 0;
+  }
+
+  html.has-mini .page-manager {
+    padding-bottom: var(--mini-bar-h);
+  }
+
+  html.has-mini .snackbar {
+    bottom: calc(12px + var(--mini-bar-h) + env(safe-area-inset-bottom));
+  }
+}
+
+/* 시청 화면을 끌어 내리는 동안 브라우저의 당겨서 새로고침이 끼어들지 않게 */
+html:has(.app.is-watch) {
+  overscroll-behavior-y: none;
+}

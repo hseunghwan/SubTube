@@ -23,7 +23,9 @@ import {
   ArrowUpLeftIcon,
   HistoryIcon,
   GitHubIcon,
+  ChevronDownIcon,
 } from "./Icons";
+import { usePlayer } from "./MiniPlayer";
 import ThemeToggle from "./ThemeToggle";
 
 type GuideMode = "full" | "mini";
@@ -119,6 +121,7 @@ function Masthead({ onMenu }: { onMenu: () => void }) {
   const [draft, setDraft] = useState(query);
   const [focused, setFocused] = useState(false);
   const [overlay, setOverlay] = useState(false); // 좁은 화면: YouTube 앱처럼 전체 화면 검색
+  const { collapse } = usePlayer();
   const history = useSearchHistory();
   const inputRef = useRef<HTMLInputElement>(null);
 
@@ -160,6 +163,11 @@ function Masthead({ onMenu }: { onMenu: () => void }) {
   return (
     <header className={`masthead${searching ? " searching" : ""}`}>
       <div className="mh-start">
+        {pathname === "/watch" && (
+          <button className="icon-btn watch-collapse" onClick={collapse} aria-label="미니 플레이어로 접기" title="미니 플레이어로 접기">
+            <ChevronDownIcon />
+          </button>
+        )}
         <button className="icon-btn" onClick={onMenu} aria-label="메뉴">
           <MenuIcon />
         </button>

@@ -6,6 +6,7 @@ import { MOCK_PLAYBACK_VIDEO_ID } from "@/lib/mock";
 import type { FeedKind, Video } from "@/lib/types";
 import { useData, useInlinePlayback } from "./DataProvider";
 import InlinePreview from "./InlinePreview";
+import { usePlayer } from "./MiniPlayer";
 import VideoCard, { SkeletonCard } from "./VideoCard";
 
 const KIND_CHIPS: { kind: FeedKind; label: string }[] = [
@@ -25,6 +26,8 @@ export default function Feed() {
   const sentinel = useRef<HTMLDivElement>(null);
   const gridRef = useRef<HTMLDivElement>(null);
   const inlinePlayback = useInlinePlayback();
+  // 미니 플레이어가 재생 중이면 피드 미리 재생은 쉰다(소리·대역폭이 겹치지 않게).
+  const { playing: miniPlaying } = usePlayer();
   const [nearBottom, setNearBottom] = useState(false);
   const restored = useRef(false);
 
@@ -155,7 +158,7 @@ export default function Feed() {
         {feed.kind === "ready" && visible.map((v) => <VideoCard key={v.id} video={v} avatar={avatars.get(v.channelId)} onOpen={open} />)}
         {feed.kind === "ready" && feed.loadingMore && Array.from({ length: 4 }, (_, i) => <SkeletonCard key={`more-${i}`} />)}
         {feed.kind === "ready" && status?.mode !== "mock" && (
-          <InlinePreview gridRef={gridRef} videos={visible} enabled={inlinePlayback} openInTab={settings.playMode === "tab"} />
+          <InlinePreview gridRef={gridRef} videos={visible} enabled={inlinePlayback && !miniPlaying} openInTab={settings.playMode === "tab"} />
         )}
       </div>
       <div ref={sentinel} className="feed-sentinel" aria-hidden />
