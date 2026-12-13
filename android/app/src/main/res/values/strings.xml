@@ -1,0 +1,7 @@
+<resources>
+    <string name="app_name">subtube</string>
+    <string name="action_play">재생</string>
+    <string name="action_pause">일시정지</string>
+    <string name="login_failed">로그인하지 못했습니다 (%1$s)</string>
+    <string name="no_browser">링크를 열 앱이 없습니다</string>
+</resources>

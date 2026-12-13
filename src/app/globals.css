@@ -2588,3 +2588,46 @@ a.guide-section-title.active {
 html:has(.app.is-watch) {
   overscroll-behavior-y: none;
 }
+
+/* 안드로이드 앱 PIP 창(html.pip 는 앱만 붙인다, lib/androidApp.ts): 플레이어만 창을 꽉 채운다. */
+html.pip,
+html.pip body {
+  overflow: hidden !important;
+  background: #000 !important;
+}
+
+html.pip body * {
+  visibility: hidden;
+}
+
+html.pip .mp,
+html.pip .mp * {
+  visibility: visible;
+}
+
+html.pip .mp {
+  position: fixed !important;
+  inset: 0 !important;
+  width: 100% !important;
+  height: 100% !important;
+  transform: none !important;
+  opacity: 1 !important;
+  z-index: 2147483647;
+  border-radius: 0;
+  box-shadow: none;
+  background: #000;
+  display: block;
+}
+
+html.pip .mp-video {
+  width: 100% !important;
+  height: 100% !important;
+  border-radius: 0 !important;
+}
+
+html.pip .mp-scrim,
+html.pip .mp-info,
+html.pip .mp-actions,
+html.pip .mp-progress {
+  display: none !important;
+}

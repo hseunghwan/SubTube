@@ -11,6 +11,7 @@ import {
   useRef,
   useState,
 } from "react";
+import { isAndroidApp, reportPlayback } from "@/lib/androidApp";
 import { loadYouTubeApi, YT_STATE, type YTPlayer } from "@/lib/ytApi";
 import { embedUrl, IFRAME_ALLOW } from "./EmbedFrame";
 import { CloseIcon, ExpandIcon, PauseIcon, PlayIcon } from "./Icons";
@@ -132,6 +133,15 @@ export default function PlayerProvider({ children }: { children: React.ReactNode
     root.classList.toggle("has-mini", mini);
     return () => root.classList.remove("has-mini");
   }, [mini]);
+
+  // 안드로이드 앱: 재생 상태를 알려 홈으로 나갈 때 PIP 로 이어 보게 하고, PIP 동안은 영상만 꽉 채운다(lib/androidApp.ts).
+  useEffect(() => reportPlayback(!!session, !!session && playing), [session, playing]);
+  useEffect(() => {
+    if (!isAndroidApp()) return;
+    const onPip = (e: Event) => document.documentElement.classList.toggle("pip", (e as CustomEvent<boolean>).detail === true);
+    window.addEventListener("subtube:pip", onPip);
+    return () => window.removeEventListener("subtube:pip", onPip);
+  }, []);
 
   const value = useMemo<Ctx>(
     () => ({
@@ -339,6 +349,21 @@ function PlayerHost({
       apiRef.current = null;
     };
   }, [apiRef, remember]);
+
+  // 안드로이드 앱 PIP 창의 재생/일시정지 버튼
+  useEffect(() => {
+    if (!isAndroidApp()) return;
+    const onCmd = (e: Event) => {
+      const p = player.current;
+      const cmd = (e as CustomEvent<string>).detail;
+      try {
+        if (cmd === "play") p?.playVideo();
+        else if (cmd === "pause") p?.pauseVideo();
+      } catch {}
+    };
+    window.addEventListener("subtube:cmd", onCmd);
+    return () => window.removeEventListener("subtube:cmd", onCmd);
+  }, []);
 
   // 미니 플레이어 진행 막대
   useEffect(() => {

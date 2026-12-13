@@ -1,0 +1,360 @@
+package com.cycle1223.subtube
+
+import android.annotation.SuppressLint
+import android.app.PendingIntent
+import android.app.PictureInPictureParams
+import android.app.RemoteAction
+import android.content.ActivityNotFoundException
+import android.content.BroadcastReceiver
+import android.content.Context
+import android.content.Intent
+import android.content.IntentFilter
+import android.content.res.Configuration
+import android.graphics.Color
+import android.graphics.drawable.Icon
+import android.net.Uri
+import android.os.Build
+import android.os.Bundle
+import android.util.Base64
+import android.util.Rational
+import android.view.View
+import android.view.ViewGroup
+import android.webkit.CookieManager
+import android.webkit.WebChromeClient
+import android.webkit.WebResourceRequest
+import android.webkit.WebView
+import android.webkit.WebViewClient
+import android.widget.FrameLayout
+import android.widget.Toast
+import androidx.activity.ComponentActivity
+import androidx.activity.OnBackPressedCallback
+import androidx.activity.SystemBarStyle
+import androidx.activity.enableEdgeToEdge
+import androidx.browser.customtabs.CustomTabsIntent
+import androidx.core.content.ContextCompat
+import androidx.core.view.ViewCompat
+import androidx.core.view.WindowCompat
+import androidx.core.view.WindowInsetsCompat
+import androidx.core.view.WindowInsetsControllerCompat
+import androidx.core.view.updatePadding
+import androidx.lifecycle.Lifecycle
+import androidx.webkit.WebViewCompat
+import androidx.webkit.WebViewFeature
+import org.json.JSONObject
+import java.security.MessageDigest
+import java.security.SecureRandom
+
+/**
+ * subtube 웹을 WebView 로 감싸고, 영상 재생 중에 홈으로 나가면 PIP 로 이어 재생한다.
+ *
+ * - 재생 상태는 페이지가 알려 준다(웹 src/lib/androidApp.ts). 이 사이트 출처에만 SubtubeAndroid 브리지를 넣는다.
+ * - Google 은 WebView 안 OAuth 를 막으므로 로그인은 Custom Tab 으로 하고, 일회용 코드로 WebView 세션을 받는다
+ *   (웹 src/lib/appLogin.ts).
+ */
+class MainActivity : ComponentActivity() {
+
+    private lateinit var root: FrameLayout
+    private lateinit var webView: WebView
+    private var customView: View? = null
+    private var customViewCallback: WebChromeClient.CustomViewCallback? = null
+
+    /** 플레이어가 떠 있는지(시청 화면 또는 미니 플레이어). */
+    private var playerActive = false
+    /** 실제로 재생 중인지. 이때만 홈으로 나가면 PIP 로 들어간다. */
+    private var playing = false
+
+    private val baseUri: Uri = Uri.parse(BuildConfig.BASE_URL)
+    private val prefs by lazy { getSharedPreferences("login", MODE_PRIVATE) }
+
+    private val pipReceiver = object : BroadcastReceiver() {
+        override fun onReceive(context: Context, intent: Intent) {
+            when (intent.getStringExtra(EXTRA_CMD)) {
+                CMD_PLAY -> sendCommand(CMD_PLAY)
+                CMD_PAUSE -> sendCommand(CMD_PAUSE)
+            }
+        }
+    }
+
+    @SuppressLint("SetJavaScriptEnabled")
+    override fun onCreate(savedInstanceState: Bundle?) {
+        enableEdgeToEdge(
+            statusBarStyle = SystemBarStyle.dark(Color.TRANSPARENT),
+            navigationBarStyle = SystemBarStyle.dark(Color.TRANSPARENT),
+        )
+        super.onCreate(savedInstanceState)
+
+        webView = WebView(this).apply {
+            setBackgroundColor(0xFF0F0F0F.toInt())
+            settings.javaScriptEnabled = true
+            settings.domStorageEnabled = true
+            settings.mediaPlaybackRequiresUserGesture = false
+            settings.setSupportMultipleWindows(false)
+            settings.userAgentString = "${settings.userAgentString} SubtubeAndroid/${BuildConfig.VERSION_NAME}"
+            webViewClient = Client()
+            webChromeClient = Chrome()
+        }
+        CookieManager.getInstance().apply {
+            setAcceptCookie(true)
+            // YouTube iframe 이 자기 쿠키(로그인·Premium)를 쓰게 한다.
+            setAcceptThirdPartyCookies(webView, true)
+        }
+        installBridge()
+
+        root = FrameLayout(this).apply {
+            setBackgroundColor(0xFF0F0F0F.toInt())
+            addView(webView, FrameLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT))
+        }
+        setContentView(root)
+        // 시스템 바 영역은 비워 둔다(전체 화면 영상과 PIP 에서는 0).
+        ViewCompat.setOnApplyWindowInsetsListener(root) { v, insets ->
+            val bars = insets.getInsets(WindowInsetsCompat.Type.systemBars() or WindowInsetsCompat.Type.displayCutout())
+            val ime = insets.getInsets(WindowInsetsCompat.Type.ime())
+            if (customView == null) v.updatePadding(bars.left, bars.top, bars.right, maxOf(bars.bottom, ime.bottom))
+            else v.updatePadding(0, 0, 0, 0)
+            WindowInsetsCompat.CONSUMED
+        }
+
+        onBackPressedDispatcher.addCallback(this, object : OnBackPressedCallback(true) {
+            override fun handleOnBackPressed() {
+                when {
+                    customView != null -> webView.webChromeClient?.onHideCustomView()
+                    // 웹 기록을 따른다: 시청 화면에서 뒤로 가면 미니 플레이어로 접힌다.
+                    webView.canGoBack() -> webView.goBack()
+                    else -> {
+                        isEnabled = false
+                        onBackPressedDispatcher.onBackPressed()
+                        isEnabled = true
+                    }
+                }
+            }
+        })
+
+        ContextCompat.registerReceiver(this, pipReceiver, IntentFilter(ACTION_PIP), ContextCompat.RECEIVER_NOT_EXPORTED)
+        updatePipParams()
+
+        if (savedInstanceState != null) webView.restoreState(savedInstanceState)
+        if (!handleAuthIntent(intent) && savedInstanceState == null) webView.loadUrl(BuildConfig.BASE_URL)
+    }
+
+    override fun onNewIntent(intent: Intent) {
+        super.onNewIntent(intent)
+        handleAuthIntent(intent)
+    }
+
+    override fun onSaveInstanceState(outState: Bundle) {
+        super.onSaveInstanceState(outState)
+        webView.saveState(outState)
+    }
+
+    override fun onStart() {
+        super.onStart()
+        webView.onResume()
+    }
+
+    override fun onStop() {
+        super.onStop()
+        // PIP 창이 닫히거나 그냥 백그라운드로 가면 소리가 남지 않게 멈춘다.
+        if (playing) sendCommand(CMD_PAUSE)
+        webView.onPause()
+        CookieManager.getInstance().flush()
+    }
+
+    override fun onDestroy() {
+        unregisterReceiver(pipReceiver)
+        root.removeAllViews()
+        webView.destroy()
+        super.onDestroy()
+    }
+
+    // ---------- PIP ----------
+
+    /** Android 11 이하는 자동 진입이 없어 홈을 누를 때 직접 들어간다. */
+    override fun onUserLeaveHint() {
+        super.onUserLeaveHint()
+        if (Build.VERSION.SDK_INT < Build.VERSION_CODES.S && shouldPip()) {
+            try {
+                enterPictureInPictureMode(pipParams())
+            } catch (_: IllegalStateException) {
+            }
+        }
+    }
+
+    override fun onPictureInPictureModeChanged(isInPictureInPictureMode: Boolean, newConfig: Configuration) {
+        super.onPictureInPictureModeChanged(isInPictureInPictureMode, newConfig)
+        webView.evaluateJavascript(
+            "window.dispatchEvent(new CustomEvent('subtube:pip',{detail:$isInPictureInPictureMode}))",
+            null,
+        )
+        if (!isInPictureInPictureMode && !lifecycle.currentState.isAtLeast(Lifecycle.State.STARTED)) {
+            // PIP 창을 닫았다(앱으로 돌아오지 않음).
+            sendCommand(CMD_PAUSE)
+        }
+    }
+
+    private fun shouldPip() = playing && (playerActive || customView != null)
+
+    private fun pipParams(): PictureInPictureParams {
+        val b = PictureInPictureParams.Builder()
+            .setAspectRatio(Rational(16, 9))
+            .setActions(listOf(pipAction()))
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
+            b.setAutoEnterEnabled(shouldPip())
+            b.setSeamlessResizeEnabled(false)
+        }
+        return b.build()
+    }
+
+    private fun pipAction(): RemoteAction {
+        val cmd = if (playing) CMD_PAUSE else CMD_PLAY
+        val icon = Icon.createWithResource(this, if (playing) R.drawable.ic_pause else R.drawable.ic_play)
+        val title = getString(if (playing) R.string.action_pause else R.string.action_play)
+        val intent = Intent(ACTION_PIP).setPackage(packageName).putExtra(EXTRA_CMD, cmd)
+        val pi = PendingIntent.getBroadcast(
+            this,
+            if (playing) 1 else 2,
+            intent,
+            PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT,
+        )
+        return RemoteAction(icon, title, title, pi)
+    }
+
+    private fun updatePipParams() {
+        try {
+            setPictureInPictureParams(pipParams())
+        } catch (_: IllegalStateException) {
+        }
+    }
+
+    private fun sendCommand(cmd: String) {
+        webView.evaluateJavascript("window.dispatchEvent(new CustomEvent('subtube:cmd',{detail:'$cmd'}))", null)
+    }
+
+    // ---------- 페이지 ↔ 앱 ----------
+
+    private fun installBridge() {
+        if (!WebViewFeature.isFeatureSupported(WebViewFeature.WEB_MESSAGE_LISTENER)) return
+        val origin = "${baseUri.scheme}://${baseUri.host}"
+        WebViewCompat.addWebMessageListener(webView, "SubtubeAndroid", setOf(origin)) { _, message, _, isMainFrame, _ ->
+            if (!isMainFrame) return@addWebMessageListener
+            val json = try {
+                JSONObject(message.data ?: return@addWebMessageListener)
+            } catch (_: Exception) {
+                return@addWebMessageListener
+            }
+            if (json.optString("type") == "playback") {
+                playerActive = json.optBoolean("active")
+                playing = json.optBoolean("playing")
+                updatePipParams()
+            }
+        }
+    }
+
+    private fun isOurs(uri: Uri) = uri.scheme == "https" && uri.host == baseUri.host
+
+    private inner class Client : WebViewClient() {
+        override fun shouldOverrideUrlLoading(view: WebView, request: WebResourceRequest): Boolean {
+            if (!request.isForMainFrame) return false
+            val uri = request.url
+            if (isOurs(uri)) {
+                if (uri.path == "/api/auth/login") {
+                    startLogin()
+                    return true
+                }
+                return false
+            }
+            if (uri.scheme == "about" || uri.scheme == "data" || uri.scheme == "blob") return false
+            openExternal(uri)
+            return true
+        }
+    }
+
+    private inner class Chrome : WebChromeClient() {
+        override fun onShowCustomView(view: View, callback: CustomViewCallback) {
+            if (customView != null) {
+                callback.onCustomViewHidden()
+                return
+            }
+            customView = view
+            customViewCallback = callback
+            root.addView(view, FrameLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT))
+            root.setBackgroundColor(Color.BLACK)
+            WindowCompat.getInsetsController(window, root).apply {
+                systemBarsBehavior = WindowInsetsControllerCompat.BEHAVIOR_SHOW_TRANSIENT_BARS_BY_SWIPE
+                hide(WindowInsetsCompat.Type.systemBars())
+            }
+            ViewCompat.requestApplyInsets(root)
+            updatePipParams()
+        }
+
+        override fun onHideCustomView() {
+            val v = customView ?: return
+            root.removeView(v)
+            customView = null
+            customViewCallback?.onCustomViewHidden()
+            customViewCallback = null
+            root.setBackgroundColor(0xFF0F0F0F.toInt())
+            WindowCompat.getInsetsController(window, root).show(WindowInsetsCompat.Type.systemBars())
+            ViewCompat.requestApplyInsets(root)
+            updatePipParams()
+        }
+    }
+
+    private fun openExternal(uri: Uri) {
+        try {
+            startActivity(Intent(Intent.ACTION_VIEW, uri).addCategory(Intent.CATEGORY_BROWSABLE))
+        } catch (_: ActivityNotFoundException) {
+            Toast.makeText(this, R.string.no_browser, Toast.LENGTH_SHORT).show()
+        }
+    }
+
+    // ---------- 로그인 (Custom Tab → 일회용 코드 → WebView 세션) ----------
+
+    private fun startLogin() {
+        val bytes = ByteArray(32).also { SecureRandom().nextBytes(it) }
+        val verifier = b64url(bytes)
+        val challenge = b64url(MessageDigest.getInstance("SHA-256").digest(verifier.toByteArray(Charsets.US_ASCII)))
+        prefs.edit().putString(KEY_VERIFIER, verifier).putLong(KEY_STARTED, System.currentTimeMillis()).apply()
+        val url = baseUri.buildUpon().path("/api/auth/login").appendQueryParameter("app", challenge).build()
+        try {
+            CustomTabsIntent.Builder().setShowTitle(true).build().launchUrl(this, url)
+        } catch (_: ActivityNotFoundException) {
+            Toast.makeText(this, R.string.no_browser, Toast.LENGTH_SHORT).show()
+        }
+    }
+
+    /** subtube://auth?code=… 또는 ?error=… 를 처리한다. 처리했으면 true. */
+    private fun handleAuthIntent(intent: Intent?): Boolean {
+        val data = intent?.data ?: return false
+        if (data.scheme != "subtube" || data.host != "auth") return false
+        intent.data = null
+        val verifier = prefs.getString(KEY_VERIFIER, null)
+        val started = prefs.getLong(KEY_STARTED, 0)
+        prefs.edit().remove(KEY_VERIFIER).remove(KEY_STARTED).apply()
+        val code = data.getQueryParameter("code")
+        val fresh = System.currentTimeMillis() - started in 0..LOGIN_TTL_MS
+        if (code == null || verifier == null || !fresh) {
+            // 이 앱이 시작한 로그인이 아니거나 오래됐다: 코드를 쓰지 않는다.
+            val reason = data.getQueryParameter("error") ?: "expired"
+            Toast.makeText(this, getString(R.string.login_failed, reason), Toast.LENGTH_LONG).show()
+            if (webView.url == null) webView.loadUrl(BuildConfig.BASE_URL)
+            return true
+        }
+        webView.loadUrl(
+            "${BuildConfig.BASE_URL}/api/auth/app-exchange",
+            mapOf("X-Subtube-Code" to code, "X-Subtube-Verifier" to verifier),
+        )
+        return true
+    }
+
+    private fun b64url(bytes: ByteArray) = Base64.encodeToString(bytes, Base64.URL_SAFE or Base64.NO_PADDING or Base64.NO_WRAP)
+
+    companion object {
+        private const val ACTION_PIP = "com.cycle1223.subtube.PIP"
+        private const val EXTRA_CMD = "cmd"
+        private const val CMD_PLAY = "play"
+        private const val CMD_PAUSE = "pause"
+        private const val KEY_VERIFIER = "verifier"
+        private const val KEY_STARTED = "started"
+        private const val LOGIN_TTL_MS = 10 * 60 * 1000L
+    }
+}
