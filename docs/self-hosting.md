@@ -1,0 +1,146 @@
+# Self-hosting subtube
+
+This guide takes you from a fresh clone to a running subtube that reads your own YouTube subscriptions.
+You need Node.js 20 or later and a Google account. The app's UI is in Korean.
+
+- [1. Run it in mock mode](#1-run-it-in-mock-mode)
+- [2. Create a Google Cloud OAuth client](#2-create-a-google-cloud-oauth-client)
+- [3. Configure `.env.local`](#3-configure-envlocal)
+- [4. Sign in and pick channels](#4-sign-in-and-pick-channels)
+- [5. Put it on the internet (optional)](#5-put-it-on-the-internet-optional)
+- [Environment variables](#environment-variables)
+- [Where data is stored](#where-data-is-stored)
+- [Security model](#security-model)
+- [Troubleshooting](#troubleshooting)
+
+## 1. Run it in mock mode
+
+```bash
+git clone https://github.com/hseunghwan/subtube.git
+cd subtube
+npm install
+cp .env.example .env.local
+npm run dev            # http://localhost:3417
+```
+
+With `GOOGLE_CLIENT_ID` and `GOOGLE_CLIENT_SECRET` left empty, subtube runs in **mock mode**: fake channels and videos,
+so you can look at every screen without a Google project. Set `SUBTUBE_MOCK=1` to force mock mode even when keys are set.
+
+The dev and production servers listen on **`127.0.0.1:3417`** only. Open **`http://localhost:3417`**, not
+`http://127.0.0.1:3417`: the OAuth redirect URI and the page must use the same host, or the login state cookie will not match.
+
+## 2. Create a Google Cloud OAuth client
+
+1. In the [Google Cloud Console](https://console.cloud.google.com/), create a project (for example `subtube`).
+2. **APIs & Services → Library**: search for **YouTube Data API v3** and click **Enable**.
+3. **APIs & Services → OAuth consent screen** (called *Google Auth Platform* in the new console):
+   - User type **External**. App name and support email are enough to start.
+   - **Data access (scopes)**: add `https://www.googleapis.com/auth/youtube.force-ssl`.
+     `openid` and `email` are default scopes.
+   - **Audience (test users)**: add the Google account(s) you use YouTube with. Leaving the app in **Testing** is fine.
+4. **Credentials → Create credentials → OAuth client ID**:
+   - Application type **Web application**
+   - **Authorized redirect URIs**: `http://localhost:3417/api/auth/callback`
+     (add `https://<your-domain>/api/auth/callback` too if you deploy publicly)
+5. Copy the client ID and client secret.
+
+Why `youtube.force-ssl` and not `youtube.readonly`? subtube reads subscriptions and videos, and also loads pinned comments
+(`commentThreads.list` refuses the read-only scope), rates videos and saves them to playlists when you press those buttons.
+`youtube.force-ssl` is the narrowest scope that covers all of that. Google classifies it as *sensitive* (not *restricted*).
+subtube never changes your subscriptions.
+
+## 3. Configure `.env.local`
+
+```bash
+GOOGLE_CLIENT_ID=1234567890-xxxx.apps.googleusercontent.com
+GOOGLE_CLIENT_SECRET=GOCSPX-xxxx
+SUBTUBE_ALLOWED_EMAILS=you@gmail.com
+```
+
+`SUBTUBE_ALLOWED_EMAILS` is required to sign in: if it is empty, nobody can log in. Use a comma-separated list, or `*` for
+anyone with a verified Google account. Restart `npm run dev` after editing the file.
+
+`.env*` files (except `.env.example`) and `data/` are in `.gitignore`, so secrets and tokens are never committed.
+
+## 4. Sign in and pick channels
+
+1. Click **Sign in with Google**. While the consent screen is in Testing, Google shows "Google hasn't verified this app":
+   choose *Advanced → Go to (app name)* and allow.
+2. Open **Channels** (채널 선택), tick the channels you want, and go back to the feed.
+
+Notes:
+
+- Refresh tokens of an app in **Testing** expire after **7 days**. subtube then shows the sign-in screen again.
+  Publishing the consent screen to *Production* removes the expiry, but `youtube.force-ssl` is a sensitive scope,
+  so the "unverified app" warning stays until Google verifies the app.
+- To use a different host or port, change `SUBTUBE_BASE_URL` **and** the redirect URI in the Google console together.
+
+## 5. Put it on the internet (optional)
+
+Android Chrome and iOS Safari need an HTTPS address to install the PWA or to sign in from a phone. Any HTTPS reverse proxy
+works, for example Cloudflare Tunnel or `tailscale serve`. Keep the app bound to `127.0.0.1` and let the proxy reach it.
+
+```bash
+# .env.production.local
+GOOGLE_CLIENT_ID=...
+GOOGLE_CLIENT_SECRET=...
+SUBTUBE_BASE_URL=https://subtube.example.com   # https adds the Secure flag to cookies
+SUBTUBE_ALLOWED_EMAILS=*                       # or a list of accounts
+SUBTUBE_DATA_DIR=data
+```
+
+```bash
+npm ci
+npm run build
+npm start              # next start -H 127.0.0.1 -p 3417
+```
+
+Add `https://subtube.example.com/api/auth/callback` to the OAuth client's redirect URIs.
+
+On macOS you can keep it running with launchd. `deploy/com.cycle.subtube.plist` is a template;
+`./deploy/install-launchd.sh` fills in your paths, installs it to `~/Library/LaunchAgents/`, and loads it.
+After that, `./deploy/deploy.sh` rebuilds and restarts the service. It expects `.env.production.local` and Node from nvm
+(edit the `PATH` line in the script if your Node lives elsewhere).
+
+## Environment variables
+
+| Variable | Default | Meaning |
+| --- | --- | --- |
+| `GOOGLE_CLIENT_ID` | (empty) | OAuth client ID. Empty means mock mode. |
+| `GOOGLE_CLIENT_SECRET` | (empty) | OAuth client secret. Empty means mock mode. |
+| `SUBTUBE_BASE_URL` | `http://localhost:3417` | Public address. The redirect URI is this plus `/api/auth/callback`. `https://` turns on Secure cookies. |
+| `SUBTUBE_ALLOWED_EMAILS` | (empty: nobody) | Comma-separated Google accounts allowed to sign in, or `*` for anyone. |
+| `SUBTUBE_DATA_DIR` | `data` | Where per-user files and the session key are stored. |
+| `SUBTUBE_SESSION_SECRET` | (empty) | Key for signing session cookies. If empty, a random key is generated in `<data dir>/.session-secret`. |
+| `SUBTUBE_MOCK` | (unset) | `1` forces mock mode. |
+
+## Where data is stored
+
+Everything lives in `SUBTUBE_DATA_DIR` (default `./data`):
+
+- `users/<google-sub>.json`: one file per user with OAuth tokens, the cached subscription list, picked channels,
+  channels added by hand, settings, recent searches, and the playlist used as "Watch later".
+- `.session-secret`: the auto-generated session signing key.
+
+Keep the folder private (for example `chmod 700 data` and `600` for the files). Back it up if you care about the picks.
+
+## Security model
+
+- Only Google accounts with a verified email that match `SUBTUBE_ALLOWED_EMAILS` can sign in. For any other account the
+  callback revokes the token right away and refuses the login.
+- Sessions are HMAC-signed cookies (HttpOnly, SameSite=Lax, Secure on https) that last 180 days. Every data API needs a
+  session and only reads that user's file. State-changing requests check the `Origin` header.
+- To protect the shared YouTube API quota, data APIs accept up to 300 requests per user per 5 minutes (in process memory,
+  HTTP 429 beyond that).
+- Signing out ends the session on that device only. **Disconnect and delete data** in the account menu
+  (`DELETE /api/account`) revokes the Google token and deletes the user's file.
+- The server binds to `127.0.0.1`, so it is reachable from outside only through your reverse proxy.
+
+## Troubleshooting
+
+- **Login loops back to the sign-in page**: open the site with the same host as `SUBTUBE_BASE_URL`
+  (`localhost`, not `127.0.0.1`), and check that the redirect URI in the Google console matches exactly.
+- **"이 Google 계정으로는 로그인할 수 없습니다"** (this account can't sign in): add the account to `SUBTUBE_ALLOWED_EMAILS`, or use `*`.
+- **"YouTube 권한을 다시 승인해야 합니다"** (approve YouTube permission again): tokens created before the app moved to `youtube.force-ssl`
+  lack the write scope. Sign in again and approve.
+- **Quota errors**: the YouTube Data API has a daily quota per Google Cloud project. Each user of your instance shares it.
