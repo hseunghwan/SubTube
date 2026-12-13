@@ -82,6 +82,8 @@ class MainActivity : ComponentActivity() {
             navigationBarStyle = SystemBarStyle.dark(Color.TRANSPARENT),
         )
         super.onCreate(savedInstanceState)
+        // debug 빌드는 chrome://inspect 로 페이지를 볼 수 있게 한다.
+        if (BuildConfig.DEBUG) WebView.setWebContentsDebuggingEnabled(true)
 
         webView = WebView(this).apply {
             setBackgroundColor(0xFF0F0F0F.toInt())

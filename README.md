@@ -38,6 +38,11 @@ npm run dev                  # http://localhost:3417
 
 **브라우저 주소는 `http://localhost:3417`로 열 것** (`127.0.0.1`이 아니라). OAuth 리디렉션 URI와 호스트가 같아야 로그인 쿠키(state)가 맞는다.
 
+## 안드로이드 앱
+
+`android/` 는 이 사이트를 WebView 로 감싼 앱이다. 영상을 보다 홈으로 나가면 PIP 로 이어 재생하고, 로그인은 Custom Tab 으로 한다.
+빌드·설치·로그인 방식은 [android/README.md](android/README.md).
+
 ## 공개 배포: https://subtube.cycle1223.com
 
 이 맥 미니에서 상시 실행하고 Cloudflare Tunnel 로 공개한다.
