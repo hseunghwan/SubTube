@@ -11,10 +11,13 @@ https://subtube.cycle1223.com 을 WebView 로 감싼 앱. 영상을 보다가 �
 - 코드: `app/src/main/java/com/cycle1223/subtube/MainActivity.kt` 한 파일
 - 런처 아이콘: 흰 배경 + 빨간 판·SUB 의 adaptive icon(`mipmap-anydpi-v26`, monochrome 포함). `node scripts/gen-icons.mjs` 가 만든다.
   `-v26` 을 떼면 APK 에서 `-v21` 로 들어가 런처가 레거시 PNG 를 써서, minSdk 26 이어도 lint ObsoleteSdkInt 를 감수하고 둔다.
+- 시작 스플래시(Android 12+, `values-v31/themes.xml`): 앱 바탕 #0F0F0F 위 흰 원에 빨간 판·SUB(`drawable/ic_splash.xml`, 240dp 안 지름 160dp 원).
+  지정하지 않으면 adaptive icon 전경만 떠서 흰 바탕이 빠진다. 이것도 `gen-icons.mjs` 가 만든다.
 
 ## 동작
 
-- **WebView**: JS, DOM storage, 사용자 제스처 없는 미디어 재생, YouTube iframe 의 서드파티 쿠키. 전체 화면 영상은 `onShowCustomView` 로 띄우고 가로(센서 가로)로 돌린다. 끝나면 방향 고정을 푼다.
+- **WebView**: JS, DOM storage, 사용자 제스처 없는 미디어 재생, YouTube iframe 의 서드파티 쿠키. 전체 화면 영상은 `onShowCustomView` 로 띄우고 가로(센서 가로)로 돌린다.
+  끝나면 들어가기 전이 세로였으면 세로로 돌린 뒤 1.5초 후 방향 고정을 푼다(바로 풀면 폰을 눕혀 둔 채로는 가로로 남는다).
 - **뒤로**: WebView 기록을 따른다. 시청 화면에서 뒤로 가면 웹의 미니 플레이어로 접힌다. 기록이 없으면 앱을 닫는다.
 - **외부 링크**: 이 사이트 밖으로 가는 메인 프레임 이동은 브라우저(또는 YouTube 앱)로 연다.
 - **PIP**: 페이지가 `{"type":"playback","active","playing"}` 를 보낸다(웹 `src/lib/androidApp.ts`, `SubtubeAndroid` 브리지는 이 사이트 출처의 메인 프레임에만 들어간다).
@@ -22,6 +25,8 @@ https://subtube.cycle1223.com 을 WebView 로 감싼 앱. 영상을 보다가 �
   시청 화면과 미니 플레이어 둘 다 해당된다. PIP 에 들어가고 나올 때 앱이 `subtube:pip` 이벤트를 보내고,
   페이지는 `html.pip` 로 플레이어만 창을 꽉 채운다. PIP 창에는 재생/일시정지 버튼(RemoteAction)이 있다.
   PIP 창을 닫거나 앱이 그냥 백그라운드로 가면 영상을 멈춘다.
+  PIP 창(폭 약 210 CSS px)이 페이지 최소 폭보다 좁아 WebView 가 축소했다가 돌아오면 약 1.13배 확대된 채 남아서,
+  PIP 에서 나오면 `visualViewport.scale` 을 읽어 `zoomBy` 로 1 로 돌린다.
 
 ## 로그인
 

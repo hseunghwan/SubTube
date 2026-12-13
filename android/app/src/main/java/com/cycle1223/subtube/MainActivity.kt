@@ -61,6 +61,8 @@ class MainActivity : ComponentActivity() {
     private var loginInFlight = false
     private var loginLeftApp = false
     private var customViewCallback: WebChromeClient.CustomViewCallback? = null
+    /** 전체 화면에 들어가기 전 화면 방향(Configuration.ORIENTATION_*). 나올 때 이 방향으로 돌려 놓는다. */
+    private var orientationBeforeFullscreen = Configuration.ORIENTATION_UNDEFINED
 
     /** 플레이어가 떠 있는지(시청 화면 또는 미니 플레이어). */
     private var playerActive = false
@@ -211,6 +213,18 @@ class MainActivity : ComponentActivity() {
             // PIP 창을 닫았다(앱으로 돌아오지 않음).
             sendCommand(CMD_PAUSE)
         }
+        if (!isInPictureInPictureMode) {
+            // PIP 창(폭 약 210px)이 페이지 최소 폭보다 좁아 WebView 가 축소했다가, 돌아오면 그 역배율(약 1.13배)로
+            // 확대된 채 남는다. 창이 원래 크기로 다시 그려진 뒤 배율을 1 로 돌린다.
+            root.postDelayed(::resetZoom, 300)
+        }
+    }
+
+    private fun resetZoom() {
+        webView.evaluateJavascript("window.visualViewport ? visualViewport.scale : 1") { v ->
+            val scale = v?.toFloatOrNull() ?: return@evaluateJavascript
+            if (scale > 0f && kotlin.math.abs(scale - 1f) > 0.01f) webView.zoomBy(1f / scale)
+        }
     }
 
     private fun shouldPip() = playing && (playerActive || customView != null)
@@ -301,6 +315,7 @@ class MainActivity : ComponentActivity() {
             root.addView(view, FrameLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT))
             root.setBackgroundColor(Color.BLACK)
             // 전체 화면 영상은 가로로 (센서에 따라 양쪽 가로 모두).
+            orientationBeforeFullscreen = resources.configuration.orientation
             requestedOrientation = ActivityInfo.SCREEN_ORIENTATION_SENSOR_LANDSCAPE
             WindowCompat.getInsetsController(window, root).apply {
                 systemBarsBehavior = WindowInsetsControllerCompat.BEHAVIOR_SHOW_TRANSIENT_BARS_BY_SWIPE
@@ -317,10 +332,25 @@ class MainActivity : ComponentActivity() {
             customViewCallback?.onCustomViewHidden()
             customViewCallback = null
             root.setBackgroundColor(0xFF0F0F0F.toInt())
-            requestedOrientation = ActivityInfo.SCREEN_ORIENTATION_UNSPECIFIED
+            restoreOrientation()
             WindowCompat.getInsetsController(window, root).show(WindowInsetsCompat.Type.systemBars())
             ViewCompat.requestApplyInsets(root)
             updatePipParams()
+        }
+    }
+
+    /**
+     * 전체 화면에서 나오면 들어가기 전 방향으로 돌린다. UNSPECIFIED 로만 풀면 폰을 눕혀 둔 채로는 센서가 새 방향을
+     * 알려 주지 않아 가로로 남는다. 세로로 돌린 뒤 잠시 후 센서에 맡긴다(가로로 들고 있으면 다시 가로가 된다).
+     */
+    private fun restoreOrientation() {
+        if (orientationBeforeFullscreen == Configuration.ORIENTATION_PORTRAIT) {
+            requestedOrientation = ActivityInfo.SCREEN_ORIENTATION_PORTRAIT
+            root.postDelayed({
+                if (customView == null) requestedOrientation = ActivityInfo.SCREEN_ORIENTATION_UNSPECIFIED
+            }, 1500)
+        } else {
+            requestedOrientation = ActivityInfo.SCREEN_ORIENTATION_UNSPECIFIED
         }
     }
 

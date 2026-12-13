@@ -1,10 +1,11 @@
 // public/icons/logo-mark.svg(YouTube 아이콘 판 29:20 + 오너의 SUB 글자)로 웹·안드로이드 아이콘을 모두 만든다: node scripts/gen-icons.mjs
 //   웹: 파비콘, PWA any(투명), maskable·apple-touch-icon(흰 바탕)
-//   안드로이드: adaptive icon 전경·monochrome 벡터, 흰 배경, 밀도별 레거시 png, 스토어용 512
+//   안드로이드: adaptive icon 전경·monochrome 벡터, 흰 배경, 스플래시 벡터, 밀도별 레거시 png, 스토어용 512
 import sharp from "sharp";
 import { copyFile, mkdir, readFile, writeFile } from "node:fs/promises";
+import { fileURLToPath } from "node:url";
 
-const file = (p) => new URL(`../${p}`, import.meta.url).pathname;
+const file = (p) => fileURLToPath(new URL(`../${p}`, import.meta.url));
 const mark = await readFile(file("public/icons/logo-mark.svg"), "utf8");
 const [, , , VW, VH] = mark.match(/viewBox="([-\d.]+) ([-\d.]+) ([\d.]+) ([\d.]+)"/).map(Number);
 const plate = mark.match(/<path fill="#FF0033" d="([^"]*)"/)[1];
@@ -71,6 +72,20 @@ await writeFile(file(`${RES}/values/ic_launcher_background.xml`), `<?xml version
 <resources>
     <color name="ic_launcher_background">#FFFFFF</color>
 </resources>
+`);
+// 스플래시(Android 12+): 240dp 캔버스, 흰 원(windowSplashScreenIconBackgroundColor, 지름 160dp) 안에 로고.
+// 런처 아이콘과 같은 비율로 로고 네 모서리를 반지름 69dp 안에 둔다.
+const ks = 69 / halfDiag;
+await writeFile(file(`${RES}/drawable/ic_splash.xml`), `<?xml version="1.0" encoding="utf-8"?>
+<!-- 스플래시 아이콘: 빨간 YouTube 판 + 흰 SUB (흰 원 지름 160dp 안). scripts/gen-icons.mjs 가 public/icons/logo-mark.svg 로 만든다. -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="240dp" android:height="240dp"
+    android:viewportWidth="240" android:viewportHeight="240">
+    <group android:translateX="${+(120 - (VW * ks) / 2).toFixed(4)}" android:translateY="${+(120 - (VH * ks) / 2).toFixed(4)}" android:scaleX="${+ks.toFixed(5)}" android:scaleY="${+ks.toFixed(5)}">
+        <path android:fillColor="#FF0033" android:pathData="${plate}"/>
+        <path android:fillColor="#FFFFFF" android:fillType="evenOdd" android:pathData="${letters}"/>
+    </group>
+</vector>
 `);
 // 레거시(API 25 이하 런처, 실제로는 minSdk 26 이라 거의 안 쓰인다): 48dp, 사방 2dp 여백
 const legacy = canvas({ width: 0.7 }, "#FFFFFF");
