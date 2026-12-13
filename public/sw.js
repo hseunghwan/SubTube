@@ -1,5 +1,5 @@
 // subtube service worker: 앱 셸만 캐시한다. API 응답과 YouTube 리소스는 캐시하지 않는다.
-const VERSION = "subtube-v3"; // 아이콘을 바꾸면 올린다 (/icons/ 는 캐시 우선)
+const VERSION = "subtube-v4"; // 아이콘을 바꾸면 올린다 (/icons/ 는 캐시 우선)
 const SHELL = ["/", "/channels", "/offline.html", "/icons/icon-192.png", "/icons/logo.svg"];
 
 self.addEventListener("install", (event) => {
