@@ -1,40 +1,82 @@
-// public/icons/logo-mark.svg(YouTube 아이콘 판 29:20 + 오너의 SUB 글자)로 파비콘·PWA·애플 아이콘을 만든다: node scripts/gen-icons.mjs
+// public/icons/logo-mark.svg(YouTube 아이콘 판 29:20 + 오너의 SUB 글자)로 웹·안드로이드 아이콘을 모두 만든다: node scripts/gen-icons.mjs
+//   웹: 파비콘, PWA any(투명), maskable·apple-touch-icon(흰 바탕)
+//   안드로이드: adaptive icon 전경·monochrome 벡터, 흰 배경, 밀도별 레거시 png, 스토어용 512
 import sharp from "sharp";
-import { copyFile, readFile, writeFile } from "node:fs/promises";
+import { copyFile, mkdir, readFile, writeFile } from "node:fs/promises";
 
-const BRAND = "#FF0033";
 const file = (p) => new URL(`../${p}`, import.meta.url).pathname;
 const mark = await readFile(file("public/icons/logo-mark.svg"), "utf8");
-const [, vx, vy, vw, vh] = mark.match(/viewBox="([-\d.]+) ([-\d.]+) ([\d.]+) ([\d.]+)"/).map(Number);
-const inner = mark.replace(/^[\s\S]*?<svg[^>]*>/, "").replace(/<\/svg>\s*$/, "");
-const letters = inner.match(/<path fill="#FFFFFF"[^>]*\/?>/)[0];
-// 흰 SUB 글자의 범위 (원본 좌표, 조절점 포함이라 실제보다 약간 넉넉하다)
-const nums = letters.match(/ d="([^"]*)"/)[1].match(/-?\d+\.?\d*/g).map(Number);
-const xs = nums.filter((_, i) => i % 2 === 0), ys = nums.filter((_, i) => i % 2 === 1);
-const L = { x: Math.min(...xs), y: Math.min(...ys), w: Math.max(...xs) - Math.min(...xs), h: Math.max(...ys) - Math.min(...ys) };
+const [, , , VW, VH] = mark.match(/viewBox="([-\d.]+) ([-\d.]+) ([\d.]+) ([\d.]+)"/).map(Number);
+const plate = mark.match(/<path fill="#FF0033" d="([^"]*)"/)[1];
+const lettersRaw = mark.match(/<path fill="#FFFFFF"[^>]* d="([^"]*)"/)[1];
+const [, ltx, lty, ls] = mark.match(/<g transform="translate\(([-\d.]+) ([-\d.]+)\) scale\(([\d.]+)\)"/).map(Number);
 
-// 정사각형 캔버스(투명) 가운데에 로고 전체를 폭 ratio 로 놓는다.
-function squareSvg(ratio) {
-  const s = (100 * ratio) / vw, h = vh * s;
-  return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100"><g transform="translate(${(100 - vw * s) / 2} ${(100 - h) / 2}) scale(${s}) translate(${-vx} ${-vy})">${inner}</g></svg>\n`;
-}
-// 빨간 바탕을 꽉 채우고 흰 글자만 지름 safe 비율의 원 안에 놓는다 (maskable·iOS·안드로이드 adaptive 와 같은 규칙).
-function fullBleedSvg(safe) {
-  const s = (50 * safe) / Math.hypot(L.w / 2, L.h / 2);
-  const tx = 50 - s * (L.x + L.w / 2), ty = 50 - s * (L.y + L.h / 2);
-  return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100"><rect width="100" height="100" fill="${BRAND}"/><g transform="translate(${tx} ${ty}) scale(${s})">${letters}</g></svg>\n`;
+// 글자 path(절대 좌표 M/C/Z)를 로고 좌표(29x20)로 옮겨 굽는다. 안드로이드 벡터는 path 하나에 변환을 걸 수 없어서.
+const letters = lettersRaw.replace(/-?\d+\.?\d*,-?\d+\.?\d*/g, (pair) => {
+  const [x, y] = pair.split(",").map(Number);
+  return `${+(ltx + ls * x).toFixed(3)},${+(lty + ls * y).toFixed(3)}`;
+});
+const logo = `<path fill="#FF0033" d="${plate}"/><path fill="#FFFFFF" fill-rule="evenodd" d="${letters}"/>`;
+const halfDiag = Math.hypot(VW / 2, VH / 2);
+
+// 100x100 캔버스 가운데에 로고를 놓는다. fit: { width } 폭 비율 또는 { radius } 로고 네 모서리가 들어갈 원의 반지름 비율.
+function canvas({ width, radius }, background) {
+  const s = width ? (100 * width) / VW : (50 * radius) / halfDiag;
+  const t = `translate(${(100 - VW * s) / 2} ${(100 - VH * s) / 2}) scale(${s})`;
+  return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100">${background ? `<rect width="100" height="100" fill="${background}"/>` : ""}<g transform="${t}">${logo}</g></svg>\n`;
 }
 const png = (svg, size, out) => sharp(Buffer.from(svg), { density: Math.ceil((72 * size) / 100) * 4 }).resize(size, size).png().toFile(file(out));
+const masked = async (svg, size, out, shape) => {
+  const m = Buffer.from(`<svg xmlns="http://www.w3.org/2000/svg" width="${size}" height="${size}">${shape(size)}</svg>`);
+  const img = await sharp(Buffer.from(svg), { density: Math.ceil((72 * size) / 100) * 4 }).resize(size, size).png().toBuffer();
+  await sharp(img).composite([{ input: m, blend: "dest-in" }]).png().toFile(file(out));
+};
 
-const square = squareSvg(0.92);
+// ---------- 웹 ----------
+const square = canvas({ width: 0.92 });
 await writeFile(file("public/icons/logo.svg"), square);
 await writeFile(file("src/app/icon.svg"), square);
 await png(square, 192, "public/icons/icon-192.png");
 await png(square, 512, "public/icons/icon-512.png");
 await png(square, 120, "public/icons/logo-120.png");
-// maskable: 안전 영역은 가운데 지름 80% 원. 여유를 두고 76% 안에 글자를 둔다.
-await png(fullBleedSvg(0.76), 512, "public/icons/maskable-512.png");
-// iOS 는 투명 부분을 검게 칠하므로 apple-touch-icon 은 빨간 바탕을 채운다.
-await png(fullBleedSvg(0.8), 180, "public/icons/apple-touch-icon.png");
+// maskable: 안전 영역은 가운데 지름 80% 원. 로고 네 모서리가 지름 76% 원 안에 들어가게.
+await png(canvas({ radius: 0.76 }, "#FFFFFF"), 512, "public/icons/maskable-512.png");
+// iOS 는 투명 부분을 검게 칠하고 둥근 사각형으로 자르므로 흰 바탕을 채운다.
+await png(canvas({ width: 0.72 }, "#FFFFFF"), 180, "public/icons/apple-touch-icon.png");
 await copyFile(file("public/icons/apple-touch-icon.png"), file("src/app/apple-icon.png"));
-console.log("icons generated", L);
+
+// ---------- 안드로이드 ----------
+const RES = "android/app/src/main/res";
+// adaptive icon: 108dp 캔버스, 안전 영역 지름 66dp 원. 로고 네 모서리를 반지름 31dp 안에.
+const k = 31 / halfDiag;
+const group = `android:translateX="${+(54 - (VW * k) / 2).toFixed(4)}" android:translateY="${+(54 - (VH * k) / 2).toFixed(4)}" android:scaleX="${+k.toFixed(5)}" android:scaleY="${+k.toFixed(5)}"`;
+const vector = (comment, paths) => `<?xml version="1.0" encoding="utf-8"?>
+<!-- ${comment} scripts/gen-icons.mjs 가 public/icons/logo-mark.svg 로 만든다. -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="108dp" android:height="108dp"
+    android:viewportWidth="108" android:viewportHeight="108">
+    <group ${group}>
+${paths}
+    </group>
+</vector>
+`;
+await writeFile(file(`${RES}/drawable/ic_launcher_foreground.xml`), vector("빨간 YouTube 판 + 흰 SUB (지름 66dp 안전 원 안).", `        <path android:fillColor="#FF0033" android:pathData="${plate}"/>
+        <path android:fillColor="#FFFFFF" android:fillType="evenOdd" android:pathData="${letters}"/>`));
+// monochrome: 판 실루엣에서 SUB 를 뚫는다 (판과 글자를 한 path 의 evenOdd 로).
+await writeFile(file(`${RES}/drawable/ic_launcher_monochrome.xml`), vector("테마 아이콘: 판 실루엣에 SUB 를 뚫은 모양.", `        <path android:fillColor="#FFFFFF" android:fillType="evenOdd" android:pathData="${plate} ${letters}"/>`));
+await writeFile(file(`${RES}/values/ic_launcher_background.xml`), `<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <color name="ic_launcher_background">#FFFFFF</color>
+</resources>
+`);
+// 레거시(API 25 이하 런처, 실제로는 minSdk 26 이라 거의 안 쓰인다): 48dp, 사방 2dp 여백
+const legacy = canvas({ width: 0.7 }, "#FFFFFF");
+for (const [q, f] of [["mdpi", 1], ["hdpi", 1.5], ["xhdpi", 2], ["xxhdpi", 3], ["xxxhdpi", 4]]) {
+  await mkdir(file(`${RES}/mipmap-${q}`), { recursive: true });
+  const size = 48 * f, m = 2 * f, w = size - 2 * m;
+  await masked(legacy, size, `${RES}/mipmap-${q}/ic_launcher.png`, (s) => `<rect x="${m}" y="${m}" width="${w}" height="${w}" rx="${w * 0.2}"/>`);
+  await masked(legacy, size, `${RES}/mipmap-${q}/ic_launcher_round.png`, (s) => `<circle cx="${s / 2}" cy="${s / 2}" r="${s / 2 - m}"/>`);
+}
+await mkdir(file("android/store"), { recursive: true });
+await png(canvas({ width: 0.68 }, "#FFFFFF"), 512, "android/store/play-store-512.png");
+console.log("icons generated");
