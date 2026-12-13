@@ -48,9 +48,9 @@ export const CheckIcon = ({ size = 24 }: P) => svg(size, <path d="m5 12 5 5 9-10
 export const CloseIcon = ({ size = 24 }: P) => svg(size, <path d="M6 6l12 12M18 6 6 18" />, false);
 export const ArrowLeftIcon = ({ size = 24 }: P) => svg(size, <path d="M20 12H4m6-6-6 6 6 6" />, false);
 
-/** subtube 로고 (public/icons/logo-mark.svg, 345x268). size 는 가로 폭. */
+/** subtube 로고 (public/icons/logo-mark.svg, YouTube 아이콘과 같은 29:20 판). size 는 가로 폭. */
 export function Logo({ size = 29 }: P) {
-  return <Image src="/icons/logo-mark.svg" width={size} height={Math.round((size * 268) / 345)} alt="" unoptimized priority />;
+  return <Image src="/icons/logo-mark.svg" width={size} height={Math.round((size * 20) / 29)} alt="" unoptimized priority />;
 }
 export const VolumeOffIcon = ({ size = 24 }: P) =>
   svg(size, <path d="M4 9v6h4l5 4V5L8 9zM16 9l5 6M21 9l-5 6" />, false);

@@ -1,4 +1,4 @@
-// public/icons/logo-mark.svg(오너가 준 로고 원본, 고치지 않는다)로 파비콘·PWA·애플 아이콘을 만든다: node scripts/gen-icons.mjs
+// public/icons/logo-mark.svg(YouTube 아이콘 판 29:20 + 오너의 SUB 글자)로 파비콘·PWA·애플 아이콘을 만든다: node scripts/gen-icons.mjs
 import sharp from "sharp";
 import { copyFile, readFile, writeFile } from "node:fs/promises";
 
