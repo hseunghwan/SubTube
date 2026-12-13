@@ -9,7 +9,7 @@ export default function Landing({ authError }: { authError?: string }) {
         <div className="notice">이 Google 계정으로는 로그인할 수 없습니다. 이메일 인증이 끝난 Google 계정으로 다시 로그인하세요.</div>
       )}
       <div className="landing-hero">
-        <Logo size={72} />
+        <Logo size={104} />
         <h1>subtube</h1>
         <p className="landing-lead">
           YouTube 구독은 그대로 두고, 내가 고른 채널의 새 영상만 모아 보는 피드.

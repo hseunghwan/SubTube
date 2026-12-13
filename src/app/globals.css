@@ -12,7 +12,7 @@
   --tonal: rgba(0, 0, 0, 0.05); /* 칩, 활성 가이드, 설명 박스 */
   --tonal-hover: rgba(0, 0, 0, 0.1);
   --divider: rgba(0, 0, 0, 0.2);
-  --chip-active-bg: #0f0f0f;
+  --chip-active-bg: var(--brand);
   --chip-active-fg: #ffffff;
   --search-bg: #ffffff;
   --search-border: #c6c6c6;
@@ -22,7 +22,8 @@
   --search-focus: #1c62b9;
   --badge-bg: rgba(0, 0, 0, 0.6);
   --link: #065fd4;
-  --accent: #3d63dd;
+  --brand: #ff0033; /* YouTube 로고 빨강 (youtube.com 마스트헤드 로고 값) */
+  --accent: var(--brand);
   --notice-bg: #fff6d6;
   --notice-fg: #5c4a00;
   --overlay: rgba(0, 0, 0, 0.5);
@@ -42,8 +43,8 @@
     --tonal: rgba(255, 255, 255, 0.1);
     --tonal-hover: rgba(255, 255, 255, 0.2);
     --divider: rgba(255, 255, 255, 0.2);
-    --chip-active-bg: #f1f1f1;
-    --chip-active-fg: #0f0f0f;
+    --chip-active-bg: var(--brand);
+    --chip-active-fg: #ffffff;
     --search-bg: #121212;
     --search-border: #303030;
     --search-shadow: none;
@@ -51,7 +52,7 @@
     --search-btn-border: #303030;
     --search-focus: #1c62b9;
     --link: #3ea6ff;
-    --accent: #7c9bff;
+    --accent: var(--brand);
     --notice-bg: #3a3214;
     --notice-fg: #f3dd8a;
     --overlay: rgba(0, 0, 0, 0.6);
@@ -71,8 +72,8 @@
   --tonal: rgba(255, 255, 255, 0.1);
   --tonal-hover: rgba(255, 255, 255, 0.2);
   --divider: rgba(255, 255, 255, 0.2);
-  --chip-active-bg: #f1f1f1;
-  --chip-active-fg: #0f0f0f;
+  --chip-active-bg: var(--brand);
+  --chip-active-fg: #ffffff;
   --search-bg: #121212;
   --search-border: #303030;
   --search-shadow: none;
@@ -80,7 +81,7 @@
   --search-btn-border: #303030;
   --search-focus: #1c62b9;
   --link: #3ea6ff;
-  --accent: #7c9bff;
+  --accent: var(--brand);
   --notice-bg: #3a3214;
   --notice-fg: #f3dd8a;
   --overlay: rgba(0, 0, 0, 0.6);
@@ -363,7 +364,7 @@ code {
   border-radius: 50%;
   display: grid;
   place-items: center;
-  background: linear-gradient(135deg, #3d63dd, #8a5cf6);
+  background: var(--brand);
   color: #fff;
   font-size: 14px;
   font-weight: 500;
@@ -604,7 +605,7 @@ a.guide-section-title:hover {
 }
 
 .switch.on {
-  background: rgba(61, 99, 221, 0.5);
+  background: rgba(255, 0, 51, 0.5);
 }
 
 .switch.on::after {
@@ -1671,7 +1672,7 @@ a.guide-section-title.active {
 /* ---------- 피드 미리 재생 (YouTube 인라인 플레이어) ----------
    플레이어는 페이지에 하나, 재생이 시작되면 전환 없이 바로 보인다(.inline-player-hidden{opacity:0}).
    음소거 버튼: 40px 원, rgba(0,0,0,.6), 2초 뒤 700ms 동안 배경이 사라짐(dim-controls 700ms ease 2000ms).
-   진행바: 3px, 배경 흰색 .3, 재생분 linear-gradient(90deg,#f03 80%,#ff2791). */
+   진행바: 3px, 배경 흰색 .3, 재생분은 YouTube 와 달리 단색 대표색(--brand). */
 .inline-preview {
   position: absolute;
   z-index: 2;
@@ -1757,7 +1758,7 @@ a.guide-section-title.active {
 
 .inline-progress-played {
   height: 100%;
-  background: linear-gradient(90deg, #f03 80%, #ff2791);
+  background: var(--brand);
 }
 
 /* ---------- 최근 검색어 ----------
@@ -2508,7 +2509,7 @@ a.guide-section-title.active {
 
 .mp-progress-played {
   height: 100%;
-  background: linear-gradient(90deg, #f03 80%, #ff2791);
+  background: var(--brand);
 }
 
 @keyframes mp-fade-in {

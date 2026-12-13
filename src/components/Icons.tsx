@@ -1,4 +1,6 @@
 // subtube 자체 아이콘. 24px 그리드의 단순한 선/면 도형으로 직접 그렸다.
+import Image from "next/image";
+
 type P = { size?: number };
 const svg = (size: number, children: React.ReactNode, fill = true) => (
   <svg
@@ -46,22 +48,9 @@ export const CheckIcon = ({ size = 24 }: P) => svg(size, <path d="m5 12 5 5 9-10
 export const CloseIcon = ({ size = 24 }: P) => svg(size, <path d="M6 6l12 12M18 6 6 18" />, false);
 export const ArrowLeftIcon = ({ size = 24 }: P) => svg(size, <path d="M20 12H4m6-6-6 6 6 6" />, false);
 
-/** subtube 로고: 그라디언트 라운드 사각형 + 피드 막대 3개. */
-export function Logo({ size = 28 }: P) {
-  return (
-    <svg width={size} height={size} viewBox="0 0 64 64" aria-hidden>
-      <defs>
-        <linearGradient id="sf-logo" x1="0" y1="0" x2="1" y2="1">
-          <stop offset="0" stopColor="#3d63dd" />
-          <stop offset="1" stopColor="#8a5cf6" />
-        </linearGradient>
-      </defs>
-      <rect width="64" height="64" rx="16" fill="url(#sf-logo)" />
-      <rect x="14" y="17" width="36" height="7" rx="3.5" fill="#fff" />
-      <rect x="14" y="29" width="28" height="7" rx="3.5" fill="#fff" opacity=".85" />
-      <rect x="14" y="41" width="20" height="7" rx="3.5" fill="#fff" opacity=".7" />
-    </svg>
-  );
+/** subtube 로고 (public/icons/logo-mark.svg, 345x268). size 는 가로 폭. */
+export function Logo({ size = 29 }: P) {
+  return <Image src="/icons/logo-mark.svg" width={size} height={Math.round((size * 268) / 345)} alt="" unoptimized priority />;
 }
 export const VolumeOffIcon = ({ size = 24 }: P) =>
   svg(size, <path d="M4 9v6h4l5 4V5L8 9zM16 9l5 6M21 9l-5 6" />, false);

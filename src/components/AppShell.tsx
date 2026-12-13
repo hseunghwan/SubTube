@@ -108,7 +108,7 @@ export default function AppShell({ children }: { children: React.ReactNode }) {
 function Brand() {
   return (
     <Link href="/" className="brand" aria-label="subtube 홈">
-      <Logo size={26} />
+      <Logo size={34} />
       <span className="brand-text">subtube</span>
     </Link>
   );
