@@ -5,7 +5,7 @@ export default function PrivacyPage() {
   return (
     <main className="doc-page">
       <h1>개인정보처리방침 / Privacy Policy</h1>
-      <p className="byline">subtube (subtube.cycle1223.com) · 시행일 / Effective 2026-11-26</p>
+      <p className="byline">subtube (subtube.cycle1223.com) · 시행일 / Effective 2026-12-13</p>
 
       <p>
         subtube 는 YouTube API Services 를 사용합니다. subtube 를 사용하면{" "}
@@ -24,9 +24,9 @@ export default function PrivacyPage() {
       <h2>1. 요청하는 권한 / Scopes we request</h2>
       <ul>
         <li>
-          <b>openid, email</b>: 로그인한 계정의 Google 계정 ID 와 이메일. 허용된 계정인지 확인하고 사용자별 데이터를
-          구분하는 데만 씁니다. / Your Google account ID and email, used only to check that the account is allowed and
-          to keep each user&apos;s data separate.
+          <b>openid, email</b>: 로그인한 계정의 Google 계정 ID 와 이메일. 로그인한 사람을 식별하고 사용자별 데이터를
+          구분하는 데만 씁니다. / Your Google account ID and email, used only to identify you and to keep each
+          user&apos;s data separate.
         </li>
         <li>
           <b>https://www.googleapis.com/auth/youtube.force-ssl</b>: 아래 일에만 씁니다. / Used only for the following.
@@ -69,7 +69,7 @@ export default function PrivacyPage() {
         </li>
       </ul>
       <p>
-        이 정보는 운영자의 서버에 사용자별 파일로만 저장되고(접근 권한 600), 다른 사용자나 제3자에게 공개·공유·판매하지
+        이 정보는 운영자의 서버에 사용자별 파일로만 저장되고(접근 권한 600), 다른 사용자는 볼 수 없으며 다른 사용자나 제3자에게 공개·공유·판매하지
         않으며 광고·분석·AI 학습에 쓰지 않습니다. 영상 목록은 채널의 공개 RSS 와 YouTube API 응답으로 매번 만들고
         영상 길이·조회수는 최대 1시간 메모리에만 캐시합니다.
       </p>
@@ -96,20 +96,37 @@ export default function PrivacyPage() {
       </p>
 
       <h2>4. 보관 기간과 삭제 / Retention and deletion</h2>
+      <p>
+        저장한 정보는 계정을 연결해 두는 동안만 보관하고, 아래 방법 중 하나로 언제든 지울 수 있습니다. / We keep your
+        data only while your account is connected, and you can delete it at any time in any of these ways.
+      </p>
       <ul>
         <li>
-          권한 철회: <a href="https://security.google.com/settings/security/permissions" target="_blank" rel="noreferrer">Google 계정 → 보안 → 서드파티 액세스</a>
-          에서 subtube 의 접근을 언제든 철회할 수 있습니다. 철회하면 저장된 토큰은 더 이상 쓸 수 없고, 다음 접근 때
-          서버에서 지워집니다. / You can revoke subtube&apos;s access at any time from the Google security settings page.
+          <b>앱에서 바로 삭제</b>: 오른쪽 위 계정 메뉴 → &lsquo;연결 해제 및 데이터 삭제&rsquo;. Google 토큰을 철회하고 서버에
+          저장한 내 파일(토큰, 구독 목록, 고른 채널, 설정, 검색어)을 즉시 지우며 로그아웃합니다. YouTube 계정에 남긴
+          좋아요·재생목록은 YouTube 의 데이터라 그대로 남습니다. / <b>In the app</b>: account menu → &ldquo;Disconnect and
+          delete data&rdquo;. This revokes the Google token, immediately deletes your file on our server (tokens,
+          subscription list, picked channels, settings, searches) and signs you out. Likes and playlists you made on
+          YouTube stay on YouTube.
         </li>
         <li>
-          데이터 삭제: 아래 이메일로 요청하면 7일 안에 해당 계정의 파일(토큰, 구독 목록, 선택)을 모두 삭제합니다. /
-          Email us and we delete all stored data for your account within 7 days.
+          <b>Google 에서 권한 철회</b>:{" "}
+          <a href="https://myaccount.google.com/connections" target="_blank" rel="noreferrer">
+            Google 계정 → 서드파티 연결
+          </a>
+          에서 subtube 의 접근을 철회할 수 있습니다. 철회하면 저장된 토큰은 더 이상 쓸 수 없고, 서버는 다음 요청에서
+          거부된 토큰을 지웁니다. 나머지 파일까지 지우려면 위 앱 메뉴나 이메일 요청을 쓰세요. / <b>From Google</b>: revoke
+          subtube&apos;s access in your Google Account&apos;s third-party connections. The stored token stops working
+          right away; to delete the rest of your file, use the in-app option or email us.
         </li>
         <li>
-          API 데이터 갱신: 저장한 구독 목록은 사용자가 다시 가져오기를 누르거나 30일이 지나면 새로 받고, 사용자가 접근을
-          철회했거나 계정이 허용 목록에서 빠지면 삭제합니다. / Stored API data is refreshed on request or after 30
-          days, and deleted when access is revoked or the account is removed from the allow list.
+          <b>이메일 요청</b>: 아래 이메일로 로그인한 Google 계정 이메일을 적어 요청하면 7일 안에 그 계정의 데이터를 모두
+          지우고 회신합니다. / <b>By email</b>: send us the Google account email you signed in with and we delete all of
+          its data within 7 days and confirm by reply.
+        </li>
+        <li>
+          API 데이터 갱신: 저장한 구독 목록은 사용자가 다시 가져오기를 누르거나 30일이 지나면 새로 받습니다. / Stored API data is refreshed on
+          request or after 30 days.
         </li>
       </ul>
 

@@ -94,7 +94,7 @@ export default function Feed() {
       {authError && (
         <div className="notice">
           {authError === "not_allowed" ? (
-            <>이 Google 계정은 subtube 사용이 허용되지 않았습니다. 허용된 계정으로 다시 로그인하세요.</>
+            <>이 Google 계정으로는 로그인할 수 없습니다. 이메일 인증이 끝난 Google 계정으로 다시 로그인하세요.</>
           ) : (
             <>
               로그인에 실패했습니다 ({authError}). Google 콘솔의 리디렉션 URI가 <code>/api/auth/callback</code>과 정확히
@@ -185,7 +185,7 @@ export default function Feed() {
 
       {feed.kind === "login" && (
         <Empty title="Google 계정으로 로그인하세요">
-          허용된 Google 계정만 쓸 수 있습니다. 계정 이메일과 YouTube 권한(youtube.force-ssl)을 요청하며, 쓰기는 내가 누른 좋아요·재생목록 저장에만 씁니다.
+          Google 계정이면 누구나 쓸 수 있습니다. 계정 이메일과 YouTube 권한(youtube.force-ssl)을 요청하며, 쓰기는 내가 누른 좋아요·재생목록 저장에만 씁니다.
           <a className="pill-outline" href="/api/auth/login">
             <span className="g-circle">G</span> 로그인
           </a>

@@ -483,6 +483,21 @@ function AccountButton() {
     // eslint-disable-next-line @next/next/no-location-assign-relative-destination
     location.href = "/";
   }
+  async function disconnect() {
+    if (
+      !confirm(
+        "subtube 연결을 해제할까요?\n\nGoogle 권한을 철회하고, 서버에 저장한 내 데이터(토큰, 구독 목록, 고른 채널, 설정, 검색어)를 모두 지웁니다. YouTube 계정의 좋아요·재생목록은 그대로 남습니다.",
+      )
+    )
+      return;
+    const res = await fetch("/api/account", { method: "DELETE" });
+    if (!res.ok) {
+      alert("연결 해제에 실패했습니다. 잠시 뒤 다시 시도하세요.");
+      return;
+    }
+    // eslint-disable-next-line @next/next/no-location-assign-relative-destination
+    location.href = "/";
+  }
   return (
     <div className="account">
       <button className="avatar-btn" onClick={() => setOpen((o) => !o)} aria-label="계정 메뉴" aria-expanded={open}>
@@ -501,6 +516,11 @@ function AccountButton() {
           {status.mode === "live" ? (
             <button className="menu-item" role="menuitem" onClick={logout}>
               <LogoutIcon /> 로그아웃
+            </button>
+          ) : null}
+          {status.mode === "live" ? (
+            <button className="menu-item" role="menuitem" onClick={disconnect}>
+              <LogoutIcon /> 연결 해제 및 데이터 삭제
             </button>
           ) : (
             <div className="menu-note">
@@ -628,7 +648,7 @@ function GuideContent() {
       <footer className="guide-footer">
         subtube · 구독을 끊지 않고 고른 채널만 보기
         <br />
-        허용된 계정만 쓰는 개인 도구
+        Google 계정이면 누구나 무료로 쓸 수 있습니다
         <br />
         <Link href="/privacy">개인정보처리방침</Link> · <Link href="/terms">이용약관</Link>
         <a

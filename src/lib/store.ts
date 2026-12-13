@@ -86,6 +86,14 @@ export function updateStore(key: StoreKey, fn: (d: StoreData) => void): Promise<
   return run;
 }
 
+/** 계정 연결 해제: 그 사용자의 파일(토큰, 구독 목록, 선택, 설정, 검색어)을 지운다. */
+export function deleteStore(key: StoreKey): Promise<void> {
+  const prev = queues.get(key) ?? Promise.resolve();
+  const run = prev.then(() => fs.rm(filePath(key), { force: true }));
+  queues.set(key, run.catch(() => undefined));
+  return run;
+}
+
 /** 사용자 파일이 없으면 예전 단일 저장소의 선택/설정/구독 목록을 가져온다(토큰은 옮기지 않음). */
 export async function migrateLegacy(key: StoreKey): Promise<void> {
   if (await readFile(filePath(key))) return;

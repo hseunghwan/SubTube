@@ -6,7 +6,7 @@ export default function Landing({ authError }: { authError?: string }) {
   return (
     <main className="landing">
       {authError === "not_allowed" && (
-        <div className="notice">이 Google 계정은 subtube 사용이 허용되지 않았습니다. 허용된 계정으로 다시 로그인하세요.</div>
+        <div className="notice">이 Google 계정으로는 로그인할 수 없습니다. 이메일 인증이 끝난 Google 계정으로 다시 로그인하세요.</div>
       )}
       <div className="landing-hero">
         <Logo size={72} />
@@ -14,7 +14,7 @@ export default function Landing({ authError }: { authError?: string }) {
         <p className="landing-lead">
           YouTube 구독은 그대로 두고, 내가 고른 채널의 새 영상만 모아 보는 피드.
           <br />
-          <span lang="en">A personal YouTube feed that shows only the subscribed channels you pick.</span>
+          <span lang="en">A free YouTube feed that shows only the subscribed channels you pick. Anyone with a Google account can use it.</span>
         </p>
         <a className="pill-outline" href="/api/auth/login">
           <span className="g-circle">G</span> Google 계정으로 로그인 / Sign in with Google
@@ -46,11 +46,13 @@ export default function Landing({ authError }: { authError?: string }) {
           <h2>데이터 / Data</h2>
           <p>
             구독 목록과 채널 선택은 이 서비스 서버에 사용자별로만 저장되며 다른 곳에 공유하지 않습니다. Google 계정
-            설정에서 언제든 접근 권한을 철회할 수 있습니다.
+            설정에서 언제든 접근 권한을 철회할 수 있고, 계정 메뉴의 &lsquo;연결 해제 및 데이터 삭제&rsquo;로 저장된 데이터를
+            바로 지울 수 있습니다.
           </p>
           <p lang="en">
             Your subscription list and channel picks are stored only on this service&apos;s server, per user, and are
-            never shared or sold. You can revoke access at any time from your Google Account.
+            never shared or sold. You can revoke access at any time from your Google Account, and &ldquo;Disconnect and delete
+            data&rdquo; in the account menu deletes your stored data immediately.
           </p>
         </div>
       </section>

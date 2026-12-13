@@ -68,9 +68,10 @@ pkill -f "cloudflared.*tunnel run cycle1223"
 ```
 
 보안:
-- `SUBTUBE_ALLOWED_EMAILS` 에 있는, 이메일 인증된 Google 계정만 로그인된다. 다른 계정은 콜백에서 토큰을 바로 폐기하고 거부한다.
+- 이메일 인증된 Google 계정 중 `SUBTUBE_ALLOWED_EMAILS` 에 맞는 계정만 로그인된다. 운영은 `*`(공개 서비스, 누구나)다. 목록 밖 계정은 콜백에서 토큰을 바로 폐기하고 거부한다.
+- 공유 YouTube API 할당량을 지키려고 데이터 API 는 사용자별로 5분에 300회까지 받는다(프로세스 메모리, 넘으면 429).
 - 세션은 HMAC 서명 쿠키(HttpOnly, SameSite=Lax, Secure, 30일). 모든 데이터 API 는 세션이 있어야 하고, 사용자별 파일만 읽는다. 상태를 바꾸는 요청은 Origin 을 확인한다.
-- 로그아웃은 그 기기의 세션만 끝낸다. YouTube 권한까지 끊으려면 Google 계정 → 보안 → 서드파티 앱에서 subtube 액세스를 삭제한다.
+- 로그아웃은 그 기기의 세션만 끝낸다. 계정 메뉴의 '연결 해제 및 데이터 삭제'(`DELETE /api/account`)는 Google 토큰을 철회하고 그 사용자 파일을 지운다.
 - 앱은 127.0.0.1 에만 바인딩되어 터널을 통해서만 외부에서 접근된다.
 
 ## Google OAuth 설정 (오너가 1회)

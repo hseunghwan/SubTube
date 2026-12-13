@@ -75,11 +75,34 @@ export class UnauthorizedError extends Error {
   }
 }
 
+export class RateLimitError extends Error {
+  constructor() {
+    super("요청이 너무 많습니다. 잠시 뒤 다시 시도하세요");
+  }
+}
+
+// 공개 서비스라 한 사용자가 공유 YouTube API 할당량을 다 쓰지 못하게 사용자별로 요청 수를 제한한다(프로세스 메모리, 고정 창).
+const RATE_WINDOW_MS = 5 * 60 * 1000;
+const RATE_LIMIT = 300;
+const rate = new Map<StoreKey, { start: number; count: number }>();
+
+function checkRate(key: StoreKey) {
+  const now = Date.now();
+  const r = rate.get(key);
+  if (!r || now - r.start >= RATE_WINDOW_MS) {
+    rate.set(key, { start: now, count: 1 });
+    if (rate.size > 10_000) for (const [k, v] of rate) if (now - v.start >= RATE_WINDOW_MS) rate.delete(k);
+    return;
+  }
+  if (++r.count > RATE_LIMIT) throw new RateLimitError();
+}
+
 /** API 에서 쓸 저장소 키. 목업 모드는 인증 없이 "mock", 실제 모드는 세션의 사용자. */
 export async function requireUser(): Promise<{ key: StoreKey; session: Session | null }> {
   if (isMockMode()) return { key: MOCK_KEY, session: null };
   const session = await getSession();
   if (!session) throw new UnauthorizedError();
+  checkRate(session.sub);
   return { key: session.sub, session };
 }
 
