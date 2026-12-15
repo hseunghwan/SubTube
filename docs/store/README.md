@@ -49,7 +49,7 @@
 | 서명된 AAB(versionCode 2, 1.0.1, targetSdk 36) | `android/app/build/outputs/bundle/release/app-release.aab` (gitignore), 백업 `~/.subtube-android/release/subtube-1.0.1-vc2.aab` |
 | 업로드 키 인증서 SHA-256 | `F2:A0:54:1A:51:9C:FD:84:B8:FE:0E:83:35:B3:5D:BD:48:B9:58:AB:5E:43:16:C9:E3:AE:16:69:05:0B:1A:40` (CN=subtube, O=cycle1223, C=KR) |
 | AAB SHA-256 | `9c0d070874469356ca157e9d207adc8e85ef5806b3f402aada2a93be7f50b7a9` (vc2) |
-| 휴대전화 스크린샷 1080×2400 | `docs/store/assets/screenshots/` |
+| 휴대전화 스크린샷 1080×1920 | `docs/store/assets/screenshots/` |
 | 등록정보·데이터 보안·콘텐츠 등급 초안 | [google-play.md](google-play.md) |
 | 피처 그래픽 초안 1024×500 | `docs/store/assets/feature-graphic-1024x500.png` (`node scripts/gen-store-graphics.mjs`) |
 | 아이콘 512 | `android/store/play-store-512.png` (오너가 지금 로고로 신청하기로 결정, 2026-12-14) |
