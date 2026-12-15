@@ -112,6 +112,7 @@ After that, `./deploy/deploy.sh` rebuilds and restarts the service. It expects `
 | `SUBTUBE_ALLOWED_EMAILS` | (empty: nobody) | Comma-separated Google accounts allowed to sign in, or `*` for anyone. |
 | `SUBTUBE_DATA_DIR` | `data` | Where per-user files and the session key are stored. |
 | `SUBTUBE_SESSION_SECRET` | (empty) | Key for signing session cookies. If empty, a random key is generated in `<data dir>/.session-secret`. |
+| `SUBTUBE_TOKEN_KEY` | (empty) | 32-byte key (base64 or hex, e.g. `openssl rand -base64 32`) that encrypts OAuth tokens in user files with AES-256-GCM. If empty, a random key is generated in `<data dir>/.token-key`. Losing the key signs every user out. |
 | `SUBTUBE_MOCK` | (unset) | `1` forces mock mode. |
 | `NEXT_PUBLIC_SENTRY_DSN` | (empty: off) | Sentry DSN for error reports from the browser and the server. Read at build time. Always off in `npm run dev`. |
 | `SENTRY_AUTH_TOKEN` | (empty) | Build only: Sentry org auth token for uploading source maps. Keep it in `.env*.local`; without it the build skips the upload. Client source maps are deleted from `.next/static` after upload. |
@@ -121,9 +122,15 @@ After that, `./deploy/deploy.sh` rebuilds and restarts the service. It expects `
 
 Everything lives in `SUBTUBE_DATA_DIR` (default `./data`):
 
-- `users/<google-sub>.json`: one file per user with OAuth tokens, the cached subscription list, picked channels,
+- `users/<google-sub>.json`: one file per user with OAuth tokens (encrypted, see below), the cached subscription list, picked channels,
   channels added by hand, settings, recent searches, and the playlist used as "Watch later".
 - `.session-secret`: the auto-generated session signing key.
+- `.token-key`: the auto-generated token encryption key, only when `SUBTUBE_TOKEN_KEY` is not set.
+
+OAuth tokens are stored encrypted (AES-256-GCM, field `tokensEnc`, bound to the user's file name). Files written by
+older versions keep plaintext `tokens`; the server encrypts all of them when it starts, and any plaintext file it still
+meets later is rewritten encrypted on first read. Set `SUBTUBE_TOKEN_KEY` in the env file and keep a copy outside
+the data folder, so a copy or backup of `data/` alone does not expose the tokens.
 
 Keep the folder private (for example `chmod 700 data` and `600` for the files). Back it up if you care about the picks.
 

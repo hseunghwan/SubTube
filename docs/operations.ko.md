@@ -6,8 +6,8 @@
 | 구성 | 위치 |
 | --- | --- |
 | 운영 체크아웃 | `~/workspace/subtube` (main 브랜치) |
-| 운영 env | `~/workspace/subtube/.env.production.local` (커밋 금지): `GOOGLE_CLIENT_ID/SECRET`, `SUBTUBE_BASE_URL=https://subtube.cycle1223.com`, `SUBTUBE_ALLOWED_EMAILS`(`*`), `SUBTUBE_DATA_DIR`, `NEXT_PUBLIC_SENTRY_DSN`, `SENTRY_AUTH_TOKEN`(소스맵 업로드용 org 토큰, `~/.subtube-sentry/org-auth-token` 사본) |
-| 데이터 | `~/workspace/subtube/data/` (`users/<google-sub>.json`, `.session-secret`), 권한 700/600 |
+| 운영 env | `~/workspace/subtube/.env.production.local` (커밋 금지): `GOOGLE_CLIENT_ID/SECRET`, `SUBTUBE_BASE_URL=https://subtube.cycle1223.com`, `SUBTUBE_ALLOWED_EMAILS`(`*`), `SUBTUBE_DATA_DIR`, `SUBTUBE_TOKEN_KEY`(토큰 암호화 키, 사본은 1Password 등 데이터 폴더 밖에 보관), `NEXT_PUBLIC_SENTRY_DSN`, `SENTRY_AUTH_TOKEN`(소스맵 업로드용 org 토큰, `~/.subtube-sentry/org-auth-token` 사본) |
+| 데이터 | `~/workspace/subtube/data/` (`users/<google-sub>.json`, `.session-secret`), 권한 700/600. 사용자 파일의 OAuth 토큰은 `tokensEnc`(AES-256-GCM)로 암호화돼 있다 |
 | 서비스 | LaunchAgent `com.cycle.subtube`, `next start -H 127.0.0.1 -p 3417`, KeepAlive. `deploy/com.cycle.subtube.plist` 는 경로가 빈 템플릿이고 `./deploy/install-launchd.sh` 가 채워서 `~/Library/LaunchAgents/` 에 넣는다 |
 | 로그 | `~/Library/Logs/subtube.log` |
 | 터널 | `~/.cloudflared/config.yml` 의 `subtube.cycle1223.com → http://127.0.0.1:3417` (터널 `cycle1223`, LaunchDaemon `com.cycle1223.tunnel`) |
