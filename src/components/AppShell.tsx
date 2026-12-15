@@ -107,9 +107,9 @@ export default function AppShell({ children }: { children: React.ReactNode }) {
 
 function Brand() {
   return (
-    <Link href="/" className="brand" aria-label="subtube 홈">
+    <Link href="/" className="brand" aria-label="SubTube 홈">
       <Logo size={34} />
-      <span className="brand-text">subtube</span>
+      <span className="brand-text">SubTube</span>
     </Link>
   );
 }
@@ -494,7 +494,7 @@ function AccountButton() {
   async function disconnect() {
     if (
       !confirm(
-        "subtube 연결을 해제할까요?\n\nGoogle 권한을 철회하고, 서버에 저장한 내 데이터(토큰, 구독 목록, 고른 채널, 설정, 검색어)를 모두 지웁니다. YouTube 계정의 좋아요·재생목록은 그대로 남습니다.",
+        "SubTube 연결을 해제할까요?\n\nGoogle 권한을 철회하고, 서버에 저장한 내 데이터(토큰, 구독 목록, 고른 채널, 설정, 검색어)를 모두 지웁니다. YouTube 계정의 좋아요·재생목록은 그대로 남습니다.",
       )
     )
       return;
@@ -654,7 +654,7 @@ function GuideContent() {
       </section>
 
       <footer className="guide-footer">
-        subtube · 구독을 끊지 않고 고른 채널만 보기
+        SubTube · 구독을 끊지 않고 고른 채널만 보기
         <br />
         Google 계정이면 누구나 무료로 쓸 수 있습니다
         <br />
