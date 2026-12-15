@@ -56,6 +56,18 @@ export const VolumeOffIcon = ({ size = 24 }: P) =>
   svg(size, <path d="M4 9v6h4l5 4V5L8 9zM16 9l5 6M21 9l-5 6" />, false);
 export const VolumeOnIcon = ({ size = 24 }: P) =>
   svg(size, <path d="M4 9v6h4l5 4V5L8 9zM16.5 8.5a5 5 0 0 1 0 7M19 6a8.5 8.5 0 0 1 0 12" />, false);
+/** 자막(CC). 켜짐은 면 상자에 글자를 비워 낸 모양, 꺼짐은 선 상자. */
+export const CaptionsIcon = ({ size = 24, on }: P & { on?: boolean }) =>
+  on
+    ? svg(
+        size,
+        <>
+          <rect x="3" y="5" width="18" height="14" rx="2.5" fill="currentColor" />
+          <path d="M11 10a2.5 2.5 0 1 0 0 4M17.5 10a2.5 2.5 0 1 0 0 4" stroke="#000" />
+        </>,
+        false,
+      )
+    : svg(size, <><rect x="3" y="5" width="18" height="14" rx="2.5" /><path d="M11 10a2.5 2.5 0 1 0 0 4M17.5 10a2.5 2.5 0 1 0 0 4" /></>, false);
 export const PlayInlineIcon = ({ size = 24 }: P) =>
   svg(size, <path d="M3 5h18v14H3zM10 9v6l5-3z" />, false);
 export const HistoryIcon = ({ size = 24 }: P) =>

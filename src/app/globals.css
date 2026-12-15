@@ -1671,7 +1671,7 @@ a.guide-section-title.active {
 
 /* ---------- 피드 미리 재생 (YouTube 인라인 플레이어) ----------
    플레이어는 페이지에 하나, 재생이 시작되면 전환 없이 바로 보인다(.inline-player-hidden{opacity:0}).
-   음소거 버튼: 40px 원, rgba(0,0,0,.6), 2초 뒤 700ms 동안 배경이 사라짐(dim-controls 700ms ease 2000ms).
+   음소거·자막 버튼: 40px 원, rgba(0,0,0,.6), 2초 뒤 700ms 동안 배경이 사라짐(dim-controls 700ms ease 2000ms).
    진행바: 3px, 배경 흰색 .3, 재생분은 YouTube 와 달리 단색 대표색(--brand). */
 .inline-preview {
   position: absolute;
@@ -1706,10 +1706,9 @@ a.guide-section-title.active {
   pointer-events: none;
 }
 
-.inline-mute {
+.inline-ctrl {
   position: absolute;
   top: 8px;
-  right: 8px;
   width: 40px;
   height: 40px;
   border-radius: 50%;
@@ -1720,8 +1719,21 @@ a.guide-section-title.active {
   animation: dim-controls 700ms ease 2000ms forwards;
 }
 
-.inline-mute:hover,
-.inline-mute:active {
+/* YouTube 앱 피드 자동재생: 오른쪽 위에 음소거, 그 오른쪽에 자막. */
+.inline-mute {
+  right: 52px;
+}
+
+.inline-cc {
+  right: 8px;
+}
+
+.inline-mute:not(:has(+ .inline-cc)) {
+  right: 8px;
+}
+
+.inline-ctrl:hover,
+.inline-ctrl:active {
   animation: undim-controls 1s infinite;
 }
 
