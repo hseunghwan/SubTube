@@ -9,7 +9,6 @@ import {
   FullscreenIcon,
   PauseIcon,
   PlayIcon,
-  SeekArrowsIcon,
   SettingsIcon,
   VolumeOffIcon,
   VolumeOnIcon,
@@ -20,14 +19,19 @@ import {
  * (YouTube 앱 세로 화면 모양: 누르면 어둡게 깔리며 가운데 재생/일시정지, 오른쪽 위 음소거·자막·설정,
  * 왼쪽 아래 시간, 오른쪽 아래 전체 화면, 맨 아래 진행바; 재생 중 3초 뒤 사라짐; 두 번 탭하면 ±10초).
  *
- * YouTube API 정책: 플레이어를 자르거나 가리지 않는다. 우리 컨트롤은 사용자가 불렀을 때만 위에 뜨고,
- * 재생이 끝나면(YouTube 종료 화면: 다시보기·공유·로고) 우리 층을 아예 빼서 YouTube 화면을 그대로 누를 수 있게 둔다.
+ * YouTube API 정책: 플레이어를 자르거나 가리지 않고, YouTube 가 띄운 UI 위에 우리 층을 얹거나 그 탭을 가로채지 않는다.
+ * YouTube 는 controls=0 이어도 재생 시작 직후와 탐색(seek) 직후 약 3초 동안 제목·공유·로고 등을 띄우므로,
+ * 그동안(YIELD_MS)은 우리 막·버튼을 숨기고 층을 통과(pointer-events: none)시켜 탭이 YouTube 로 가게 한다.
+ * 재생이 끝나면(YouTube 종료 화면) 우리 층을 아예 뺀다.
  * 화질은 API 로 바꿀 수 없으므로(setPlaybackQuality 는 아무 일도 하지 않음) 자동에 맡기고 메뉴에 넣지 않는다.
  */
 
 const HIDE_MS = 3000;
 const DOUBLE_TAP_MS = 300;
 const SEEK_STEP = 10;
+// YouTube 는 (다시) 재생이 시작되는 순간부터 약 3.5초 자기 UI 를 띄웠다가 거둔다(사라지는 데 0.3초 더).
+const YIELD_MS = 4300;
+const YIELD_FALLBACK_MS = 5000; // 탐색 뒤 재생 상태가 바뀌지 않을 때(버퍼링 없이 바로 이어짐, 일시정지 중 탐색)
 
 function fmt(sec: number): string {
   const s = Math.max(0, Math.floor(sec));
@@ -72,7 +76,12 @@ export default function PlayerControls({
   const [snap, setSnap] = useState<Snap>(EMPTY);
   const [scrub, setScrub] = useState<number | null>(null); // 끌고 있는 위치(0~1)
   const [menu, setMenu] = useState(false);
-  const [ripple, setRipple] = useState<{ dir: -1 | 1; n: number } | null>(null);
+  // 시작 전과 YouTube UI 가 떠 있는 동안 true: 우리 층을 숨기고 통과시킨다.
+  // 미니 플레이어에서 펼쳐 이미 재생 중이면 YouTube 시작 UI 가 없으므로 기다리지 않는다.
+  const [yielding, setYielding] = useState(() => state !== YT_STATE.PLAYING && state !== YT_STATE.PAUSED);
+  const yieldTimer = useRef(0);
+  const started = useRef(!yielding);
+  const awaitPlay = useRef(false); // 탐색했고, 재생이 다시 시작되면 그때부터 YIELD_MS 를 센다
   const [isFs, setIsFs] = useState(false);
   const [stalledState, setStalledState] = useState<number | null>(null); // 자동재생이 막혀 시작하지 못한 상태
   const [ccOverride, setCcOverride] = useState<boolean | null>(null); // 막 누른 자막 상태(플레이어 반영 전)
@@ -80,7 +89,6 @@ export default function PlayerControls({
   const hideTimer = useRef(0);
   const tapTimer = useRef(0);
   const lastTap = useRef<{ t: number; side: -1 | 0 | 1 } | null>(null);
-  const rippleTimer = useRef(0);
   const seekRef = useRef<HTMLDivElement>(null);
 
   const playing = state === YT_STATE.PLAYING || state === YT_STATE.BUFFERING;
@@ -97,7 +105,32 @@ export default function PlayerControls({
   }, [notStarted, state]);
   const stalled = notStarted && stalledState === state;
 
-  const visible = shown || paused || menu || scrub !== null;
+  /** YouTube 가 자기 UI 를 띄우는 동안 비켜 준다(시작, 탐색). */
+  const endYieldIn = (ms: number) => {
+    window.clearTimeout(yieldTimer.current);
+    yieldTimer.current = window.setTimeout(() => setYielding(false), ms);
+  };
+  const yieldToYouTube = useCallback(() => {
+    setYielding(true);
+    setShown(false);
+    setMenu(false);
+    awaitPlay.current = true;
+    endYieldIn(YIELD_FALLBACK_MS);
+  }, []);
+
+  // 처음 재생될 때와 탐색 뒤 재생이 다시 시작될 때, YouTube UI 가 사라질 때까지 기다렸다가 우리 층을 켠다.
+  // 처음에 재생 전 일시정지(YouTube 를 눌러 멈춤)되면 그때부터 센다.
+  useEffect(() => {
+    if (!started.current && (state === YT_STATE.PLAYING || state === YT_STATE.PAUSED)) {
+      started.current = true;
+      endYieldIn(YIELD_MS);
+    } else if (awaitPlay.current && state === YT_STATE.PLAYING) {
+      awaitPlay.current = false;
+      endYieldIn(YIELD_MS);
+    }
+  }, [state]);
+
+  const visible = !yielding && (shown || paused || menu || scrub !== null);
 
   const poke = useCallback(() => {
     setShown(true);
@@ -118,7 +151,7 @@ export default function PlayerControls({
     () => () => {
       window.clearTimeout(hideTimer.current);
       window.clearTimeout(tapTimer.current);
-      window.clearTimeout(rippleTimer.current);
+      window.clearTimeout(yieldTimer.current);
       window.clearTimeout(ccTimer.current);
     },
     [],
@@ -153,17 +186,20 @@ export default function PlayerControls({
   const togglePlay = () =>
     call((p) => {
       if (ended) {
+        yieldToYouTube();
         p.seekTo(0, true);
         p.playVideo();
       } else if (playing) p.pauseVideo();
       else p.playVideo();
     });
 
-  const seekBy = (dt: number) =>
+  const seekBy = (dt: number) => {
+    yieldToYouTube();
     call((p) => {
       const d = p.getDuration();
       p.seekTo(Math.min(Math.max(0, p.getCurrentTime() + dt), d > 0 ? d - 0.5 : Infinity), true);
     });
+  };
 
   const toggleMute = () => call((p) => (p.isMuted() ? p.unMute() : p.mute()));
 
@@ -215,10 +251,7 @@ export default function PlayerControls({
     if (prev && now - prev.t < DOUBLE_TAP_MS && side !== 0 && prev.side === side) {
       window.clearTimeout(tapTimer.current);
       lastTap.current = { t: now, side }; // 계속 두드리면 10초씩 더
-      seekBy(side * SEEK_STEP);
-      setRipple((rp) => ({ dir: side, n: rp && rp.dir === side ? rp.n + 1 : 1 }));
-      window.clearTimeout(rippleTimer.current);
-      rippleTimer.current = window.setTimeout(() => setRipple(null), 700);
+      seekBy(side * SEEK_STEP); // YouTube UI 가 뜨므로 표시는 따로 하지 않는다
       return;
     }
     lastTap.current = { t: now, side };
@@ -258,7 +291,7 @@ export default function PlayerControls({
     setScrub(null);
     call((p) => p.seekTo(f * snap.d, true));
     setSnap((s) => ({ ...s, t: f * s.d }));
-    poke();
+    yieldToYouTube();
   }
 
   // 데스크톱 단축키(YouTube 와 같은 키)
@@ -306,17 +339,11 @@ export default function PlayerControls({
 
   return (
     <div
-      className={`pc${visible ? " pc-on" : ""}`}
+      className={`pc${visible ? " pc-on" : ""}${yielding ? " pc-yield" : ""}`}
       onPointerUp={onLayerPointerUp}
       onPointerMove={(e) => e.pointerType === "mouse" && poke()}
       onDoubleClick={(e) => e.target === e.currentTarget && toggleFullscreen()}
     >
-      {ripple && (
-        <div className={`pc-ripple ${ripple.dir < 0 ? "pc-ripple-back" : "pc-ripple-fwd"}`} aria-hidden>
-          <SeekArrowsIcon back={ripple.dir < 0} />
-          <span>{ripple.n * SEEK_STEP}초</span>
-        </div>
-      )}
 
       <div className="pc-top" onPointerUp={stop}>
         <button type="button" className="pc-btn" onClick={toggleMute} aria-label={snap.muted ? "소리 켜기" : "음소거"} tabIndex={visible ? 0 : -1}>
