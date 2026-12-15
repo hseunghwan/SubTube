@@ -12,6 +12,12 @@ export type YTPlayer = {
   getDuration(): number;
   getPlayerState(): number;
   destroy(): void;
+  /** 자막 모듈: loadModule("captions") 로 켜고 unloadModule("captions") 로 끈다. */
+  loadModule(name: string): void;
+  unloadModule(name: string): void;
+  getOptions(): string[];
+  getOption(module: string, option: string): unknown;
+  setOption(module: string, option: string, value: unknown): void;
 };
 
 type PlayerEvents = {

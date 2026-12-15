@@ -101,9 +101,9 @@ export default function DataProvider({ children }: { children: React.ReactNode }
     }
   }, []);
   const [channelFilter, setChannelFilter] = useState<string | null>(null);
-  const [kindState, setKind] = useState<FeedKind>("all");
-  // Shorts 숨기기를 켜면 Shorts 칩이 사라지므로 전체로 돌아간다.
-  const kind: FeedKind = settings.hideShorts && kindState === "short" ? "all" : kindState;
+  const [kindState, setKind] = useState<FeedKind>("video");
+  // Shorts 숨기기를 켜면 Shorts 칩이 사라지므로 기본 탭(동영상)으로 돌아간다.
+  const kind: FeedKind = settings.hideShorts && kindState === "short" ? "video" : kindState;
 
   // 첫 페이지 요청 번호. 필터가 바뀌거나 새로고침하면 이전 요청의 응답은 버린다.
   const seq = useRef(0);

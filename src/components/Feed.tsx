@@ -10,10 +10,10 @@ import { usePlayer } from "./MiniPlayer";
 import VideoCard, { SkeletonCard } from "./VideoCard";
 
 const KIND_CHIPS: { kind: FeedKind; label: string }[] = [
-  { kind: "all", label: "전체" },
   { kind: "video", label: "동영상" },
   { kind: "short", label: "Shorts" },
   { kind: "live", label: "라이브" },
+  { kind: "all", label: "전체" },
 ];
 
 // 시청 화면으로 갔다가 돌아왔을 때 피드 스크롤 위치를 되살린다(목록은 DataProvider 가 들고 있다).
