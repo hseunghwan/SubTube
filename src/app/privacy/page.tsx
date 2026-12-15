@@ -5,7 +5,7 @@ export default function PrivacyPage() {
   return (
     <main className="doc-page">
       <h1>개인정보처리방침 / Privacy Policy</h1>
-      <p className="byline">SubTube (subtube.cycle1223.com) · 시행일 / Effective 2026-12-15</p>
+      <p className="byline">SubTube (subtube.cycle1223.com) · 시행일 / Effective 2026-12-16</p>
 
       <p>
         SubTube 는 YouTube API Services 를 사용합니다. SubTube 를 사용하면{" "}
@@ -70,12 +70,12 @@ export default function PrivacyPage() {
       </ul>
       <p>
         이 정보는 운영자의 서버에 사용자별 파일로만 저장되고(접근 권한 600), 다른 사용자는 볼 수 없으며 다른 사용자나 제3자에게 공개·공유·판매하지
-        않으며 광고·분석·AI 학습에 쓰지 않습니다(오류 보고는 4절 참고, 이 정보는 담기지 않습니다). 영상 목록은 채널의 공개 RSS 와 YouTube API 응답으로 매번 만들고
+        않으며 광고·분석·AI 학습에 쓰지 않습니다(오류 보고는 4절, 이용 통계는 5절 참고, 어느 쪽에도 이 정보는 담기지 않습니다). 영상 목록은 채널의 공개 RSS 와 YouTube API 응답으로 매번 만들고
         영상 길이·조회수는 최대 1시간 메모리에만 캐시합니다.
       </p>
       <p lang="en">
         This data is stored only on the operator&apos;s server in a per-user file (permission 600). It is never shown to
-        other users, shared with or sold to third parties, or used for advertising, analytics or model training (error reports, described in section 4, never contain it). Video
+        other users, shared with or sold to third parties, or used for advertising, analytics or model training (error reports in section 4 and usage statistics in section 5 never contain it). Video
         metadata (duration, view count) is cached in memory for at most one hour.
       </p>
       <p>
@@ -150,15 +150,75 @@ export default function PrivacyPage() {
         most 90 days).
       </p>
 
-      <h2>5. 쿠키 / Cookies</h2>
+      <h2>5. 이용 통계(Google Analytics) / Usage statistics (Google Analytics)</h2>
       <p>
-        로그인 상태를 유지하는 서명된 세션 쿠키 하나만 씁니다(HttpOnly, Secure). 추적·광고 쿠키는 없습니다. 재생에는
-        YouTube 임베드 플레이어가 쓰이며 그 쿠키는 YouTube 정책을 따릅니다. / A single signed session cookie keeps you
-        signed in. No tracking or advertising cookies. The YouTube embedded player sets its own cookies under
-        YouTube&apos;s policy.
+        어떤 화면이 쓰이고 사람들이 어디서 멈추는지 알기 위해{" "}
+        <a href="https://policies.google.com/technologies/partner-sites" target="_blank" rel="noreferrer">
+          Google Analytics
+        </a>
+        (Google LLC, 미국)를 씁니다. cycle1223.com 과 같은 Google Analytics 속성을 쓰므로 두 사이트를 오가는 방문은 한
+        방문자로 집계됩니다. Google Analytics 가 모으는 것은 다음뿐입니다. / We use Google Analytics (Google LLC, USA) to
+        learn which screens are used and where people stop. SubTube shares one Google Analytics property with
+        cycle1223.com, so a visit that moves between the two sites counts as one visitor. Google Analytics collects only:
+      </p>
+      <ul>
+        <li>
+          본 페이지 주소와 들어온 경로(유입 사이트, 링크의 utm 캠페인 값) / The pages you view and how you arrived (referring
+          site and the link&apos;s utm campaign values)
+        </li>
+        <li>
+          정해진 이름의 사용 이벤트: 로그인 버튼 누름, 가입·로그인 완료, 처음 채널을 고름, 동영상 재생(어느 화면에서
+          재생했는지와 처음 재생인지만). 고른 채널 수 같은 개수는 보내지만 채널 이름·영상 제목·영상 ID·검색어는 보내지 않습니다. / Fixed
+          usage events: tapping the sign-in button, finishing sign-up or sign-in, picking channels for the first time, and
+          playing a video (only which screen it played in and whether it was your first play). Counts such as how many
+          channels you picked are sent; channel names, video titles, video IDs and searches are not.
+        </li>
+        <li>
+          기기 종류, 운영체제, 브라우저, 화면 크기, 언어, 웹·홈 화면 앱·안드로이드 앱 중 어디서 쓰는지 / Device type,
+          operating system, browser, screen size, language, and whether you use the website, the home-screen app or the
+          Android app
+        </li>
+        <li>
+          IP 주소로 추정한 대략적인 위치(국가·도시). Google Analytics 는 위치를 정한 뒤 IP 주소를 저장하지 않습니다. /
+          Approximate location (country, city) derived from your IP address. Google Analytics does not store the IP
+          address after deriving it.
+        </li>
+        <li>
+          브라우저 쿠키(_ga, _ga_*)에 저장되는 무작위 식별자. 같은 브라우저의 방문을 이어 보는 데만 쓰이며 계정과 연결하지
+          않습니다. / A random identifier stored in browser cookies (_ga, _ga_*), used only to connect visits from the same
+          browser and never linked to your account.
+        </li>
+      </ul>
+      <p>
+        이메일, 이름, Google 계정 ID, OAuth 토큰, 구독 목록, 고른 채널, 검색어 같은 계정 내용은 Google Analytics 로 보내지
+        않습니다. 통계는 서비스를 고치는 데만 쓰고 광고에 쓰지 않으며, Google 신호·광고 개인화는 켜지 않았습니다. Google
+        Analytics 는 이벤트 단위 데이터를 2개월, 사용자 단위 데이터를 마지막 방문부터 14개월 보관한 뒤 지웁니다. 원하지
+        않으면{" "}
+        <a href="https://tools.google.com/dlpage/gaoptout" target="_blank" rel="noreferrer">
+          Google Analytics 차단 브라우저 부가기능
+        </a>
+        을 설치하거나 브라우저에서 이 사이트의 쿠키를 차단하세요. 그래도 SubTube 는 그대로 쓸 수 있습니다. / Your email,
+        name, Google account ID, OAuth tokens, subscription list, picked channels, searches and other account content are
+        never sent to Google Analytics. The statistics are used only to improve the service, never for advertising, and
+        Google signals and ad personalization are off. Google Analytics keeps event-level data for 2 months and user-level
+        data for 14 months after your last visit, then deletes it. To opt out, install the{" "}
+        <a href="https://tools.google.com/dlpage/gaoptout" target="_blank" rel="noreferrer">
+          Google Analytics Opt-out Browser Add-on
+        </a>{" "}
+        or block cookies for this site in your browser; SubTube keeps working either way.
       </p>
 
-      <h2>6. 보관 기간과 삭제 / Retention and deletion</h2>
+      <h2>6. 쿠키 / Cookies</h2>
+      <p>
+        로그인 상태를 유지하는 서명된 세션 쿠키와, 5절의 Google Analytics 쿠키(_ga, _ga_*)를 씁니다. 로그인하는 동안에는 로그인
+        요청을 확인하는 짧은 쿠키가 몇 분 동안 생겼다 지워집니다. 광고 쿠키는 없습니다. 재생에는 YouTube 임베드 플레이어가
+        쓰이며 그 쿠키는 YouTube 정책을 따릅니다. / A signed session cookie keeps you signed in, and Google Analytics sets
+        the cookies described in section 5 (_ga, _ga_*). While you sign in, short-lived cookies that check the sign-in
+        request exist for a few minutes and are then removed. No advertising cookies. The YouTube embedded player sets its
+        own cookies under YouTube&apos;s policy.
+      </p>
+
+      <h2>7. 보관 기간과 삭제 / Retention and deletion</h2>
       <p>
         저장한 정보는 계정을 연결해 두는 동안만 보관하고, 아래 방법 중 하나로 언제든 지울 수 있습니다. / We keep your
         data only while your account is connected, and you can delete it at any time in any of these ways.
@@ -193,7 +253,7 @@ export default function PrivacyPage() {
         </li>
       </ul>
 
-      <h2>7. 연락처 / Contact</h2>
+      <h2>8. 연락처 / Contact</h2>
       <p>hyunsh.cycle@gmail.com</p>
     </main>
   );

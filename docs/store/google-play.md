@@ -46,7 +46,8 @@ https://developer.android.com/google/play/requirements/target-sdk
 
 ### 데이터 보안 답안 초안
 
-근거: `src/lib/store.ts`(저장 항목), `/privacy`, 분석·광고 SDK 없음, 오류 보고 SDK 는 Sentry 하나(1.0.2/versionCode 3 부터), 안드로이드 앱은 INTERNET 권한만.
+근거: `src/lib/store.ts`(저장 항목), `/privacy`, 광고 SDK 없음, 오류 보고 SDK 는 Sentry 하나(1.0.2/versionCode 3 부터), 안드로이드 앱은 INTERNET 권한만.
+분석: 앱 자체에는 분석 SDK 가 없지만 앱이 띄우는 웹(WebView)이 Google Analytics 4 를 쓴다(`src/lib/analytics.ts`, 2026-12-16 부터). WebView 안에서 실행되므로 Play 양식에 앱이 수집하는 것으로 신고한다.
 
 | 질문 | 답 |
 | --- | --- |
@@ -65,13 +66,22 @@ https://developer.android.com/google/play/requirements/target-sdk
 | 앱 활동 › 앱 내 검색 기록 | 피드 검색어 최근 30개 | 앱 기능 |
 | 앱 활동 › 기타 작업 | 고른 채널, 직접 추가한 채널, 화면 설정, '나중에 볼' 재생목록 ID | 앱 기능 |
 | 앱 활동 › 기타 사용자 생성 콘텐츠 | 해당 없음(댓글 작성 없음) | — |
+| 앱 활동 › 앱 상호작용 | Google Analytics 의 페이지 조회와 고정 이벤트(login_click, sign_up/login, first_channel_selected, video_play·first_video_play 의 재생 화면 종류). 채널 이름·영상 제목·ID·검색어는 보내지 않는다 | 분석 |
+| 기기 또는 기타 ID | WebView 가 저장하는 Google Analytics 쿠키(_ga)의 무작위 클라이언트 ID. 광고 ID 는 쓰지 않는다 | 분석 |
 | 앱 정보 및 성능 › 비정상 종료 로그 | Sentry 로 보내는 크래시·ANR 스택 트레이스(versionCode 3 부터) | 앱 기능, 분석 |
 | 앱 정보 및 성능 › 진단 | 오류 메시지, 앱 버전, 기기 모델, OS 버전 | 앱 기능, 분석 |
-| 사진·동영상, 위치, 연락처, 금융, 건강, 기기 ID | 수집 안 함 | — |
+| 사진·동영상, 연락처, 금융, 건강 | 수집 안 함 | — |
 
 비정상 종료 로그·진단 두 항목의 세부 답: 수집함, **공유 안 함**(Sentry 는 운영자 대신 처리하는 서비스 제공업체라 Play 기준 '공유'가 아님),
 처리는 **임시 아님**, 수집은 **필수**(사용자가 끌 수 없음), **사용자 ID 와 연결 안 함**(이메일·계정 ID·IP 를 보내지 않음),
 목적 = 앱 기능, 분석. 웹(Next.js)도 같은 Sentry 조직으로 오류를 보내지만 Play 양식은 앱 기준이라 위 두 줄로 충분하다.
+
+앱 상호작용·기기 또는 기타 ID(Google Analytics) 두 항목의 세부 답: 수집함, **공유 안 함**(Google 은 운영자 대신 처리하는
+서비스 제공업체, Google 신호·광고 연결 꺼짐), 처리는 **임시 아님**, 수집은 **필수**(앱 안에서 끌 수 없음),
+**사용자 ID 와 연결 안 함**(user_id·이메일·계정 ID 를 보내지 않음), 목적 = 분석.
+위치: Google Analytics 는 IP 로 대략적인 위치(국가·도시)를 정한 뒤 IP 를 저장하지 않는다. 보수적으로는 "위치 › 대략적인 위치"(분석)도
+신고하는 편이 안전하다. 정밀 위치는 수집 안 함.
+이 표는 Play Console 에 아직 반영하지 않았다. 다음 AAB 를 올릴 때 데이터 보안 양식도 함께 고친다.
 
 메모
 - 구독 채널 목록·프로필 사진 URL 은 YouTube 에서 받은 공개 메타데이터라 "개인 정보" 보다 "앱 활동 › 기타 작업" 쪽이 맞다고 보지만, 보수적으로 넣는 쪽을 권한다.

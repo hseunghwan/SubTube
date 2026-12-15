@@ -1,5 +1,6 @@
 import { promises as fs } from "fs";
 import path from "path";
+import type { Milestone } from "./analytics";
 import { config } from "./config";
 import { decodeRecord, encodeRecord, loadTokenKey, migrateUsersDir, writeJsonAtomic } from "./tokenVault";
 import type { Channel, Settings } from "./types";
@@ -26,6 +27,11 @@ export type StoreData = {
   extraChannels: Channel[];
   selected: string[];
   settings: Settings;
+  /**
+   * 계정당 한 번만 보내는 GA 이벤트 중 이미 보낸 것(lib/analytics.ts). 분석을 넣기 전에 만든 계정에는 없고,
+   * 그런 계정은 처음 확인할 때 모두 보낸 것으로 친다(예전부터 쓰던 사람의 재생이 '첫 재생'으로 잡히지 않게).
+   */
+  milestones?: Milestone[];
 };
 
 const DEFAULTS: StoreData = { extraChannels: [], selected: [], settings: { hideShorts: true, playMode: "embed" } };
@@ -97,6 +103,14 @@ export function updateStore(key: StoreKey, fn: (d: StoreData) => void): Promise<
   });
   queues.set(key, run.catch(() => undefined));
   return run;
+}
+
+/** 파일이 있는지(처음 로그인한 계정인지 가리는 데 쓴다). */
+export async function storeExists(key: StoreKey): Promise<boolean> {
+  return fs.access(filePath(key)).then(
+    () => true,
+    () => false,
+  );
 }
 
 /** 계정 연결 해제: 그 사용자의 파일(토큰, 구독 목록, 선택, 설정, 검색어)을 지운다. */

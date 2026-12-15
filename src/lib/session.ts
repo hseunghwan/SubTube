@@ -2,6 +2,8 @@ import { createHmac, randomBytes, timingSafeEqual } from "crypto";
 import { promises as fs } from "fs";
 import path from "path";
 import { cookies } from "next/headers";
+import type { NextResponse } from "next/server";
+import { AUTH_EVENT_COOKIE, analyticsEnabled } from "./analytics";
 import { config, isAllowedEmail, isMockMode } from "./config";
 import { MOCK_KEY, type StoreKey } from "./store";
 
@@ -64,6 +66,15 @@ export const cookieOptions = {
 };
 
 export const sessionCookieOptions = { ...cookieOptions, maxAge: MAX_AGE_S };
+
+/**
+ * 로그인이 끝난 응답에 GA 로 보낼 sign_up(우리 쪽 계정이 처음 생김)/login 표시를 둔다. 값은 그 낱말뿐이고
+ * 클라이언트(lib/track.ts)가 읽자마자 지운다. 분석이 꺼져 있으면 두지 않는다.
+ */
+export function setAuthEvent(res: NextResponse, isNew: boolean) {
+  if (!analyticsEnabled()) return;
+  res.cookies.set(AUTH_EVENT_COOKIE, isNew ? "sign_up" : "login", { ...cookieOptions, httpOnly: false, maxAge: 300 });
+}
 
 export async function getSession(): Promise<Session | null> {
   return decodeSession((await cookies()).get(SESSION_COOKIE)?.value);

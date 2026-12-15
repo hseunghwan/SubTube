@@ -4,6 +4,7 @@
 import Link from "next/link";
 import { type FormEvent, useEffect, useMemo, useRef, useState } from "react";
 import { getJson, putJson } from "@/lib/client";
+import { track } from "@/lib/track";
 import type { Channel } from "@/lib/types";
 import { useData } from "./DataProvider";
 
@@ -48,8 +49,9 @@ export default function ChannelPicker() {
     setSaveState("saving");
     if (saveTimer.current) clearTimeout(saveTimer.current);
     saveTimer.current = setTimeout(() => {
-      putJson("/api/selection", { selected: [...next] })
-        .then(() => {
+      putJson<{ firstChannelSelected?: boolean }>("/api/selection", { selected: [...next] })
+        .then((r) => {
+          if (r.firstChannelSelected) track("first_channel_selected", { channel_count: next.size });
           setSaveState("saved");
           setSelectedLocal([...next]);
           reload(false);
@@ -125,7 +127,7 @@ export default function ChannelPicker() {
           {error.login ? "로그인하면 내 구독 채널 목록을 가져옵니다." : error.message}
           {error.login && (
             <div style={{ marginTop: 16 }}>
-              <a className="pill-outline" href="/api/auth/login">
+              <a className="pill-outline" href="/api/auth/login" data-ga-placement="channels">
                 Google 로그인
               </a>
             </div>

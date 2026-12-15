@@ -12,6 +12,7 @@ import {
   useState,
 } from "react";
 import { isAndroidApp, reportPlayback } from "@/lib/androidApp";
+import { trackVideoPlay } from "@/lib/track";
 import { loadYouTubeApi, YT_STATE, type YTPlayer } from "@/lib/ytApi";
 import { embedUrl, IFRAME_ALLOW } from "./EmbedFrame";
 import { CloseIcon, ExpandIcon, PauseIcon, PlayIcon } from "./Icons";
@@ -211,6 +212,22 @@ function PlayerHost({
   const isPlaying = state === YT_STATE.PLAYING || state === YT_STATE.BUFFERING;
   useEffect(() => onPlaying(state === YT_STATE.PLAYING), [state, onPlaying]);
 
+  // GA video_play: 재생이 새로 시작될 때마다(새 영상, 일시정지·끝난 뒤 다시 재생). 버퍼링 뒤 이어지는 재생은 세지 않는다.
+  const fullRef = useRef(full);
+  useEffect(() => {
+    fullRef.current = full;
+  }, [full]);
+  const settled = useRef<number>(-1);
+  const onState = useCallback((s: number) => {
+    setState(s);
+    if (s === YT_STATE.BUFFERING) return;
+    if (s === YT_STATE.PLAYING && settled.current !== YT_STATE.PLAYING) {
+      const pip = document.documentElement.classList.contains("pip");
+      trackVideoPlay(pip ? "pip" : fullRef.current ? "watch" : "mini_player");
+    }
+    settled.current = s;
+  }, []);
+
   // iframe 은 이 컴포넌트가 사는 동안 하나만 만든다.
   useEffect(() => {
     const host = frameRef.current!;
@@ -236,7 +253,7 @@ function PlayerHost({
               e.target.loadVideoById({ videoId: want.embedId, startSeconds: want.start });
             }
           },
-          onStateChange: (e) => !dead && setState(e.data),
+          onStateChange: (e) => !dead && onState(e.data),
         },
       });
     });
@@ -258,6 +275,7 @@ function PlayerHost({
     const p = player.current;
     if (!p) return; // onReady 에서 싣는다
     loadedId.current = session.embedId;
+    settled.current = -1;
     setProgress(0);
     p.loadVideoById({ videoId: session.embedId, startSeconds: session.start });
   }, [session]);

@@ -20,7 +20,7 @@ export const APP_PACKAGE = "com.cycle1223.subtube";
 const CODE_TTL_MS = 2 * 60 * 1000;
 const MAX_PENDING = 1000;
 
-type Pending = { sub: string; email: string; challenge: string; exp: number };
+type Pending = { sub: string; email: string; challenge: string; isNew: boolean; exp: number };
 const pending = new Map<string, Pending>();
 
 /** base64url(sha256(32바이트)) 는 43자다. */
@@ -32,17 +32,18 @@ function prune(now: number) {
   for (const [k, v] of pending) if (v.exp <= now) pending.delete(k);
 }
 
-export function createAppCode(sub: string, email: string, challenge: string): string {
+/** isNew: 우리 쪽에 계정이 처음 생긴 로그인인지(GA sign_up/login 을 WebView 쪽에서 보내려고 넘긴다). */
+export function createAppCode(sub: string, email: string, challenge: string, isNew = false): string {
   const now = Date.now();
   prune(now);
   if (pending.size >= MAX_PENDING) pending.delete(pending.keys().next().value!);
   const code = randomBytes(32).toString("base64url");
-  pending.set(code, { sub, email, challenge, exp: now + CODE_TTL_MS });
+  pending.set(code, { sub, email, challenge, isNew, exp: now + CODE_TTL_MS });
   return code;
 }
 
 /** 코드를 쓰고 지운다. verifier 가 맞지 않아도 코드는 지운다(한 번만 시도할 수 있다). */
-export function redeemAppCode(code: string, verifier: string): { sub: string; email: string } | null {
+export function redeemAppCode(code: string, verifier: string): { sub: string; email: string; isNew: boolean } | null {
   const p = pending.get(code);
   if (!p) return null;
   pending.delete(code);
@@ -50,7 +51,7 @@ export function redeemAppCode(code: string, verifier: string): { sub: string; em
   const got = Buffer.from(createHash("sha256").update(verifier).digest("base64url"));
   const want = Buffer.from(p.challenge);
   if (got.length !== want.length || !timingSafeEqual(got, want)) return null;
-  return { sub: p.sub, email: p.email };
+  return { sub: p.sub, email: p.email, isNew: p.isNew };
 }
 
 /** 앱으로 돌아가는 URL. 패키지를 지정한 intent URL 이라 같은 스킴을 등록한 다른 앱으로 가지 않는다. */
