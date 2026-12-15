@@ -1,7 +1,7 @@
 import { NextResponse } from "next/server";
 import { redeemAppCode } from "@/lib/appLogin";
 import { config } from "@/lib/config";
-import { SESSION_COOKIE, encodeSession, sessionCookieOptions } from "@/lib/session";
+import { SESSION_COOKIE, encodeSession, sessionCookieOptions, setAuthEvent } from "@/lib/session";
 import { loadStore } from "@/lib/store";
 
 /**
@@ -22,5 +22,6 @@ export async function GET(req: Request) {
   const res = NextResponse.redirect(new URL(saved.selected.length ? "/" : "/channels", config.baseUrl));
   res.headers.set("Cache-Control", "no-store");
   res.cookies.set(SESSION_COOKIE, await encodeSession(who.sub, who.email), sessionCookieOptions);
+  setAuthEvent(res, who.isNew);
   return res;
 }

@@ -3,6 +3,7 @@
 import { useRouter } from "next/navigation";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { formatDuration } from "@/lib/format";
+import { trackVideoPlay } from "@/lib/track";
 import type { Video } from "@/lib/types";
 import { loadYouTubeApi as loadApi, type YTPlayer } from "@/lib/ytApi";
 import { CaptionsIcon, VolumeOffIcon, VolumeOnIcon } from "./Icons";
@@ -52,6 +53,7 @@ export default function InlinePreview({
   const player = useRef<YTPlayer | null>(null);
   const playerReady = useRef<Promise<YTPlayer> | null>(null);
   const activeId = useRef<string | null>(null);
+  const reportedId = useRef<string | null>(null); // GA video_play 를 이미 보낸 미리 재생
   const failed = useRef(new Set<string>());
   const timers = useRef<number[]>([]);
   const startTimer = useRef(0);
@@ -88,6 +90,7 @@ export default function InlinePreview({
     clearTimers();
     window.clearTimeout(startTimer.current);
     activeId.current = null;
+    reportedId.current = null;
     setActive(null);
     setPlaying(false);
     setProgress({ t: 0, d: 0 });
@@ -139,6 +142,10 @@ export default function InlinePreview({
                   if (e.data === 1) {
                     window.clearTimeout(startTimer.current);
                     if (activeId.current) {
+                      if (reportedId.current !== activeId.current) {
+                        reportedId.current = activeId.current;
+                        trackVideoPlay("feed_autoplay");
+                      }
                       setPlaying(true);
                       syncCaptions(e.target);
                     }

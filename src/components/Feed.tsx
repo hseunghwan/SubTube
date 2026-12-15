@@ -189,7 +189,7 @@ export default function Feed() {
       {feed.kind === "login" && (
         <Empty title="Google 계정으로 로그인하세요">
           Google 계정이면 누구나 쓸 수 있습니다. 계정 이메일과 YouTube 권한(youtube.force-ssl)을 요청하며, 쓰기는 내가 누른 좋아요·재생목록 저장에만 씁니다.
-          <a className="pill-outline" href="/api/auth/login">
+          <a className="pill-outline" href="/api/auth/login" data-ga-placement="feed">
             <span className="g-circle">G</span> 로그인
           </a>
         </Empty>

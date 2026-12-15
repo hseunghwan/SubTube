@@ -16,7 +16,7 @@ export default function Landing({ authError }: { authError?: string }) {
           <br />
           <span lang="en">A free YouTube feed that shows only the subscribed channels you pick. Anyone with a Google account can use it.</span>
         </p>
-        <a className="pill-outline" href="/api/auth/login">
+        <a className="pill-outline" href="/api/auth/login" data-ga-placement="landing">
           <span className="g-circle">G</span> Google 계정으로 로그인 / Sign in with Google
         </a>
       </div>

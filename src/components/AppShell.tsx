@@ -480,7 +480,7 @@ function AccountButton() {
   if (!status) return <span className="avatar-btn" />;
   if (status.mode === "live" && !status.loggedIn) {
     return (
-      <a className="pill-outline" href="/api/auth/login">
+      <a className="pill-outline" href="/api/auth/login" data-ga-placement="topbar">
         <span className="g-circle">G</span> 로그인
       </a>
     );
