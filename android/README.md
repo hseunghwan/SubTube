@@ -70,6 +70,14 @@ keyPassword=…
 
 키스토어를 잃어버리면 같은 앱으로 업데이트할 수 없다. 따로 백업해 둔다.
 
+### 오류 보고(Sentry)
+
+release 빌드는 비정상 종료·ANR 을 Sentry 프로젝트 `cycle1223/subtube-android` 로 보낸다(`SubtubeApp.kt`). debug 빌드는 보내지 않는다.
+스크린샷·뷰 계층·Session Replay·성능 추적·IP 등 기본 PII 는 끄고, 메시지와 breadcrumb 에서 이메일·토큰·로그인 코드를 지운다.
+
+- DSN: `SUBTUBE_SENTRY_DSN` 또는 `~/.subtube-sentry/android.dsn`. 없으면 Sentry 를 켜지 않는다(포크 빌드는 기본으로 꺼짐).
+- 토큰: `SENTRY_AUTH_TOKEN` 또는 `~/.subtube-sentry/org-auth-token`. 있으면 release 빌드 때 ProGuard 매핑을 올려 스택 트레이스를 읽을 수 있게 한다.
+
 ## 설치
 
 - 폰: APK 파일을 폰으로 옮겨(메일, 드라이브, USB) 파일 앱에서 열고, '출처를 알 수 없는 앱 설치'를 허용한다.

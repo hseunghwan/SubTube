@@ -113,6 +113,9 @@ After that, `./deploy/deploy.sh` rebuilds and restarts the service. It expects `
 | `SUBTUBE_DATA_DIR` | `data` | Where per-user files and the session key are stored. |
 | `SUBTUBE_SESSION_SECRET` | (empty) | Key for signing session cookies. If empty, a random key is generated in `<data dir>/.session-secret`. |
 | `SUBTUBE_MOCK` | (unset) | `1` forces mock mode. |
+| `NEXT_PUBLIC_SENTRY_DSN` | (empty: off) | Sentry DSN for error reports from the browser and the server. Read at build time. Always off in `npm run dev`. |
+| `SENTRY_AUTH_TOKEN` | (empty) | Build only: Sentry org auth token for uploading source maps. Keep it in `.env*.local`; without it the build skips the upload. Client source maps are deleted from `.next/static` after upload. |
+| `SENTRY_ORG` / `SENTRY_PROJECT` | `cycle1223` / `subtube-web` | Build only: where source maps are uploaded. |
 
 ## Where data is stored
 
