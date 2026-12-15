@@ -1,6 +1,7 @@
 import { promises as fs } from "fs";
 import path from "path";
 import { config } from "./config";
+import { decodeRecord, encodeRecord, loadTokenKey, migrateUsersDir, writeJsonAtomic } from "./tokenVault";
 import type { Channel, Settings } from "./types";
 
 export type Tokens = {
@@ -44,33 +45,45 @@ const LEGACY_FILE = () => path.join(config.dataDir, "store.json");
 
 const queues = new Map<StoreKey, Promise<unknown>>();
 
-async function readFile(file: string): Promise<StoreData | null> {
+let tokenKey: Buffer | undefined;
+function vaultKey(): Buffer {
+  return (tokenKey ??= loadTokenKey(config.dataDir));
+}
+
+/** 파일이 없거나 JSON 이 깨졌으면 null. 토큰 복호화 실패(키가 바뀜)는 조용히 넘기지 않고 던진다. */
+async function readFile(file: string, aad: StoreKey): Promise<{ data: StoreData; plaintext: boolean } | null> {
+  let raw: Record<string, unknown>;
   try {
-    const parsed = JSON.parse(await fs.readFile(file, "utf8")) as Partial<StoreData>;
-    return {
+    raw = JSON.parse(await fs.readFile(file, "utf8"));
+  } catch {
+    return null;
+  }
+  const { data: parsed, plaintext } = decodeRecord<Partial<StoreData>>(raw, vaultKey(), aad);
+  return {
+    plaintext,
+    data: {
       ...DEFAULTS,
       ...parsed,
       extraChannels: Array.isArray(parsed.extraChannels) ? parsed.extraChannels : [],
       settings: { ...DEFAULTS.settings, ...parsed.settings },
-    };
-  } catch {
-    return null;
-  }
+    },
+  };
 }
 
 async function read(key: StoreKey): Promise<StoreData> {
-  return (await readFile(filePath(key))) ?? structuredClone(DEFAULTS);
+  return (await readFile(filePath(key), key))?.data ?? structuredClone(DEFAULTS);
 }
 
-export function loadStore(key: StoreKey): Promise<StoreData> {
-  return read(key);
+/** 예전 평문 토큰 파일을 읽으면 그 자리에서 암호화해서 다시 쓴다(한 번만). */
+export async function loadStore(key: StoreKey): Promise<StoreData> {
+  const found = await readFile(filePath(key), key);
+  if (!found) return structuredClone(DEFAULTS);
+  if (found.plaintext) await updateStore(key, () => {});
+  return found.data;
 }
 
-async function write(file: string, data: StoreData) {
-  await fs.mkdir(path.dirname(file), { recursive: true, mode: 0o700 });
-  const tmp = `${file}.tmp`;
-  await fs.writeFile(tmp, JSON.stringify(data, null, 2), { mode: 0o600 });
-  await fs.rename(tmp, file);
+function write(key: StoreKey, data: StoreData) {
+  return writeJsonAtomic(filePath(key), encodeRecord(data, vaultKey(), key));
 }
 
 // 같은 사용자의 읽기-수정-쓰기를 직렬화해서 동시 요청이 서로의 변경을 덮어쓰지 않게 한다.
@@ -79,7 +92,7 @@ export function updateStore(key: StoreKey, fn: (d: StoreData) => void): Promise<
   const run = prev.then(async () => {
     const data = await read(key);
     fn(data);
-    await write(filePath(key), data);
+    await write(key, data);
     return data;
   });
   queues.set(key, run.catch(() => undefined));
@@ -96,8 +109,8 @@ export function deleteStore(key: StoreKey): Promise<void> {
 
 /** 사용자 파일이 없으면 예전 단일 저장소의 선택/설정/구독 목록을 가져온다(토큰은 옮기지 않음). */
 export async function migrateLegacy(key: StoreKey): Promise<void> {
-  if (await readFile(filePath(key))) return;
-  const legacy = await readFile(LEGACY_FILE());
+  if (await readFile(filePath(key), key)) return;
+  const legacy = (await readFile(LEGACY_FILE(), "legacy"))?.data;
   if (!legacy) return;
   await updateStore(key, (d) => {
     d.selected = legacy.selected;
@@ -105,6 +118,11 @@ export async function migrateLegacy(key: StoreKey): Promise<void> {
     d.channels = legacy.channels;
   });
   await fs.rename(LEGACY_FILE(), `${LEGACY_FILE()}.migrated`).catch(() => undefined);
+}
+
+/** 서버 시작 때 한 번: data/users 의 평문 토큰 파일을 모두 암호화한다. */
+export function encryptExistingTokens(): Promise<number> {
+  return migrateUsersDir(path.join(config.dataDir, "users"), vaultKey());
 }
 
 /** 구독 목록 뒤에 직접 추가한 채널을 붙인다. 나중에 구독한 채널은 구독 쪽으로만 보인다. */
