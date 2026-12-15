@@ -5,7 +5,7 @@ export default function PrivacyPage() {
   return (
     <main className="doc-page">
       <h1>개인정보처리방침 / Privacy Policy</h1>
-      <p className="byline">subtube (subtube.cycle1223.com) · 시행일 / Effective 2026-12-13</p>
+      <p className="byline">subtube (subtube.cycle1223.com) · 시행일 / Effective 2026-12-15</p>
 
       <p>
         subtube 는 YouTube API Services 를 사용합니다. subtube 를 사용하면{" "}
@@ -87,7 +87,54 @@ export default function PrivacyPage() {
         adheres to the Google API Services User Data Policy, including the Limited Use requirements.
       </p>
 
-      <h2>3. 쿠키 / Cookies</h2>
+      <h2>3. 데이터 보호 / How we protect your data</h2>
+      <p>
+        OAuth 토큰과 이메일 같은 민감한 정보는 다음과 같이 보호합니다. / We protect sensitive data such as OAuth
+        tokens and your email address as follows.
+      </p>
+      <ul>
+        <li>
+          <b>전송 중 암호화</b>: 모든 통신은 HTTPS(TLS)로만 오갑니다. 서버는 외부에 포트를 열지 않고 로컬 주소(127.0.0.1)에서만
+          듣고, 암호화된 Cloudflare Tunnel 을 거쳐서만 접속됩니다. Google API 호출도 모두 HTTPS 입니다. / <b>Encryption in
+          transit</b>: all traffic uses HTTPS (TLS) only. The server opens no public ports, listens only on 127.0.0.1 and
+          is reached only through an encrypted Cloudflare Tunnel. All Google API calls use HTTPS.
+        </li>
+        <li>
+          <b>저장 시 암호화</b>: 데이터는 전체 디스크 암호화(FileVault, AES-XTS)가 켜진 운영자 서버의 디스크에 저장됩니다. /{" "}
+          <b>Encryption at rest</b>: data is stored on the operator&apos;s server disk with full-disk encryption
+          (FileVault, AES-XTS) enabled.
+        </li>
+        <li>
+          <b>접근 제한</b>: 사용자 파일은 서버 프로세스 계정만 읽을 수 있고(파일 권한 600, 폴더 700), 운영자 외에는 서버에 접근할 수
+          없습니다. 운영자는 장애 대응이나 사용자의 삭제 요청 처리 외에는 사용자 데이터를 열람하지 않습니다. / <b>Access
+          control</b>: user files are readable only by the server process account (file mode 600, folder 700), and no one
+          but the operator can access the server. The operator does not look at user data except to fix a problem or to
+          handle a deletion request.
+        </li>
+        <li>
+          <b>토큰은 서버에만</b>: OAuth 토큰은 서버에서만 쓰고 브라우저나 앱으로 보내지 않으며 로그에 남기지 않습니다. 로그인할 때는
+          무작위 state 값으로 요청 위조를 막습니다. / <b>Tokens stay on the server</b>: OAuth tokens are used only on the
+          server, never sent to the browser or app, and never written to logs. Sign-in uses a random state value to
+          prevent request forgery.
+        </li>
+        <li>
+          <b>세션 보호</b>: 로그인 세션 쿠키는 HMAC-SHA256 으로 서명되어 위조할 수 없고, HttpOnly·Secure·SameSite=Lax 로
+          설정됩니다. / <b>Session protection</b>: the session cookie is signed with HMAC-SHA256 so it cannot be forged,
+          and is set HttpOnly, Secure and SameSite=Lax.
+        </li>
+        <li>
+          <b>최소 수집</b>: 기능에 필요한 정보만 저장하고, 연결을 해제하면 토큰을 Google 에서 철회한 뒤 파일을 즉시 지웁니다. /{" "}
+          <b>Data minimization</b>: we store only what the features need; when you disconnect, the token is revoked at
+          Google and your file is deleted immediately.
+        </li>
+        <li>
+          <b>사고 대응</b>: 데이터 유출이 확인되면 해당 토큰을 즉시 철회하고, 영향을 받은 사용자에게 지체 없이 이메일로 알립니다. /{" "}
+          <b>Incident response</b>: if a data breach is found, we revoke the affected tokens right away and notify affected
+          users by email without undue delay.
+        </li>
+      </ul>
+
+      <h2>4. 쿠키 / Cookies</h2>
       <p>
         로그인 상태를 유지하는 서명된 세션 쿠키 하나만 씁니다(HttpOnly, Secure). 추적·광고 쿠키는 없습니다. 재생에는
         YouTube 임베드 플레이어가 쓰이며 그 쿠키는 YouTube 정책을 따릅니다. / A single signed session cookie keeps you
@@ -95,7 +142,7 @@ export default function PrivacyPage() {
         YouTube&apos;s policy.
       </p>
 
-      <h2>4. 보관 기간과 삭제 / Retention and deletion</h2>
+      <h2>5. 보관 기간과 삭제 / Retention and deletion</h2>
       <p>
         저장한 정보는 계정을 연결해 두는 동안만 보관하고, 아래 방법 중 하나로 언제든 지울 수 있습니다. / We keep your
         data only while your account is connected, and you can delete it at any time in any of these ways.
@@ -130,7 +177,7 @@ export default function PrivacyPage() {
         </li>
       </ul>
 
-      <h2>5. 연락처 / Contact</h2>
+      <h2>6. 연락처 / Contact</h2>
       <p>hyunsh.cycle@gmail.com</p>
     </main>
   );
