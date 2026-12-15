@@ -1,0 +1,10 @@
+# /etc/cloudflared/subtube.yml 로 복사하고 <TUNNEL-ID> 를 `cloudflared tunnel create subtube` 출력값으로 바꾼다.
+# cycle1223.com 은 맥의 터널(cycle1223)에 그대로 두고, 이 VM 의 터널은 subtube 만 맡는다.
+tunnel: <TUNNEL-ID>
+credentials-file: /etc/cloudflared/<TUNNEL-ID>.json
+no-autoupdate: true
+
+ingress:
+  - hostname: subtube.cycle1223.com
+    service: http://127.0.0.1:3417
+  - service: http_status:404

@@ -102,6 +102,9 @@ On macOS you can keep it running with launchd. `deploy/com.cycle.subtube.plist` 
 After that, `./deploy/deploy.sh` rebuilds and restarts the service. It expects `.env.production.local` and Node from nvm
 (edit the `PATH` line in the script if your Node lives elsewhere).
 
+On Linux (systemd), `deploy/linux/` has a bootstrap script, systemd units for the app and a Cloudflare Tunnel, and a daily
+backup timer; [deploy/linux/README.md](../deploy/linux/README.md) walks through it (in Korean).
+
 ## Environment variables
 
 | Variable | Default | Meaning |
