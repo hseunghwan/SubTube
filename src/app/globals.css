@@ -2618,6 +2618,12 @@ a.guide-section-title.active {
   background: rgba(0, 0, 0, 0.6);
 }
 
+/* YouTube 가 자기 UI 를 띄우는 동안(시작·탐색 뒤 약 3초): 우리 층은 보이지 않고 탭도 YouTube 로 통과시킨다. */
+.pc-yield,
+.pc-yield * {
+  pointer-events: none !important;
+}
+
 .pc-top,
 .pc-center,
 .pc-bottom,
@@ -2902,44 +2908,6 @@ a.guide-section-title.active {
   display: grid;
   place-items: center;
   width: 24px;
-}
-
-/* 두 번 탭 ±10초: 누른 쪽 반을 둥글게 밝히고 화살표와 초를 띄운다(YouTube 앱). */
-.pc-ripple {
-  position: absolute;
-  top: 0;
-  bottom: 0;
-  width: 40%;
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  justify-content: center;
-  gap: 4px;
-  font-size: 12px;
-  font-weight: 500;
-  background: rgba(255, 255, 255, 0.15);
-  pointer-events: none;
-  animation: pc-ripple 0.7s ease-out forwards;
-}
-
-.pc-ripple-back {
-  left: 0;
-  border-radius: 0 50% 50% 0 / 0 100% 100% 0;
-}
-
-.pc-ripple-fwd {
-  right: 0;
-  border-radius: 50% 0 0 50% / 100% 0 0 100%;
-}
-
-@keyframes pc-ripple {
-  0%,
-  60% {
-    opacity: 1;
-  }
-  to {
-    opacity: 0;
-  }
 }
 
 /* 우리 컨테이너 전체 화면(브라우저 :fullscreen 이 자리·크기를 잡는다). 안드로이드 앱은 이때 가로로 돌린다. */
