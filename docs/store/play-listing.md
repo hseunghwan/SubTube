@@ -1,14 +1,23 @@
 # Google Play 등록정보 최종본
 
-2026-12-14 기준. Play Console 에 그대로 옮겨 적는 값만 모았다. 근거와 조사 내용은 [google-play.md](google-play.md).
+2026-12-15 기준. Play Console 에 옮겨 적은 값과 진행 상태. 근거와 조사 내용은 [google-play.md](google-play.md).
 
 ## 진행 상태
 
+오너 지시로 **모두 저장(임시)까지만** 했다. 검토 제출·출시는 하지 않았다.
+
 | 단계 | 상태 |
 | --- | --- |
-| AAB | `~/.subtube-android/release/subtube-1.0.1-vc2.aab` (versionCode 2, versionName 1.0.1, 업로드 키 서명 확인) |
-| 개발자 계정 | **없음.** ego-lite hyunsh.cycle 프로필에서 Play Console 을 열면 hyunsh.cycle@gmail.com, hah9298080@gmail.com 둘 다 '개발자 계정 만들기' 화면으로 간다(2026-12-14). 가입·결제·신원 확인은 오너가 한다 |
-| 앱 만들기 이후 | 계정이 생기면 아래 값으로 진행 |
+| 개발자 계정 | 개인 계정, 본인 확인·기기 확인·전화번호 인증 완료. 신규 개인 계정이라 비공개 테스트(12명·14일) 의무 있음 |
+| 앱 | `subtube` (com.cycle1223.subtube), 한국어 기본, 앱, 무료. 자동 보호(설치 프로그램 검사) 기본값 유지 |
+| AAB | `~/.subtube-android/release/subtube-1.0.1-vc2.aab` 를 비공개 테스트 - Alpha 버전 `2 (1.0.1)` 로 올려 저장 |
+| Play App Signing | Google 생성 앱 서명 키 사용 중. `release.jks` 는 업로드 키 |
+| 스토어 등록정보 | 한국어·영어(미국) 저장. 아이콘, 피처 그래픽, 휴대전화 스크린샷 4장(1080×1920) |
+| 앱 콘텐츠 | 개인정보처리방침, 로그인 세부정보, 광고 없음, 콘텐츠 등급, 타깃층 18+, 데이터 보안, 광고 ID 없음, 정부 앱 아님, 금융 없음, 건강 없음 저장 |
+| 남은 선언 | **앱 수준 판매자 상태**. 계정이 '판매자'로 선언돼 있어 앱마다 확인을 요구한다. 이것 때문에 검토 제출 버튼이 막혀 있다 |
+| 스토어 설정 | 카테고리 동영상 플레이어 및 편집기, 연락처 이메일·웹사이트 |
+| 비공개 테스트 트랙 | 국가 대한민국, 테스터 이메일 목록 `subtube testers`(1명), 버전 2 (1.0.1) 저장, 출시 노트 한·영 |
+| 제출 | 게시 개요 > **검토를 위해 변경사항 14개 제출** (오너가 누른다) |
 
 ## 앱 만들기
 
@@ -38,9 +47,9 @@
 | --- | --- |
 | 앱 아이콘 512×512 | `android/store/play-store-512.png` (지금 로고 그대로, 오너 결정) |
 | 피처 그래픽 1024×500 | `docs/store/assets/feature-graphic-1024x500.png` |
-| 휴대전화 스크린샷 1080×2400 | `docs/store/assets/screenshots/1-feed-light.png`, `2-channels.png`, `3-watch.png`, `4-feed-dark.png` |
+| 휴대전화 스크린샷 1080×1920 (9:16) | `docs/store/assets/screenshots/1-feed-light.png`, `2-channels.png`, `3-watch.png`, `4-feed-dark.png` |
 
-스크린샷은 subtube.cycle1223.com 을 360×800(DPR 3) 모바일 화면으로 찍었다. 앱은 같은 사이트를 WebView 로 띄우므로 화면이 같다.
+스크린샷은 subtube.cycle1223.com 을 360×640(DPR 3) 모바일 화면으로 찍었다. Play 가 휴대전화 스크린샷을 16:9·9:16 만 받아서 1080×2400 을 다시 찍었다. 앱은 같은 사이트를 WebView 로 띄우므로 화면이 같다.
 계정 버튼의 프로필 사진은 회색 원으로 가렸고, 이메일이 나오는 계정 메뉴는 찍지 않았다. 두 언어 모두 같은 스크린샷을 쓴다(UI 가 한국어).
 
 ## 앱 설정
@@ -68,13 +77,15 @@
 
 ### 앱 액세스 안내문(영문, 심사자용)
 
+Play Console 의 '로그인 세부정보 > 앱 액세스에 필요한 기타 정보'는 500자 제한이라 줄여서 넣었다. 사용자 이름·비밀번호는 비웠다.
+같은 화면에 "검토자는 계정을 만들거나 기존 계정을 사용할 수 없다"는 안내가 있어, 심사에서 테스트 계정을 요구받을 수 있다. 그러면 2단계 인증을 끈 심사용 Google 계정을 오너가 만들어 넣는다.
+
 ```
-This app requires Google sign-in. Any Google account that has a YouTube channel/subscriptions can be used; access is not restricted to specific accounts.
-1. Open the app and tap "Google 로그인" (Google sign-in). A Chrome Custom Tab opens the Google sign-in page.
-2. Sign in with any Google account and allow the YouTube permissions. You return to the app automatically.
-3. Open the menu (☰) → "채널 선택" (Pick channels) and check the subscriptions to show in the feed.
-4. Tap a video to play it with the official YouTube embedded player. Press Home during playback to continue in picture-in-picture.
-To remove all stored data: account menu → "연결 해제 및 데이터 삭제" (Disconnect and delete data).
+Sign in with Google. Any Google account that uses YouTube works; access is not limited to specific accounts and there is no app-specific password.
+1. Tap "Google 로그인", sign in in the Chrome Custom Tab, allow YouTube access; you return to the app.
+2. Menu (☰) > "채널 선택" (Pick channels): check subscriptions, or add a channel by @handle.
+3. Tap a video to play it; press Home to keep watching in picture-in-picture.
+Delete data: account menu > "연결 해제 및 데이터 삭제".
 ```
 
 ## Play App Signing
