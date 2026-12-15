@@ -15,6 +15,7 @@ import { isAndroidApp, reportPlayback } from "@/lib/androidApp";
 import { loadYouTubeApi, YT_STATE, type YTPlayer } from "@/lib/ytApi";
 import { embedUrl, IFRAME_ALLOW } from "./EmbedFrame";
 import { CloseIcon, ExpandIcon, PauseIcon, PlayIcon } from "./Icons";
+import PlayerControls from "./PlayerControls";
 
 /*
  * 시청 화면 플레이어와 미니 플레이어는 같은 iframe 하나다. iframe 은 레이아웃(루트) 아래 한 번만 만들고,
@@ -215,7 +216,7 @@ function PlayerHost({
   useEffect(() => {
     const host = frameRef.current!;
     const iframe = document.createElement("iframe");
-    iframe.src = embedUrl(session.embedId, session.start, { api: true });
+    iframe.src = embedUrl(session.embedId, session.start, { api: true, controls: false });
     iframe.title = "YouTube 동영상 플레이어";
     iframe.allow = IFRAME_ALLOW;
     iframe.allowFullscreen = true;
@@ -478,6 +479,7 @@ function PlayerHost({
     >
       <div className="mp-video" ref={videoRef}>
         <div className="mp-frame" ref={frameRef} />
+        {full && <PlayerControls key={session.embedId} player={player} state={state} fullscreenTarget={boxRef} />}
         {!full && (
           <div className="mp-scrim">
             <button type="button" className="mp-btn mp-expand" onClick={onExpand} aria-label="펼치기" title="펼치기">
