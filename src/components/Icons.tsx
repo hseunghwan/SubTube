@@ -105,17 +105,3 @@ export const ChevronDownIcon = ({ size = 24 }: P) => svg(size, <path d="m6 9 6 6
 /** 미니 플레이어 → 시청 화면으로 펼치기(왼쪽 위 화살표가 있는 창). */
 export const ExpandIcon = ({ size = 24 }: P) =>
   svg(size, <><rect x="3" y="5" width="18" height="14" rx="2" /><path d="M14 9h-4v4M10 9l5 5" /></>, false);
-export const FullscreenIcon = ({ size = 24 }: P) =>
-  svg(size, <path d="M4 9V4h5M15 4h5v5M20 15v5h-5M9 20H4v-5" />, false);
-export const FullscreenExitIcon = ({ size = 24 }: P) =>
-  svg(size, <path d="M9 4v5H4M20 9h-5V4M15 20v-5h5M4 15h5v5" />, false);
-export const SettingsIcon = ({ size = 24 }: P) =>
-  svg(
-    size,
-    <>
-      <circle cx="12" cy="12" r="3" />
-      <path d="M12 2.5v2.2M12 19.3v2.2M4.2 6.5l1.9 1.1M17.9 16.4l1.9 1.1M4.2 17.5l1.9-1.1M17.9 7.6l1.9-1.1" />
-      <circle cx="12" cy="12" r="7" />
-    </>,
-    false,
-  );
