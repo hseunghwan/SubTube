@@ -1,0 +1,36 @@
+# subtube 앱. bootstrap.sh 가 /etc/systemd/system/ 에 깐다.
+[Unit]
+Description=subtube (Next.js) on 127.0.0.1:3417
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+Type=simple
+User=subtube
+Group=subtube
+WorkingDirectory=/opt/subtube/app
+# 비밀 값은 /etc/subtube/subtube.env(저장소 밖, root:subtube 640)에 있고, 저장소의 .env.production.local 이 그 파일을 가리킨다.
+# Next 가 그 파일을 읽는다. 아래 값은 env 파일보다 우선한다(맥에서 가져온 SUBTUBE_DATA_DIR 경로를 덮어쓴다).
+Environment=NODE_ENV=production
+Environment=SUBTUBE_DATA_DIR=/var/lib/subtube
+Environment=HOME=/opt/subtube
+ExecStart=/usr/local/bin/node /opt/subtube/app/node_modules/next/dist/bin/next start -H 127.0.0.1 -p 3417
+Restart=always
+RestartSec=5
+
+# 하드닝: 쓸 수 있는 곳은 데이터 폴더와 Next 캐시뿐
+NoNewPrivileges=yes
+ProtectSystem=strict
+ReadWritePaths=/var/lib/subtube /opt/subtube/app/.next
+ProtectHome=yes
+PrivateTmp=yes
+PrivateDevices=yes
+ProtectKernelTunables=yes
+ProtectKernelModules=yes
+ProtectControlGroups=yes
+RestrictSUIDSGID=yes
+LockPersonality=yes
+UMask=0077
+
+[Install]
+WantedBy=multi-user.target
