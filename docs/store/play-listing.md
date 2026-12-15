@@ -9,7 +9,7 @@
 | 단계 | 상태 |
 | --- | --- |
 | 개발자 계정 | 개인 계정, 본인 확인·기기 확인·전화번호 인증 완료. 신규 개인 계정이라 비공개 테스트(12명·14일) 의무 있음 |
-| 앱 | `subtube` (com.cycle1223.subtube), 한국어 기본, 앱, 무료. 자동 보호(설치 프로그램 검사) 기본값 유지 |
+| 앱 | `SubTube` (com.cycle1223.subtube), 한국어 기본, 앱, 무료. 자동 보호(설치 프로그램 검사) 기본값 유지 |
 | AAB | `~/.subtube-android/release/subtube-1.0.2-vc3.aab` 를 비공개 테스트 - Alpha 버전 `3 (1.0.2)` 로 올려 저장(2 (1.0.1) 은 대체됨). 경고 1개: 네이티브 디버그 기호 미업로드(차단 아님) |
 | Play App Signing | Google 생성 앱 서명 키 사용 중. `release.jks` 는 업로드 키 |
 | 스토어 등록정보 | 한국어·영어(미국) 저장. 아이콘, 피처 그래픽, 휴대전화 스크린샷 4장(1080×1920) |
@@ -23,7 +23,7 @@
 
 | 항목 | 값 |
 | --- | --- |
-| 앱 이름 | subtube |
+| 앱 이름 | SubTube |
 | 기본 언어 | 한국어 – ko-KR |
 | 앱 또는 게임 | 앱 |
 | 무료 또는 유료 | 무료 |
@@ -32,12 +32,12 @@
 ## 스토어 등록정보
 
 ### 한국어(기본)
-- 앱 이름: `subtube`
+- 앱 이름: `SubTube`
 - 짧은 설명: `구독 채널 중 고른 곳의 새 영상만 모아 보는 피드. 알고리즘 추천 없이.`
 - 자세한 설명: [google-play.md §11 자세한 설명 — 한국어](google-play.md#자세한-설명--한국어) 그대로
 
 ### English (en-US)
-- App name: `subtube`
+- App name: `SubTube`
 - Short description: `New videos from only the subscriptions you pick. No recommendations.`
 - Full description: [google-play.md §11 Full description — English](google-play.md#자세한-설명--english) 그대로
 
@@ -73,7 +73,7 @@
 | 연락처 이메일 | hyunsh.cycle@gmail.com |
 | 웹사이트 | https://subtube.cycle1223.com |
 
-카테고리 이유: subtube 가 하는 일은 구독 영상 목록을 보여 주고 공식 임베드 플레이어로 재생하는 것이다. 자체 콘텐츠를 만들지 않으므로 '엔터테인먼트'(콘텐츠·스트리밍 서비스, 게임성 앱이 섞인 범주)보다 '동영상 플레이어 및 편집기'가 기능을 더 정확히 설명하고, 검색하는 사용자 기대(재생 도구)와도 맞는다.
+카테고리 이유: SubTube 가 하는 일은 구독 영상 목록을 보여 주고 공식 임베드 플레이어로 재생하는 것이다. 자체 콘텐츠를 만들지 않으므로 '엔터테인먼트'(콘텐츠·스트리밍 서비스, 게임성 앱이 섞인 범주)보다 '동영상 플레이어 및 편집기'가 기능을 더 정확히 설명하고, 검색하는 사용자 기대(재생 도구)와도 맞는다.
 
 ### 앱 액세스 안내문(영문, 심사자용)
 

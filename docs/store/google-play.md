@@ -13,16 +13,16 @@
 | 조직 계정 | D-U-N-S 없이는 못 만든다. 발급 최대 30일(무료). 테스트 의무가 없다 | 같은 문서 |
 | 안드로이드 개발자 인증 | 2026-09-30 부터 브라질·인도네시아·싱가포르·태국 먼저, 2027 전 세계. Play 앱은 자동 등록 | https://developer.android.com/developer-verification |
 
-**개인 vs 조직**: 개인 계정은 판매자 정보로 실명·주소가 공개될 수 있고(트레이더로 신고하면) 아래 테스트 의무가 붙는다. 조직은 사업자 + D-U-N-S 가 필요하다. subtube 는 무료·무광고라 개인 계정이 맞다.
+**개인 vs 조직**: 개인 계정은 판매자 정보로 실명·주소가 공개될 수 있고(트레이더로 신고하면) 아래 테스트 의무가 붙는다. 조직은 사업자 + D-U-N-S 가 필요하다. SubTube 는 무료·무광고라 개인 계정이 맞다.
 
 ## 2. 신규 개인 계정의 비공개 테스트 의무
 
 https://support.google.com/googleplay/android-developer/answer/14151465
 - 2023-11-13 이후 만든 개인 계정은 프로덕션 전에 비공개 테스트를 해야 한다: "a minimum of 12 testers who have been opted in continuously for at least 14 days".
 - 그다음 대시보드에서 프로덕션 액세스를 신청한다. 질문: 테스터 모집 난이도, 참여도, 피드백 요약, 대상 사용자, 가치, 첫해 예상 설치 수, 테스트로 바꾼 점, 출시 준비 판단 근거. 검토는 "usually takes seven days or less".
-- 로그인이 필요한 앱은 심사용 로그인 정보를 줘야 한다. subtube 는 Google 로그인이라 **심사용 Google 계정**(구독 채널이 몇 개 있는 계정)을 따로 만들어 둔다. 2단계 인증이 걸리면 심사자가 못 들어온다.
+- 로그인이 필요한 앱은 심사용 로그인 정보를 줘야 한다. SubTube 는 Google 로그인이라 **심사용 Google 계정**(구독 채널이 몇 개 있는 계정)을 따로 만들어 둔다. 2단계 인증이 걸리면 심사자가 못 들어온다.
 - 테스터 12명은 Google 계정(그룹 이메일 가능)으로 opt-in 하고 14일 내내 유지돼야 한다. 줄면 기간이 멈추거나 다시 시작된다는 사례가 많다. 여유 있게 15~20명을 모은다.
-- 테스터도 subtube 에 로그인하려면 Google OAuth 가 검증돼 있거나 OAuth 동의 화면의 테스트 사용자 목록에 있어야 한다.
+- 테스터도 SubTube 에 로그인하려면 Google OAuth 가 검증돼 있거나 OAuth 동의 화면의 테스트 사용자 목록에 있어야 한다.
 
 ## 3. AAB 와 Play App Signing
 
@@ -41,7 +41,7 @@ https://developer.android.com/google/play/requirements/target-sdk
 
 - 데이터를 수집하지 않아도 양식을 내야 하고, 개인정보처리방침 URL 이 필요하다. https://support.google.com/googleplay/android-developer/answer/10787469
 - 앱에서 계정을 만들 수 있으면 **계정 삭제 요청 웹 링크**가 필요하다(앱 안 삭제와 별도). https://support.google.com/googleplay/android-developer/answer/13327111
-  subtube 는 Google 로그인으로 서버에 사용자 파일을 만드므로 해당된다. `https://subtube.cycle1223.com/privacy` 의 '보관 기간과 삭제' 절을 링크하거나, 로그인 후 바로 삭제 버튼으로 가는 `/account/delete` 같은 페이지를 만들어 두면 좋다.
+  SubTube 는 Google 로그인으로 서버에 사용자 파일을 만드므로 해당된다. `https://subtube.cycle1223.com/privacy` 의 '보관 기간과 삭제' 절을 링크하거나, 로그인 후 바로 삭제 버튼으로 가는 `/account/delete` 같은 페이지를 만들어 두면 좋다.
 - 개인정보처리방침: `https://subtube.cycle1223.com/privacy` (이미 있음).
 
 ### 데이터 보안 답안 초안
@@ -87,7 +87,7 @@ https://developer.android.com/google/play/requirements/target-sdk
 | 질문 | 답 | 이유 |
 | --- | --- | --- |
 | 카테고리 | 그 밖의 모든 앱 유형(게임·소셜 아님) | 피드 리더 + 동영상 재생 |
-| 폭력·성·언어·약물·도박 등 앱 자체 콘텐츠 | 아니요 | subtube 가 만든 콘텐츠는 UI 뿐 |
+| 폭력·성·언어·약물·도박 등 앱 자체 콘텐츠 | 아니요 | SubTube 가 만든 콘텐츠는 UI 뿐 |
 | 사용자 간 상호작용·콘텐츠 공유 | 아니요 | 댓글 작성·메시지·공개 프로필 없음. 고정 댓글은 읽기만 |
 | 사용자 위치 공유 | 아니요 | |
 | 디지털 상품 구매 | 아니요 | |
@@ -118,12 +118,12 @@ https://support.google.com/googleplay/android-developer/answer/9866151 , 글자 
 ## 8. WebView 앱 정책
 
 - 스팸 정책 'Webviews and Affiliate Spam': "apps whose primary purpose is to drive affiliate traffic to a website" 와 "provide a webview of a website without permission from the website owner or administrator" 를 막는다. 같은 문서 'Repetitive Content': "We don't allow apps that merely provide the same experience as other apps already on Google Play." https://support.google.com/googleplay/android-developer/answer/9899034
-  → subtube 는 오너 자신의 사이트라 '허락 없는 WebView' 에는 해당하지 않는다.
+  → SubTube 는 오너 자신의 사이트라 '허락 없는 WebView' 에는 해당하지 않는다.
 - 기능·콘텐츠·UX 정책: "We do not allow apps that only have limited functionality and content." https://support.google.com/googleplay/android-developer/answer/9898783
 - JavaScript 인터페이스로 신뢰할 수 없는 웹 콘텐츠를 여는 WebView 금지(기기·네트워크 악용 정책). https://support.google.com/googleplay/android-developer/answer/9888379
   → `SubtubeAndroid` 브리지는 이 사이트 출처의 메인 프레임에만 들어가고, 외부 이동은 브라우저로 넘긴다(android/README.md). 충족.
 
-subtube 가 '웹사이트만 감싼 앱' 이 아니라는 근거(프로덕션 신청서·심사 메모에 쓴다)
+SubTube 가 '웹사이트만 감싼 앱' 이 아니라는 근거(프로덕션 신청서·심사 메모에 쓴다)
 - 홈으로 나가면 PIP 로 이어 보기(웹으로는 불가능, android/README.md 첫 줄)
 - Custom Tab 로그인 + PKCE 방식 일회용 코드로 앱 세션 연결
 - 시스템 뒤로 가기·전체 화면 회전·PIP 재생/일시정지 버튼 등 네이티브 처리
@@ -132,22 +132,22 @@ subtube 가 '웹사이트만 감싼 앱' 이 아니라는 근거(프로덕션 �
 ## 9. YouTube 콘텐츠·상표 관련 Play 정책
 
 - 지식재산권: 혼동을 일으키는 상표 사용은 정지될 수 있다("likely to cause confusion"). 저작권 콘텐츠를 허가 없이 내려받게 하는 스트리밍 앱 금지. https://support.google.com/googleplay/android-developer/answer/9888072
-  → subtube 는 다운로드가 없고 공식 임베드 플레이어만 쓴다.
+  → SubTube 는 다운로드가 없고 공식 임베드 플레이어만 쓴다.
 - 사칭: 다른 회사와 관계를 암시하는 아이콘·이름 금지. https://support.google.com/googleplay/android-developer/answer/9888374
   → **지금 아이콘이 가장 큰 거절 사유가 될 것.** youtube-policy.md 참고.
-- Play 정책 문서에 YouTube 를 직접 이름 붙인 조항은 찾지 못했다. 다만 YouTube(Google)의 신고로 내려가는 사례가 흔하다(백그라운드 재생·광고 차단 앱). subtube 는 둘 다 하지 않는다.
+- Play 정책 문서에 YouTube 를 직접 이름 붙인 조항은 찾지 못했다. 다만 YouTube(Google)의 신고로 내려가는 사례가 흔하다(백그라운드 재생·광고 차단 앱). SubTube 는 둘 다 하지 않는다.
 
 ## 10. 거절 위험과 대응
 
 | 위험 | 가능성 | 대응 |
 | --- | --- | --- |
 | 아이콘이 YouTube 와 비슷(사칭·IP) | 높음 | 제출 전에 아이콘·대표색 교체 |
-| 스크린샷·화면이 YouTube 와 같아 보임 | 중~높음 | 고유한 색·헤더, 스크린샷에 subtube 기능(채널 고르기) 강조 |
+| 스크린샷·화면이 YouTube 와 같아 보임 | 중~높음 | 고유한 색·헤더, 스크린샷에 SubTube 기능(채널 고르기) 강조 |
 | 최소 기능/WebView 래퍼 | 중 | 위의 네이티브 기능 목록을 신청서·심사 메모에 적기, 필요하면 기능 추가 |
 | 심사자가 로그인 못 함(OAuth 미검증, 2FA) | 중 | OAuth 검증 완료 후 제출, 심사용 계정 제공, '앱 액세스' 항목에 절차 설명 |
 | 프로덕션 신청 거절(테스트 부실) | 중 | 테스터 15명 이상, 14일 동안 실제 사용·피드백 기록, 피드백 반영 버전 1번 이상 올리기 |
 | PIP 가 YouTube 정책 회색지대 | 낮~중 | 등록정보에 "백그라운드 재생" 류 문구 금지, 백그라운드 시 정지 유지 |
-| 이름 "subtube" | 낮~중 | 설명에 비공식 앱임을 명시, 필요하면 개명 |
+| 이름 "SubTube" | 낮~중 | 설명에 비공식 앱임을 명시, 필요하면 개명 |
 
 ## 11. 등록정보 초안
 

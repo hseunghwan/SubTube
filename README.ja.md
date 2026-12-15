@@ -1,10 +1,10 @@
 <p align="center">
   <a href="https://subtube.cycle1223.com">
-    <img src="public/icons/logo-mark.svg" alt="subtube ロゴ" width="120">
+    <img src="public/icons/logo-mark.svg" alt="SubTube ロゴ" width="120">
   </a>
 </p>
 
-<h1 align="center">subtube</h1>
+<h1 align="center">SubTube</h1>
 
 <p align="center">
   <b>選んだチャンネルだけが並ぶ YouTube 登録チャンネルフィード。</b><br>
@@ -30,7 +30,7 @@
 </p>
 
 <p align="center">
-  <img src="docs/screenshots/feed-dark.png" alt="subtube のフィード(ダークテーマ)" width="900">
+  <img src="docs/screenshots/feed-dark.png" alt="SubTube のフィード(ダークテーマ)" width="900">
 </p>
 
 ## なぜ作ったのか
@@ -39,7 +39,7 @@ YouTube の登録チャンネルフィードには、これまでに登録した
 本当に学びたい数チャンネルだけを見たいときもありますが、ほかの登録を解除したり、そのためだけに Google アカウントを
 新しく作ったりはしたくありません。
 
-subtube は Google アカウントでログインして登録チャンネルの一覧を読み込み、フィードに入れるチャンネルにチェックを付けられるようにします。
+SubTube は Google アカウントでログインして登録チャンネルの一覧を読み込み、フィードに入れるチャンネルにチェックを付けられるようにします。
 選んだチャンネルの最新動画が見慣れた YouTube 風のグリッドで並び、実際の登録チャンネルは一切変わりません。
 
 画面は YouTube ウェブ版のレイアウト(余白、サイズ、色)を実測して再現しているので、いつもどおりの感覚で使えます。
@@ -165,12 +165,12 @@ docs/             セルフホスティングガイド、デザインメモ、�
 
 ## プライバシー
 
-subtube は登録チャンネルの一覧、選んだチャンネル、設定を、ログインしたサーバーにユーザーごとに保存するだけです。
+SubTube は登録チャンネルの一覧、選んだチャンネル、設定を、ログインしたサーバーにユーザーごとに保存するだけです。
 登録チャンネルを変更することはありません。高評価・低評価や再生リストへの保存は、ボタンを押したときだけ行います。
 Google アカウントからいつでもアクセス権を取り消せ、「連携解除とデータ削除」で保存されたファイルはすぐに削除されます。
 公開インスタンスの[プライバシーポリシー](https://subtube.cycle1223.com/privacy)もご覧ください。
 
-subtube は YouTube および Google とは関係がなく、これらによって承認されたものでもありません。
+SubTube は YouTube および Google とは関係がなく、これらによって承認されたものでもありません。
 
 ## コントリビュート
 
@@ -179,7 +179,7 @@ Issue とプルリクエストを歓迎します。開発環境の準備は [CON
 
 ## ライセンス
 
-subtube はオープンソースではなく、<b>ソースコード公開型(source-available)</b>のソフトウェアです。
+SubTube はオープンソースではなく、<b>ソースコード公開型(source-available)</b>のソフトウェアです。
 [PolyForm Noncommercial License 1.0.0](LICENSE) のもとで提供しており、個人利用、研究、慈善団体・学校・公的機関での利用を含め、
 非商用目的であれば自由に使用、改変、共有できます。
 
