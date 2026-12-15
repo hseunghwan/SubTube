@@ -55,7 +55,7 @@
 | 뉴스 앱 | 아니요 |
 | 코로나19 접촉자 추적·상태 앱 | 해당 없음 |
 | 데이터 보안 | [google-play.md §5](google-play.md#데이터-보안-답안-초안) 답안 |
-| 계정 삭제 URL | https://subtube.cycle1223.com/privacy (4. 보관 기간과 삭제) |
+| 계정 삭제 URL | https://subtube.cycle1223.com/privacy (5. 보관 기간과 삭제) |
 | 정부 앱 | 아니요 |
 | 금융 기능 | 해당 없음 |
 | 건강 앱 | 해당 없음 |
