@@ -2597,6 +2597,374 @@ a.guide-section-title.active {
   }
 }
 
+/* ---------- 시청 화면 플레이어 컨트롤 (components/PlayerControls.tsx) ----------
+   YouTube 앱 세로 시청 화면 모양: 누르면 rgba(0,0,0,.6) 가 깔리며 가운데 재생/일시정지(64px 원),
+   오른쪽 위 음소거·자막·설정(40px), 왼쪽 아래 "현재 / 전체" 12px, 오른쪽 아래 전체 화면,
+   맨 아래 진행바(3px, 재생분 빨강·버퍼 흰색 .4, 동그라미 12px). 재생 중 3초 뒤 사라진다.
+   YouTube 플레이어는 controls=0 이고, 자르거나 가리지 않는다(정책). */
+.pc {
+  position: absolute;
+  inset: 0;
+  z-index: 1;
+  border-radius: inherit;
+  color: #fff;
+  -webkit-tap-highlight-color: transparent;
+  user-select: none;
+  -webkit-user-select: none;
+  transition: background-color 150ms cubic-bezier(0.4, 0, 0.2, 1);
+}
+
+.pc-on {
+  background: rgba(0, 0, 0, 0.6);
+}
+
+.pc-top,
+.pc-center,
+.pc-bottom,
+.pc-seek {
+  opacity: 0;
+  visibility: hidden;
+  transition: opacity 150ms cubic-bezier(0.4, 0, 0.2, 1), visibility 0s linear 150ms;
+}
+
+.pc-on .pc-top,
+.pc-on .pc-center,
+.pc-on .pc-bottom,
+.pc-on .pc-seek {
+  opacity: 1;
+  visibility: visible;
+  transition: opacity 150ms cubic-bezier(0.4, 0, 0.2, 1);
+}
+
+.pc-top {
+  position: absolute;
+  top: 4px;
+  right: 4px;
+  display: flex;
+  align-items: center;
+}
+
+.pc-btn {
+  display: grid;
+  place-items: center;
+  width: 40px;
+  height: 40px;
+  padding: 0;
+  border: 0;
+  border-radius: 50%;
+  background: none;
+  color: inherit;
+  cursor: pointer;
+}
+
+.pc-btn:focus-visible,
+.pc-center:focus-visible {
+  outline: 2px solid #fff;
+  outline-offset: -2px;
+}
+
+.pc-volume {
+  display: none;
+  width: 72px;
+  margin: 0 8px 0 0;
+  accent-color: #fff;
+  cursor: pointer;
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .pc-volume {
+    display: block;
+  }
+
+  .pc-btn:hover {
+    background: rgba(255, 255, 255, 0.1);
+  }
+}
+
+.pc-center {
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  width: 64px;
+  height: 64px;
+  margin: -32px 0 0 -32px;
+  display: grid;
+  place-items: center;
+  padding: 0;
+  border: 0;
+  border-radius: 50%;
+  background: rgba(0, 0, 0, 0.3);
+  color: inherit;
+  cursor: pointer;
+}
+
+.pc-bottom {
+  position: absolute;
+  left: 12px;
+  right: 4px;
+  bottom: 14px;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  pointer-events: none;
+}
+
+.pc-bottom > * {
+  pointer-events: auto;
+}
+
+.pc-time {
+  font-size: 12px;
+  line-height: 16px;
+  font-weight: 500;
+  font-variant-numeric: tabular-nums;
+  text-shadow: 0 0 2px rgba(0, 0, 0, 0.5);
+}
+
+.pc-time-dur {
+  color: rgba(255, 255, 255, 0.7);
+}
+
+.pc-rate {
+  font-size: 12px;
+  font-weight: 500;
+  padding: 0 6px;
+  border-radius: 4px;
+  background: rgba(255, 255, 255, 0.2);
+}
+
+.pc-fs {
+  margin-left: auto;
+}
+
+/* 진행바: 누르기 쉽게 24px 높이의 투명 영역, 막대는 맨 아래 3px */
+.pc-seek {
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: -9px;
+  height: 24px;
+  cursor: pointer;
+  touch-action: none;
+}
+
+.pc-seek-track {
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 9px;
+  height: 3px;
+  background: rgba(255, 255, 255, 0.2);
+  transition: height 100ms;
+}
+
+.pc-seeking .pc-seek-track {
+  height: 5px;
+}
+
+.pc-seek-buf,
+.pc-seek-played {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  left: 0;
+}
+
+.pc-seek-buf {
+  background: rgba(255, 255, 255, 0.4);
+}
+
+.pc-seek-played {
+  background: var(--brand);
+}
+
+.pc-seek-dot {
+  position: absolute;
+  bottom: 4.5px;
+  width: 12px;
+  height: 12px;
+  margin-left: -6px;
+  border-radius: 50%;
+  background: var(--brand);
+  transition: transform 100ms;
+}
+
+.pc-seeking .pc-seek-dot {
+  transform: scale(1.5);
+}
+
+.mp-full .mp-video {
+  overflow: visible;
+}
+
+.mp-full .mp-frame {
+  border-radius: inherit;
+  overflow: hidden;
+}
+
+/* 설정(재생 속도) 메뉴: 넓은 화면은 플레이어 안 오른쪽 위 팝업(youtube.com), 좁은 화면은 화면 아래 시트(YouTube 앱).
+   시트는 플레이어 밖(아래쪽 페이지 위)에 떠서 영상을 가리지 않는다. */
+.pc-menu {
+  position: absolute;
+  top: 48px;
+  right: 8px;
+  max-height: calc(100% - 56px);
+  min-width: 160px;
+  overflow-y: auto;
+  padding: 8px 0;
+  border-radius: 12px;
+  background: rgba(28, 28, 28, 0.9);
+  box-shadow: 0 4px 32px rgba(0, 0, 0, 0.3);
+  z-index: 2;
+}
+
+.pc-menu-catcher {
+  display: none;
+}
+
+@media (max-width: 656px) {
+  .mp-full .pc-menu {
+    position: fixed;
+    top: auto;
+    left: 8px;
+    right: 8px;
+    bottom: calc(8px + env(safe-area-inset-bottom));
+    max-height: 60vh;
+    padding: 8px 0 12px;
+    border-radius: 12px;
+    background: var(--menu-bg);
+    color: var(--text);
+    box-shadow: 0 4px 32px rgba(0, 0, 0, 0.3);
+    animation: pc-sheet-in 0.2s cubic-bezier(0.05, 0, 0, 1);
+  }
+
+  .mp-full .pc-menu .pc-menu-item {
+    height: 48px;
+    padding-left: 16px;
+    color: var(--text);
+    font-size: 16px;
+  }
+
+  .mp-full .pc-menu .pc-menu-title {
+    padding: 8px 16px;
+    font-size: 14px;
+    color: var(--text-2);
+  }
+
+  .mp-full .pc-menu .pc-menu-item:hover {
+    background: var(--tonal-hover);
+  }
+
+  /* 시트 밖을 누르면 닫는다(투명, 화면을 덮어 보이게 하지 않는다). */
+  .mp-full .pc-menu-catcher {
+    display: block;
+    position: fixed;
+    inset: 0;
+    z-index: 1;
+  }
+}
+
+@keyframes pc-sheet-in {
+  from {
+    transform: translateY(100%);
+  }
+}
+
+.pc-menu-title {
+  padding: 4px 16px 8px;
+  font-size: 12px;
+  color: rgba(255, 255, 255, 0.7);
+}
+
+.pc-menu-item {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  width: 100%;
+  height: 36px;
+  padding: 0 16px 0 8px;
+  border: 0;
+  background: none;
+  color: #fff;
+  font: inherit;
+  font-size: 14px;
+  text-align: left;
+  cursor: pointer;
+}
+
+.pc-menu-item:hover,
+.pc-menu-item:focus-visible {
+  background: rgba(255, 255, 255, 0.1);
+  outline: none;
+}
+
+.pc-menu-check {
+  display: grid;
+  place-items: center;
+  width: 24px;
+}
+
+/* 두 번 탭 ±10초: 누른 쪽 반을 둥글게 밝히고 화살표와 초를 띄운다(YouTube 앱). */
+.pc-ripple {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  width: 40%;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 4px;
+  font-size: 12px;
+  font-weight: 500;
+  background: rgba(255, 255, 255, 0.15);
+  pointer-events: none;
+  animation: pc-ripple 0.7s ease-out forwards;
+}
+
+.pc-ripple-back {
+  left: 0;
+  border-radius: 0 50% 50% 0 / 0 100% 100% 0;
+}
+
+.pc-ripple-fwd {
+  right: 0;
+  border-radius: 50% 0 0 50% / 100% 0 0 100%;
+}
+
+@keyframes pc-ripple {
+  0%,
+  60% {
+    opacity: 1;
+  }
+  to {
+    opacity: 0;
+  }
+}
+
+/* 우리 컨테이너 전체 화면(브라우저 :fullscreen 이 자리·크기를 잡는다). 안드로이드 앱은 이때 가로로 돌린다. */
+.mp:fullscreen {
+  background: #000;
+}
+
+.mp:fullscreen .mp-video {
+  width: 100%;
+  height: 100%;
+  border-radius: 0;
+}
+
+.mp:fullscreen .pc-bottom {
+  bottom: 24px;
+  left: 24px;
+  right: 16px;
+}
+
+.mp:fullscreen .pc-seek {
+  bottom: 4px;
+  left: 16px;
+  right: 16px;
+}
+
 /* 시청 화면을 끌어 내리는 동안 브라우저의 당겨서 새로고침이 끼어들지 않게 */
 html:has(.app.is-watch) {
   overscroll-behavior-y: none;
@@ -2639,6 +3007,7 @@ html.pip .mp-video {
 }
 
 html.pip .mp-scrim,
+html.pip .pc,
 html.pip .mp-info,
 html.pip .mp-actions,
 html.pip .mp-progress {

@@ -12,6 +12,14 @@ export type YTPlayer = {
   getDuration(): number;
   getPlayerState(): number;
   destroy(): void;
+  seekTo(seconds: number, allowSeekAhead: boolean): void;
+  getVolume(): number;
+  setVolume(volume: number): void;
+  getPlaybackRate(): number;
+  setPlaybackRate(rate: number): void;
+  getAvailablePlaybackRates(): number[];
+  /** 0~1, 버퍼링된 비율(진행바의 회색 부분) */
+  getVideoLoadedFraction(): number;
   /** 자막 모듈: loadModule("captions") 로 켜고 unloadModule("captions") 로 끈다. */
   loadModule(name: string): void;
   unloadModule(name: string): void;
