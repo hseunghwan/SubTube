@@ -1,25 +1,25 @@
-export const metadata = { title: "이용약관 · subtube" };
+export const metadata = { title: "이용약관 · SubTube" };
 
 export default function TermsPage() {
   return (
     <main className="doc-page">
       <h1>이용약관 / Terms of Service</h1>
-      <p className="byline">subtube (subtube.cycle1223.com) · 시행일 / Effective 2026-12-13</p>
+      <p className="byline">SubTube (subtube.cycle1223.com) · 시행일 / Effective 2026-12-13</p>
 
       <h2>1. 서비스</h2>
       <p>
-        subtube 는 사용자의 YouTube 구독 채널 중 사용자가 고른 채널의 최신 영상을 모아 보여주는 무료 웹 서비스입니다.
-        영상은 YouTube 공식 임베드 플레이어로 재생되며, subtube 는 영상을 저장하거나 다시 배포하지 않습니다.
+        SubTube 는 사용자의 YouTube 구독 채널 중 사용자가 고른 채널의 최신 영상을 모아 보여주는 무료 웹 서비스입니다.
+        영상은 YouTube 공식 임베드 플레이어로 재생되며, SubTube 는 영상을 저장하거나 다시 배포하지 않습니다.
       </p>
       <p lang="en">
-        subtube is a free web service that shows recent videos from the YouTube channels you subscribe to and choose to
-        include. Videos play in the official YouTube embedded player; subtube never stores or redistributes video
+        SubTube is a free web service that shows recent videos from the YouTube channels you subscribe to and choose to
+        include. Videos play in the official YouTube embedded player; SubTube never stores or redistributes video
         content.
       </p>
 
       <h2>2. YouTube 약관 / YouTube Terms</h2>
       <p>
-        subtube 는 YouTube API Services 를 사용합니다. subtube 를 사용하면{" "}
+        SubTube 는 YouTube API Services 를 사용합니다. SubTube 를 사용하면{" "}
         <a href="https://www.youtube.com/t/terms" target="_blank" rel="noreferrer">
           YouTube 서비스 약관(YouTube Terms of Service)
         </a>
@@ -29,13 +29,13 @@ export default function TermsPage() {
         </a>
         을 따릅니다.
       </p>
-      <p lang="en">By using subtube you agree to be bound by the YouTube Terms of Service linked above.</p>
+      <p lang="en">By using SubTube you agree to be bound by the YouTube Terms of Service linked above.</p>
 
       <h2>3. 이용 자격 / Eligibility</h2>
       <p>
         이메일 인증이 끝난 Google 계정이면 누구나 쓸 수 있습니다. 서비스와 공유 API 할당량을 지키기 위해 계정별 요청 수를
         제한하며, 자동화된 대량 요청이나 남용이 확인되면 해당 계정의 이용을 막을 수 있습니다. / Anyone with a verified
-        Google account can use subtube. Requests are rate-limited per account to protect the service and its shared API
+        Google account can use SubTube. Requests are rate-limited per account to protect the service and its shared API
         quota, and accounts that send automated bulk requests or otherwise abuse the service may be blocked.
       </p>
 
@@ -43,7 +43,7 @@ export default function TermsPage() {
       <p>
         계정 메뉴의 &lsquo;연결 해제 및 데이터 삭제&rsquo;를 누르면 Google 권한이 철회되고 서버에 저장된 내 데이터가 모두
         삭제됩니다. 자세한 내용은 <a href="/privacy">개인정보처리방침</a>을 보세요. / &ldquo;Disconnect and delete
-        data&rdquo; in the account menu revokes subtube&apos;s Google access and deletes all data stored for your account.
+        data&rdquo; in the account menu revokes SubTube&apos;s Google access and deletes all data stored for your account.
         See the <a href="/privacy">Privacy Policy</a>.
       </p>
 

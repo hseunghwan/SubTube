@@ -10,7 +10,7 @@ export default function Landing({ authError }: { authError?: string }) {
       )}
       <div className="landing-hero">
         <Logo size={104} />
-        <h1>subtube</h1>
+        <h1>SubTube</h1>
         <p className="landing-lead">
           YouTube 구독은 그대로 두고, 내가 고른 채널의 새 영상만 모아 보는 피드.
           <br />
@@ -35,10 +35,10 @@ export default function Landing({ authError }: { authError?: string }) {
           <h2>How it works</h2>
           <ol>
             <li>
-              Sign in with Google. subtube reads your YouTube subscription list (scope <code>youtube.force-ssl</code>).
+              Sign in with Google. SubTube reads your YouTube subscription list (scope <code>youtube.force-ssl</code>).
             </li>
             <li>Pick which subscribed channels belong in your feed. Your subscriptions are never changed.</li>
-            <li>Only when you tap the button, subtube likes or dislikes a video or saves it to one of your playlists.</li>
+            <li>Only when you tap the button, SubTube likes or dislikes a video or saves it to one of your playlists.</li>
             <li>Recent videos from the picked channels appear in a grid and play in the official YouTube embedded player.</li>
           </ol>
         </div>

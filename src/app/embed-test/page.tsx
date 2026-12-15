@@ -1,6 +1,6 @@
 import EmbedFrame from "@/components/EmbedFrame";
 
-export const metadata = { title: "임베드 확인 · subtube" };
+export const metadata = { title: "임베드 확인 · SubTube" };
 
 // 임베드 플레이어가 로그인/Premium 상태로 광고 없이 나오는지 직접 확인하는 페이지.
 // 예: /embed-test?v=dQw4w9WgXcQ
