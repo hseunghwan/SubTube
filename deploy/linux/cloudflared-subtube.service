@@ -1,0 +1,20 @@
+# subtube 전용 Cloudflare Tunnel. 설정은 /etc/cloudflared/subtube.yml (cloudflared-subtube.yml 예시 참고).
+[Unit]
+Description=Cloudflare Tunnel for subtube
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+Type=notify
+User=cloudflared
+Group=cloudflared
+ExecStart=/usr/local/bin/cloudflared --no-autoupdate tunnel --config /etc/cloudflared/subtube.yml run
+Restart=always
+RestartSec=5
+NoNewPrivileges=yes
+ProtectSystem=strict
+ProtectHome=yes
+PrivateTmp=yes
+
+[Install]
+WantedBy=multi-user.target

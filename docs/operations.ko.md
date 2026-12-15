@@ -1,7 +1,7 @@
 # subtube.cycle1223.com 운영 메모
 
 공개 인스턴스 https://subtube.cycle1223.com 을 운영하는 방법이다. 직접 설치하려면 [self-hosting.md](self-hosting.md)를 본다.
-맥 미니에서 상시 실행하고 Cloudflare Tunnel 로 공개한다.
+맥 미니에서 상시 실행하고 Cloudflare Tunnel 로 공개한다. Oracle Cloud VM 으로 옮기는 순서는 [deploy/linux/README.md](../deploy/linux/README.md).
 
 | 구성 | 위치 |
 | --- | --- |

@@ -1,0 +1,7 @@
+[Unit]
+Description=Back up subtube data (/var/lib/subtube)
+
+[Service]
+Type=oneshot
+ExecStart=/usr/local/sbin/subtube-backup
+Nice=10
