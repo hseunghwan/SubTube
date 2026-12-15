@@ -70,12 +70,12 @@ export default function PrivacyPage() {
       </ul>
       <p>
         이 정보는 운영자의 서버에 사용자별 파일로만 저장되고(접근 권한 600), 다른 사용자는 볼 수 없으며 다른 사용자나 제3자에게 공개·공유·판매하지
-        않으며 광고·분석·AI 학습에 쓰지 않습니다. 영상 목록은 채널의 공개 RSS 와 YouTube API 응답으로 매번 만들고
+        않으며 광고·분석·AI 학습에 쓰지 않습니다(오류 보고는 4절 참고, 이 정보는 담기지 않습니다). 영상 목록은 채널의 공개 RSS 와 YouTube API 응답으로 매번 만들고
         영상 길이·조회수는 최대 1시간 메모리에만 캐시합니다.
       </p>
       <p lang="en">
         This data is stored only on the operator&apos;s server in a per-user file (permission 600). It is never shown to
-        other users, shared with or sold to third parties, or used for advertising, analytics or model training. Video
+        other users, shared with or sold to third parties, or used for advertising, analytics or model training (error reports, described in section 4, never contain it). Video
         metadata (duration, view count) is cached in memory for at most one hour.
       </p>
       <p>
@@ -134,7 +134,23 @@ export default function PrivacyPage() {
         </li>
       </ul>
 
-      <h2>4. 쿠키 / Cookies</h2>
+      <h2>4. 오류 보고 / Error reports</h2>
+      <p>
+        서비스가 오류를 내거나 안드로이드 앱이 비정상 종료되면, 고치기 위해 오류 보고를 오류 모니터링 서비스{" "}
+        <a href="https://sentry.io/privacy/" target="_blank" rel="noreferrer">Sentry</a>(Functional Software, Inc., 미국)로
+        보냅니다. 보고에는 오류 메시지, 스택 트레이스, 발생한 페이지 경로, 브라우저·앱 버전, 기기 모델과 OS 버전만 담깁니다.
+        이메일, Google 계정 ID, OAuth 토큰, 쿠키, 검색어나 고른 채널 같은 계정 내용, 화면 캡처는 보내기 전에 지우거나 아예
+        모으지 않으며, IP 주소도 저장하지 않게 설정했습니다. 오류 보고는 문제를 고치는 데만 쓰고 광고·추적에 쓰지 않으며, Sentry 의
+        보관 기간(최대 90일)이 지나면 지워집니다. / When the service hits an error or the Android app crashes, an error
+        report is sent to the error-monitoring service Sentry (Functional Software, Inc., USA) so we can fix it. A report
+        contains only the error message, stack trace, page path, browser or app version, device model and OS version.
+        Your email, Google account ID, OAuth tokens, cookies, account content such as searches or picked channels, and
+        screenshots are removed before sending or never collected, and IP addresses are not stored. Error reports are used
+        only to fix problems, never for advertising or tracking, and are deleted after Sentry&apos;s retention period (at
+        most 90 days).
+      </p>
+
+      <h2>5. 쿠키 / Cookies</h2>
       <p>
         로그인 상태를 유지하는 서명된 세션 쿠키 하나만 씁니다(HttpOnly, Secure). 추적·광고 쿠키는 없습니다. 재생에는
         YouTube 임베드 플레이어가 쓰이며 그 쿠키는 YouTube 정책을 따릅니다. / A single signed session cookie keeps you
@@ -142,7 +158,7 @@ export default function PrivacyPage() {
         YouTube&apos;s policy.
       </p>
 
-      <h2>5. 보관 기간과 삭제 / Retention and deletion</h2>
+      <h2>6. 보관 기간과 삭제 / Retention and deletion</h2>
       <p>
         저장한 정보는 계정을 연결해 두는 동안만 보관하고, 아래 방법 중 하나로 언제든 지울 수 있습니다. / We keep your
         data only while your account is connected, and you can delete it at any time in any of these ways.
@@ -177,7 +193,7 @@ export default function PrivacyPage() {
         </li>
       </ul>
 
-      <h2>6. 연락처 / Contact</h2>
+      <h2>7. 연락처 / Contact</h2>
       <p>hyunsh.cycle@gmail.com</p>
     </main>
   );
