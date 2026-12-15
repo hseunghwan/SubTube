@@ -2,6 +2,7 @@ import java.util.Properties
 
 plugins {
     id("com.android.application")
+    id("io.sentry.android.gradle")
 }
 
 // 서명 정보는 저장소 밖에 둔다(기본 ~/.subtube-android/keystore.properties, SUBTUBE_KEYSTORE_PROPS 로 바꿀 수 있다).
@@ -12,6 +13,16 @@ val keystoreProps = Properties().apply {
     if (f.exists()) f.inputStream().use { load(it) }
 }
 
+// Sentry 오류 보고. DSN·토큰도 저장소 밖에 둔다(포크한 빌드가 운영자의 Sentry 로 보내지 않게).
+//   DSN: SUBTUBE_SENTRY_DSN 또는 ~/.subtube-sentry/android.dsn. 없으면 앱에서 Sentry 를 켜지 않는다.
+//   토큰: SENTRY_AUTH_TOKEN 또는 ~/.subtube-sentry/org-auth-token. 있으면 release 빌드 때 ProGuard 매핑을 올린다.
+fun secret(env: String, fileName: String): String =
+    System.getenv(env)?.trim()?.takeIf { it.isNotEmpty() }
+        ?: file("${System.getProperty("user.home")}/.subtube-sentry/$fileName").takeIf { it.exists() }?.readText()?.trim()
+        ?: ""
+val sentryDsn = secret("SUBTUBE_SENTRY_DSN", "android.dsn")
+val sentryAuthToken = secret("SENTRY_AUTH_TOKEN", "org-auth-token")
+
 android {
     namespace = "com.cycle1223.subtube"
     compileSdk = 37
@@ -20,9 +31,10 @@ android {
         applicationId = "com.cycle1223.subtube"
         minSdk = 26
         targetSdk = 36
-        versionCode = 2
-        versionName = "1.0.1"
+        versionCode = 3
+        versionName = "1.0.2"
         buildConfigField("String", "BASE_URL", "\"https://subtube.cycle1223.com\"")
+        buildConfigField("String", "SENTRY_DSN", "\"$sentryDsn\"")
     }
 
     signingConfigs {
@@ -52,6 +64,27 @@ android {
     compileOptions {
         sourceCompatibility = JavaVersion.VERSION_17
         targetCompatibility = JavaVersion.VERSION_17
+    }
+}
+
+sentry {
+    org.set("cycle1223")
+    projectName.set("subtube-android")
+    authToken.set(sentryAuthToken)
+    telemetry.set(false)
+    // 난독화된 스택 트레이스를 읽으려면 매핑이 필요하다. 토큰이 없으면 만들기만 하고 올리지 않는다.
+    includeProguardMapping.set(true)
+    autoUploadProguardMapping.set(sentryAuthToken.isNotEmpty())
+    includeSourceContext.set(false)
+    includeNativeSources.set(false)
+    uploadNativeSymbols.set(false)
+    // 성능 추적용 바이트코드 계측은 쓰지 않는다. 오류·ANR 만 보낸다.
+    tracingInstrumentation {
+        enabled.set(false)
+    }
+    autoInstallation {
+        enabled.set(true)
+        sentryVersion.set("8.68.0")
     }
 }
 
