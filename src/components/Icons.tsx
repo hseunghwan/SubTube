@@ -119,3 +119,6 @@ export const SettingsIcon = ({ size = 24 }: P) =>
     </>,
     false,
   );
+/** 두 번 탭 앞/뒤 10초 표시(삼각형 셋). */
+export const SeekArrowsIcon = ({ size = 24, back }: P & { back?: boolean }) =>
+  svg(size, <path d={back ? "M11 6v12l-6-6zM19 6v12l-6-6z" : "M13 6v12l6-6zM5 6v12l6-6z"} />);
