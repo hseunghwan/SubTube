@@ -1,6 +1,6 @@
-# Self-hosting subtube
+# Self-hosting SubTube
 
-This guide takes you from a fresh clone to a running subtube that reads your own YouTube subscriptions.
+This guide takes you from a fresh clone to a running SubTube that reads your own YouTube subscriptions.
 You need Node.js 20 or later and a Google account. The app's UI is in Korean.
 
 - [1. Run it in mock mode](#1-run-it-in-mock-mode)
@@ -23,7 +23,7 @@ cp .env.example .env.local
 npm run dev            # http://localhost:3417
 ```
 
-With `GOOGLE_CLIENT_ID` and `GOOGLE_CLIENT_SECRET` left empty, subtube runs in **mock mode**: fake channels and videos,
+With `GOOGLE_CLIENT_ID` and `GOOGLE_CLIENT_SECRET` left empty, SubTube runs in **mock mode**: fake channels and videos,
 so you can look at every screen without a Google project. Set `SUBTUBE_MOCK=1` to force mock mode even when keys are set.
 
 The dev and production servers listen on **`127.0.0.1:3417`** only. Open **`http://localhost:3417`**, not
@@ -44,10 +44,10 @@ The dev and production servers listen on **`127.0.0.1:3417`** only. Open **`http
      (add `https://<your-domain>/api/auth/callback` too if you deploy publicly)
 5. Copy the client ID and client secret.
 
-Why `youtube.force-ssl` and not `youtube.readonly`? subtube reads subscriptions and videos, and also loads pinned comments
+Why `youtube.force-ssl` and not `youtube.readonly`? SubTube reads subscriptions and videos, and also loads pinned comments
 (`commentThreads.list` refuses the read-only scope), rates videos and saves them to playlists when you press those buttons.
 `youtube.force-ssl` is the narrowest scope that covers all of that. Google classifies it as *sensitive* (not *restricted*).
-subtube never changes your subscriptions.
+SubTube never changes your subscriptions.
 
 ## 3. Configure `.env.local`
 
@@ -70,7 +70,7 @@ anyone with a verified Google account. Restart `npm run dev` after editing the f
 
 Notes:
 
-- Refresh tokens of an app in **Testing** expire after **7 days**. subtube then shows the sign-in screen again.
+- Refresh tokens of an app in **Testing** expire after **7 days**. SubTube then shows the sign-in screen again.
   Publishing the consent screen to *Production* removes the expiry, but `youtube.force-ssl` is a sensitive scope,
   so the "unverified app" warning stays until Google verifies the app.
 - To use a different host or port, change `SUBTUBE_BASE_URL` **and** the redirect URI in the Google console together.

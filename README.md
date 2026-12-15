@@ -1,10 +1,10 @@
 <p align="center">
   <a href="https://subtube.cycle1223.com">
-    <img src="public/icons/logo-mark.svg" alt="subtube logo" width="120">
+    <img src="public/icons/logo-mark.svg" alt="SubTube logo" width="120">
   </a>
 </p>
 
-<h1 align="center">subtube</h1>
+<h1 align="center">SubTube</h1>
 
 <p align="center">
   <b>A YouTube subscription feed with only the channels you pick.</b><br>
@@ -30,15 +30,15 @@
 </p>
 
 <p align="center">
-  <img src="docs/screenshots/feed-dark.png" alt="subtube feed (dark theme)" width="900">
+  <img src="docs/screenshots/feed-dark.png" alt="SubTube feed (dark theme)" width="900">
 </p>
 
-## Why subtube?
+## Why SubTube?
 
 The YouTube subscriptions feed mixes everything you ever subscribed to. Sometimes you only want the handful of channels
 you actually learn from, without unsubscribing from the rest or making a separate Google account just for them.
 
-subtube signs in with your Google account, reads your subscription list, and lets you tick the channels that belong in
+SubTube signs in with your Google account, reads your subscription list, and lets you tick the channels that belong in
 your feed. You get a familiar YouTube-style grid of their latest videos, and your real subscriptions stay exactly as they are.
 
 The interface is measured from YouTube's own web layout (spacing, sizes, colors), so it feels like home.
@@ -167,12 +167,12 @@ docs/             self-hosting guide, design notes, screenshots
 
 ## Privacy
 
-subtube stores your subscription list, picked channels, and settings only on the server you sign in to, per user.
+SubTube stores your subscription list, picked channels, and settings only on the server you sign in to, per user.
 It never changes your subscriptions. Likes, dislikes, and playlist saves happen only when you press the button.
 You can revoke access from your Google Account at any time, and "Disconnect and delete data" removes your file right away.
 Read the [privacy policy](https://subtube.cycle1223.com/privacy) of the public instance.
 
-subtube is not affiliated with or endorsed by YouTube or Google.
+SubTube is not affiliated with or endorsed by YouTube or Google.
 
 ## Contributing
 
@@ -181,7 +181,7 @@ Please report security issues privately as described in [SECURITY.md](SECURITY.m
 
 ## License
 
-subtube is **source-available**, not open source: it is licensed under the
+SubTube is **source-available**, not open source: it is licensed under the
 [PolyForm Noncommercial License 1.0.0](LICENSE). You may use, modify, and share it for any noncommercial purpose,
 including personal use, research, and use by charities, schools, and public institutions.
 

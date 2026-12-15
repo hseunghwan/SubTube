@@ -1,4 +1,4 @@
-# subtube 스토어 등록 준비
+# SubTube 스토어 등록 준비
 
 조사 기준일 2026-12-13. 계정 생성·결제·제출은 하지 않았다. 근거 링크는 스토어별 문서에 있다.
 
@@ -6,7 +6,7 @@
 | --- | --- |
 | [youtube-policy.md](youtube-policy.md) | YouTube API 서비스 약관·개발자 정책·브랜딩 가이드라인, **지금 로고와 화면이 걸리는지 판단** |
 | [google-play.md](google-play.md) | 계정·테스트 의무·AAB·대상 API·정책·거절 위험, 등록정보·데이터 보안·콘텐츠 등급 초안 |
-| [toss.md](toss.md) | 토스 앱스토어 = 앱인토스(미니앱). 입점 조건과 subtube 가 안 되는 이유 |
+| [toss.md](toss.md) | 토스 앱스토어 = 앱인토스(미니앱). 입점 조건과 SubTube 가 안 되는 이유 |
 | [apple.md](apple.md) | Apple Developer Program, 가이드라인 4.2·4.8·5.2, WKWebView 재생·PIP, TestFlight, Xcode 현황 |
 | [assets.md](assets.md) | 그래픽 자산 규격과 만든 것·남은 것 |
 | [play-listing.md](play-listing.md) | **Google Play 에 옮겨 적는 최종 값**, 진행 상태, 출시 노트 |
@@ -19,7 +19,7 @@
    화면도 youtube.com 레이아웃을 측정해 재현했다(docs/design-notes.md). YouTube 가이드라인은 "look and feel of YouTube web design properties" 모방도 금지한다.
    자세한 판단은 [youtube-policy.md](youtube-policy.md#지금-로고와-화면-판단).
 2. **토스(앱인토스)는 지금 구조로는 불가.** 앱인토스는 토스 앱 안 미니앱 플랫폼이고 일반 앱을 올리는 '토스 앱스토어'는 따로 없다.
-   미니앱 안 로그인은 토스 로그인만 허용(Google 로그인 금지)이라, Google OAuth 가 없으면 성립하지 않는 subtube 와 맞지 않는다.
+   미니앱 안 로그인은 토스 로그인만 허용(Google 로그인 금지)이라, Google OAuth 가 없으면 성립하지 않는 SubTube 와 맞지 않는다.
 3. **Google Play 가 첫 번째.** 안드로이드 앱이 이미 있고 AAB 도 빌드했다. 다만 신규 개인 계정은 12명·14일 비공개 테스트를 거쳐야 프로덕션을 신청할 수 있다.
 4. **App Store 는 마지막.** iOS 앱이 아직 없고(맥에 Xcode 없음), 웹 래퍼는 4.2 거절 위험이 가장 크다.
 

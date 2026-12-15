@@ -21,24 +21,24 @@ https://developer.apple.com/app-store/review/guidelines/
 ### 4.2 최소 기능 — 가장 큰 위험
 - "Your app should include features, content, and UI that elevate it beyond a repackaged website."
 - 4.2.2 "apps shouldn't primarily be marketing materials, advertisements, web clippings, content aggregators, or a collection of links."
-- subtube 는 웹사이트를 감싼 앱이고, 성격도 '콘텐츠 애그리게이터' 에 가깝다. Apple 은 Google 보다 웹 래퍼 거절이 훨씬 잦다.
-- 통과 가능성을 높이려면 네이티브 기능이 필요하다: 새 영상 푸시 알림, 위젯(새 영상 수), 공유 확장(YouTube 앱에서 채널 공유 → subtube 에 추가), 네이티브 탭바·설정, 오프라인 화면.
+- SubTube 는 웹사이트를 감싼 앱이고, 성격도 '콘텐츠 애그리게이터' 에 가깝다. Apple 은 Google 보다 웹 래퍼 거절이 훨씬 잦다.
+- 통과 가능성을 높이려면 네이티브 기능이 필요하다: 새 영상 푸시 알림, 위젯(새 영상 수), 공유 확장(YouTube 앱에서 채널 공유 → SubTube 에 추가), 네이티브 탭바·설정, 오프라인 화면.
 - 4.1 Copycats: "You cannot use another developer's icon, brand, or product name in your app's icon or name, without approval" → 지금 로고는 여기서도 걸린다(youtube-policy.md).
 
 ### 4.8 로그인 서비스 — Sign in with Apple 의무 여부
 - 서드파티·소셜 로그인만 쓰면 동등한 대안 로그인(이름·이메일만 수집, 이메일 비공개 가능, 동의 없는 광고 추적 없음 — 사실상 Sign in with Apple)을 함께 제공해야 한다.
 - 예외: "Your app is a client for a specific third-party service and users are required to sign in to their mail, social media, or other third-party account directly to access their content."
-- subtube 의 Google 로그인은 **YouTube 계정의 구독·재생목록에 접근하려는 것**이라 이 예외에 해당한다고 본다. Sign in with Apple 없이 Google 로그인만 둬도 된다.
+- SubTube 의 Google 로그인은 **YouTube 계정의 구독·재생목록에 접근하려는 것**이라 이 예외에 해당한다고 본다. Sign in with Apple 없이 Google 로그인만 둬도 된다.
   심사 메모에 "Google sign-in is required to access the user's own YouTube subscriptions (guideline 4.8 exception: client for a third-party service)" 를 적는다.
 
 ### 5.2 지식재산권
 - 5.2.1 허가 없는 제3자 상표·저작물 사용 금지.
 - 5.2.2 제3자 서비스 사용은 그 약관이 허용해야 하고, 요청하면 근거를 내야 한다. → YouTube API 서비스 약관 준수, API 프로젝트·OAuth 검증 화면을 준비.
-- 5.2.3 "save, convert, or download media from third-party sources (such as Apple Music, YouTube, ...)" 금지. subtube 는 다운로드가 없다. 공식 임베드만 쓴다는 점을 심사 메모에 쓴다.
+- 5.2.3 "save, convert, or download media from third-party sources (such as Apple Music, YouTube, ...)" 금지. SubTube 는 다운로드가 없다. 공식 임베드만 쓴다는 점을 심사 메모에 쓴다.
 - YouTube 와 닮은 아이콘·화면은 5.2.1·4.1 거절 사유가 된다.
 
 ### 기타
-- 5.1.1(v): 앱에서 계정을 만들 수 있으면 앱 안에서 계정 삭제를 제공해야 한다. subtube 는 '연결 해제 및 데이터 삭제' 가 있다.
+- 5.1.1(v): 앱에서 계정을 만들 수 있으면 앱 안에서 계정 삭제를 제공해야 한다. SubTube 는 '연결 해제 및 데이터 삭제' 가 있다.
 - 2.5.4: 백그라운드 서비스는 목적대로만(오디오 재생 등). YouTube 정책상 백그라운드 재생을 하면 안 되므로 Background Modes 의 audio 를 켜지 않는다.
 - 2.5.6: 웹을 보여 주는 앱은 WebKit 을 써야 한다(WKWebView).
 

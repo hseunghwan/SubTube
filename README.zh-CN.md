@@ -1,10 +1,10 @@
 <p align="center">
   <a href="https://subtube.cycle1223.com">
-    <img src="public/icons/logo-mark.svg" alt="subtube 标志" width="120">
+    <img src="public/icons/logo-mark.svg" alt="SubTube 标志" width="120">
   </a>
 </p>
 
-<h1 align="center">subtube</h1>
+<h1 align="center">SubTube</h1>
 
 <p align="center">
   <b>只显示你挑选的频道的 YouTube 订阅信息流。</b><br>
@@ -30,15 +30,15 @@
 </p>
 
 <p align="center">
-  <img src="docs/screenshots/feed-dark.png" alt="subtube 信息流(深色主题)" width="900">
+  <img src="docs/screenshots/feed-dark.png" alt="SubTube 信息流(深色主题)" width="900">
 </p>
 
-## 为什么做 subtube
+## 为什么做 SubTube
 
 YouTube 的订阅信息流会把你订阅过的所有频道混在一起。有时你只想看真正用来学习的那几个频道，
 但又不想退订其他频道，也不想为此专门再注册一个 Google 账号。
 
-subtube 使用你的 Google 账号登录，读取订阅列表，让你勾选要放进信息流的频道。
+SubTube 使用你的 Google 账号登录，读取订阅列表，让你勾选要放进信息流的频道。
 所选频道的最新视频会以熟悉的 YouTube 风格网格呈现，而你真正的订阅完全不受影响。
 
 界面根据实测的 YouTube 网页版布局(间距、尺寸、颜色)还原，用起来和平时一样顺手。
@@ -162,12 +162,12 @@ docs/             自托管指南、设计笔记、截图
 
 ## 隐私
 
-subtube 只把订阅列表、所选频道和设置按用户保存在你登录的服务器上，绝不会修改你的订阅。
+SubTube 只把订阅列表、所选频道和设置按用户保存在你登录的服务器上，绝不会修改你的订阅。
 顶、踩和保存到播放列表只会在你点击按钮时执行。你可以随时在 Google 账号中撤销访问权限，
 点击"断开连接并删除数据"会立即删除已保存的文件。
 另请参阅公开实例的[隐私政策](https://subtube.cycle1223.com/privacy)。
 
-subtube 与 YouTube 和 Google 无关，也未获得其认可。
+SubTube 与 YouTube 和 Google 无关，也未获得其认可。
 
 ## 参与贡献
 
@@ -176,7 +176,7 @@ subtube 与 YouTube 和 Google 无关，也未获得其认可。
 
 ## 许可证
 
-subtube 不是开源软件，而是<b>源码可用(source-available)</b>软件，采用
+SubTube 不是开源软件，而是<b>源码可用(source-available)</b>软件，采用
 [PolyForm Noncommercial License 1.0.0](LICENSE) 许可。在非商业用途下(包括个人使用、研究，以及慈善机构、学校和公共机构的使用)，
 你可以自由使用、修改和分享。
 

@@ -25,7 +25,7 @@
 - 자동 재생은 플레이어가 화면에 보이고 절반 넘게 보일 때만, 동시에 하나만.
 - **광고를 막거나 바꾸지 않는다**(정책 III.I.5).
 - **백그라운드 플레이어로 재생하지 않는다**(III.I.9). 오디오·영상 분리 금지(III.I.7). PIP 는 명시돼 있지 않다.
-- WebView 앱은 HTTP Referer 로 자기를 밝혀야 한다. subtube 는 원격 사이트(https://subtube.cycle1223.com)를 그대로 여니 Referer 가 사이트 주소로 간다. 문제없음.
+- WebView 앱은 HTTP Referer 로 자기를 밝혀야 한다. SubTube 는 원격 사이트(https://subtube.cycle1223.com)를 그대로 여니 Referer 가 사이트 주소로 간다. 문제없음.
 
 ### 사용자 데이터
 - 기능을 쓰기 전에 개인정보처리방침에 동의하게 하고, 방침은 늘 쉽게 볼 수 있어야 한다. Google 개인정보처리방침 링크, 권한 철회 방법(https://security.google.com/settings/security/permissions), 연락 방법 포함.
@@ -35,7 +35,7 @@
 - API 클라이언트 하나에 API 프로젝트 하나(III.D.1.3). 웹과 안드로이드 래퍼가 같은 서버·같은 OAuth 클라이언트를 쓰므로 같은 클라이언트로 본다.
 - 모바일 앱은 원격 업데이트가 가능해야 한다(III.B.1). WebView 래퍼는 사이트를 고치면 바로 반영되니 충족.
 
-subtube 현황: 개인정보처리방침(`/privacy`)에 YouTube 약관·Google 방침 링크, 스코프별 용도, 저장 항목, 앱 안 '연결 해제 및 데이터 삭제'(토큰 철회 + 즉시 삭제)가 있다.
+SubTube 현황: 개인정보처리방침(`/privacy`)에 YouTube 약관·Google 방침 링크, 스코프별 용도, 저장 항목, 앱 안 '연결 해제 및 데이터 삭제'(토큰 철회 + 즉시 삭제)가 있다.
 구독 목록 캐시(`channels.fetchedAt`)가 30일 넘게 갱신되지 않고 남는 경우가 있는지는 확인해 둘 것.
 
 ### 감사(audit)
@@ -55,7 +55,7 @@ subtube 현황: 개인정보처리방침(`/privacy`)에 YouTube 약관·Google �
 3. Apple 가이드라인 4.1: "You cannot use another developer's icon, brand, or product name in your app's icon or name, without approval from the developer."
 4. 화면이 youtube.com 데스크톱 레이아웃을 측정해 재현했다(docs/design-notes.md, docs/compare). "imitate YouTube's trade dress, including the look and feel of YouTube web design properties" 에 걸릴 수 있다.
    스크린샷이 YouTube 와 똑같아 보이면 Play·Apple 심사자도 사칭으로 볼 수 있다.
-5. 이름 "subtube": YouTube 이름 자체는 아니어서 단독으로는 위험이 낮다. 하지만 "-tube" 접미사 + YouTube 모양 아이콘 + YouTube 화면이 겹치면 "variant of the word YouTube" 로 읽힐 여지가 커진다.
+5. 이름 "SubTube": YouTube 이름 자체는 아니어서 단독으로는 위험이 낮다. 하지만 "-tube" 접미사 + YouTube 모양 아이콘 + YouTube 화면이 겹치면 "variant of the word YouTube" 로 읽힐 여지가 커진다.
 
 권장 조치
 - 아이콘: 판(둥근 사각형+재생 버튼 연상) 모양과 #FF0033 을 버린다. 예) 다른 색(청록·남색 등) 바탕에 'S' 나 구독 목록·필터를 뜻하는 기호.
@@ -67,7 +67,7 @@ subtube 현황: 개인정보처리방침(`/privacy`)에 YouTube 약관·Google �
 
 ## PIP 판단
 
-- PIP 창은 화면에 보이는 플레이어라 "background player" 금지(III.I.9)와는 다르다. subtube 는 PIP 를 닫거나 앱이 그냥 백그라운드로 가면 영상을 멈춘다. 이 동작은 유지해야 한다.
+- PIP 창은 화면에 보이는 플레이어라 "background player" 금지(III.I.9)와는 다르다. SubTube 는 PIP 를 닫거나 앱이 그냥 백그라운드로 가면 영상을 멈춘다. 이 동작은 유지해야 한다.
 - 다만 YouTube 는 자기 앱에서 PIP·백그라운드 재생을 지역에 따라 Premium 기능으로 판다. 무료로 PIP 를 주는 서드파티 앱은 "플레이어 기능을 바꾼다"(III.I.6)로 볼 여지가 있다.
   플레이어 자체는 건드리지 않고 OS 창 크기만 바꾸는 것이라 위반으로 보기는 어렵지만, 감사나 신고가 오면 문제 될 수 있는 회색지대다.
 - 스토어 등록정보에 "백그라운드 재생", "광고 없이" 같은 말을 쓰지 않는다. PIP 도 앞세워 홍보하지 않는 편이 안전하다.

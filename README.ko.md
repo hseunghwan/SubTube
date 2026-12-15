@@ -1,10 +1,10 @@
 <p align="center">
   <a href="https://subtube.cycle1223.com">
-    <img src="public/icons/logo-mark.svg" alt="subtube 로고" width="120">
+    <img src="public/icons/logo-mark.svg" alt="SubTube 로고" width="120">
   </a>
 </p>
 
-<h1 align="center">subtube</h1>
+<h1 align="center">SubTube</h1>
 
 <p align="center">
   <b>고른 채널만 보여 주는 YouTube 구독 피드.</b><br>
@@ -30,7 +30,7 @@
 </p>
 
 <p align="center">
-  <img src="docs/screenshots/feed-dark.png" alt="subtube 피드 (다크 테마)" width="900">
+  <img src="docs/screenshots/feed-dark.png" alt="SubTube 피드 (다크 테마)" width="900">
 </p>
 
 ## 왜 만들었나
@@ -38,7 +38,7 @@
 YouTube 구독 피드에는 지금까지 구독한 모든 채널이 섞여 나옵니다. 가끔은 정말 배우려고 보는 몇 개 채널만 보고 싶은데,
 나머지 구독을 끊거나 그 채널들만 따로 구독할 Google 계정을 새로 만들고 싶지는 않습니다.
 
-subtube 는 Google 계정으로 로그인해 구독 목록을 가져오고, 피드에 넣을 채널만 체크하게 해 줍니다.
+SubTube 는 Google 계정으로 로그인해 구독 목록을 가져오고, 피드에 넣을 채널만 체크하게 해 줍니다.
 고른 채널의 최신 영상이 익숙한 YouTube 식 그리드로 나오고, 실제 구독은 전혀 바뀌지 않습니다.
 
 화면은 YouTube 웹의 레이아웃(간격, 크기, 색)을 직접 측정해 재현했기 때문에 쓰던 그대로 편합니다.
@@ -164,12 +164,12 @@ docs/             셀프 호스팅 가이드, 디자인 메모, 스크린샷
 
 ## 개인정보
 
-subtube 는 구독 목록, 고른 채널, 설정을 로그인한 서버에만 사용자별로 저장합니다. 구독은 절대 바꾸지 않습니다.
+SubTube 는 구독 목록, 고른 채널, 설정을 로그인한 서버에만 사용자별로 저장합니다. 구독은 절대 바꾸지 않습니다.
 좋아요·싫어요와 재생목록 저장은 버튼을 누를 때만 합니다. Google 계정에서 언제든 접근 권한을 철회할 수 있고,
 '연결 해제 및 데이터 삭제'를 누르면 저장된 파일이 바로 지워집니다.
 공개 인스턴스의 [개인정보처리방침](https://subtube.cycle1223.com/privacy)을 참고하세요.
 
-subtube 는 YouTube 나 Google 과 관계가 없고, 이들이 보증하는 서비스가 아닙니다.
+SubTube 는 YouTube 나 Google 과 관계가 없고, 이들이 보증하는 서비스가 아닙니다.
 
 ## 기여하기
 
@@ -178,7 +178,7 @@ subtube 는 YouTube 나 Google 과 관계가 없고, 이들이 보증하는 서�
 
 ## 라이선스
 
-subtube 는 오픈소스가 아니라 **소스 공개(source-available)** 소프트웨어입니다.
+SubTube 는 오픈소스가 아니라 **소스 공개(source-available)** 소프트웨어입니다.
 [PolyForm Noncommercial License 1.0.0](LICENSE)을 따르며, 개인 사용, 연구, 자선 단체·학교·공공 기관의 사용을 포함해
 비상업적 목적이라면 자유롭게 쓰고 고치고 나눌 수 있습니다.
 
