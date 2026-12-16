@@ -1,33 +1,32 @@
 # subtube.cycle1223.com 운영 메모
 
 공개 인스턴스 https://subtube.cycle1223.com 을 운영하는 방법이다. 직접 설치하려면 [self-hosting.md](self-hosting.md)를 본다.
-맥 미니에서 상시 실행하고 Cloudflare Tunnel 로 공개한다. Oracle Cloud VM 으로 옮기는 순서는 [deploy/linux/README.md](../deploy/linux/README.md).
+Oracle Cloud Always Free VM(`VM.Standard.E2.1.Micro`, 도쿄, 메모리 1 GB)에서 돌리고 Cloudflare Tunnel `subtube` 로 공개한다
+(2026-12-16 맥 미니에서 옮김). 설치·전환·되돌리기 순서는 [deploy/linux/README.md](../deploy/linux/README.md).
 
 | 구성 | 위치 |
 | --- | --- |
-| 운영 체크아웃 | `~/workspace/subtube` (main 브랜치) |
-| 운영 env | `~/workspace/subtube/.env.production.local` (커밋 금지): `GOOGLE_CLIENT_ID/SECRET`, `SUBTUBE_BASE_URL=https://subtube.cycle1223.com`, `SUBTUBE_ALLOWED_EMAILS`(`*`), `SUBTUBE_DATA_DIR`, `SUBTUBE_TOKEN_KEY`(토큰 암호화 키, 사본은 1Password 등 데이터 폴더 밖에 보관), `NEXT_PUBLIC_SENTRY_DSN`, `SENTRY_AUTH_TOKEN`(소스맵 업로드용 org 토큰, `~/.subtube-sentry/org-auth-token` 사본) |
-| 데이터 | `~/workspace/subtube/data/` (`users/<google-sub>.json`, `.session-secret`), 권한 700/600. 사용자 파일의 OAuth 토큰은 `tokensEnc`(AES-256-GCM)로 암호화돼 있다 |
-| 서비스 | LaunchAgent `com.cycle.subtube`, `next start -H 127.0.0.1 -p 3417`, KeepAlive. `deploy/com.cycle.subtube.plist` 는 경로가 빈 템플릿이고 `./deploy/install-launchd.sh` 가 채워서 `~/Library/LaunchAgents/` 에 넣는다 |
-| 로그 | `~/Library/Logs/subtube.log` |
-| 터널 | `~/.cloudflared/config.yml` 의 `subtube.cycle1223.com → http://127.0.0.1:3417` (터널 `cycle1223`, LaunchDaemon `com.cycle1223.tunnel`) |
+| 서버 | VM `subtube-oci`(맥 `~/.ssh/config`, 키 `~/.ssh/oci_subtube`). systemd `subtube.service`, `node /opt/subtube/current/dist/server.mjs`, 127.0.0.1:3417, `MemoryMax=550M` |
+| 릴리스 | `/opt/subtube/releases/<시각>-<커밋>`, `current` 가 지금 것. 맥에서 `deploy/linux/release.sh` 가 빌드해서 올린다(VM 에서는 빌드하지 않는다) |
+| 운영 env | VM `/etc/subtube/subtube.env`(root:subtube 640). 빌드용 원본은 맥 `~/workspace/subtube/.env.production.local`(커밋 금지): `GOOGLE_CLIENT_ID/SECRET`, `SUBTUBE_BASE_URL`, `SUBTUBE_ALLOWED_EMAILS`(`*`), `SUBTUBE_TOKEN_KEY`(사본은 데이터 폴더 밖에 보관), `NEXT_PUBLIC_SENTRY_DSN`, `NEXT_PUBLIC_GA_ID`, `SENTRY_AUTH_TOKEN`(빌드 때만, VM 에는 두지 않음). VM 에만 `SUBTUBE_YOUTUBE_API_KEY`(공개 데이터 읽기용, YouTube Data API v3·VM IP 로 제한, 맥 사본 `~/.subtube-secrets/youtube-api-key`)와 `SUBTUBE_QUOTA_OPTIONS=pinned-on-tap,local-rating,lazy-membership` |
+| 데이터 | VM `/var/lib/subtube`(`users/<google-sub>.json`, `.session-secret`, `cache/`), 권한 700/600. 토큰은 `tokensEnc`(AES-256-GCM). 매일 03:30 `/var/backups/subtube` 에 백업(14일) |
+| 로그 | `journalctl -u subtube`, `journalctl -u cloudflared-subtube` |
+| 터널 | 터널 `subtube`(ID `d89465a7-…`), VM `/etc/cloudflared/subtube.yml`. 자격 증명 사본 맥 `~/.subtube-secrets/cloudflared-subtube.json`. cycle1223.com·블로그는 맥의 터널 `cycle1223` 그대로 |
+| 되돌리기용 | 맥 `~/workspace/subtube`(예전 Next 버전, 그대로 둔다), LaunchAgent `com.cycle.subtube`(꺼 두고 plist 는 남김), 맥 `data/`(전환 시점 사본) |
+
+맥의 `~/.cloudflared/config.yml` 에는 `subtube.cycle1223.com` ingress 줄이 남아 있지만 DNS 가 새 터널을 가리키므로 쓰이지 않는다.
+지울 때는 백업하고 `cloudflared tunnel --config ~/.cloudflared/config.yml ingress validate` 뒤 맥 터널을 다시 띄운다(블로그가 몇 초 끊긴다).
 
 자주 쓰는 명령:
 
 ```bash
-# 새 버전 배포 (main 에 합친 뒤)
-cd ~/workspace/subtube && ./deploy/deploy.sh
-# LaunchAgent 설치·다시 설치 (plist 템플릿을 바꿨을 때)
-./deploy/install-launchd.sh
-# 재시작 / 중지 / 시작
-launchctl kickstart -k gui/$(id -u)/com.cycle.subtube
-launchctl bootout gui/$(id -u)/com.cycle.subtube
-launchctl bootstrap gui/$(id -u) ~/Library/LaunchAgents/com.cycle.subtube.plist
-# 로그
-tail -f ~/Library/Logs/subtube.log
-# 터널 설정을 바꾼 뒤: 검증 → 프로세스 종료(KeepAlive 가 바로 다시 띄움)
-cloudflared tunnel --config ~/.cloudflared/config.yml ingress validate
-pkill -f "cloudflared.*tunnel run cycle1223"
+# 새 버전 배포 (main 에 합친 뒤, 이 저장소의 깨끗한 체크아웃에서)
+./deploy/deploy.sh                                  # = deploy/linux/release.sh subtube-oci
+ssh subtube-oci sudo subtube-deploy --rollback      # 바로 이전 릴리스로
+# 상태·로그
+ssh subtube-oci curl -s 127.0.0.1:3417/healthz      # 버전, 메모리, 오늘 쓴 YouTube 할당량
+ssh subtube-oci journalctl -u subtube -f
+ssh subtube-oci sudo systemctl restart subtube
 ```
 
 Google OAuth 클라이언트의 승인된 리디렉션 URI 에는 `http://localhost:3417/api/auth/callback` 과
