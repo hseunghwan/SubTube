@@ -7,6 +7,7 @@ import { createHash } from "node:crypto";
 import { appendFileSync, createReadStream, promises as fs } from "node:fs";
 import path from "node:path";
 import { createInterface } from "node:readline";
+import type { Bot } from "./bots";
 
 export type Platform = "web" | "android" | "bot";
 export type OpsRow = {
@@ -19,6 +20,8 @@ export type OpsRow = {
   platform: Platform | null;
   user: string | null;
   units: number;
+  /** 봇이면 {name, org, verified}(lib/bots.ts). 사람이면 필드가 없다. */
+  bot?: Bot;
 };
 
 const DAY_MS = 24 * 60 * 60 * 1000;

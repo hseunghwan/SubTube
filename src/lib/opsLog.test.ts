@@ -142,4 +142,9 @@ test("stored lines hold only the contract fields", async () => {
   log.flushSync();
   const line = JSON.parse((await readFile(path.join(dir, "requests-2026-12-16.jsonl"), "utf8")).trim());
   assert.deepEqual(Object.keys(line).sort(), ["country", "durMs", "method", "path", "platform", "status", "ts", "units", "user"]);
+  log.record(row(t + 1, { platform: "bot", bot: { name: "GPTBot", org: "OpenAI", verified: false } }));
+  log.flushSync();
+  const bot = JSON.parse((await readFile(path.join(dir, "requests-2026-12-16.jsonl"), "utf8")).trim().split("\n")[1]);
+  assert.deepEqual(bot.bot, { name: "GPTBot", org: "OpenAI", verified: false });
+  assert.equal((await log.query(t, t + 2)).rows[0].bot?.name, "GPTBot");
 });
