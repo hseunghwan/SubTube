@@ -1,0 +1,14 @@
+{"mix":"mixed","conns":1,"secs":45,"rps":23,"p50":6,"p90":91,"p99":501,"max":1705,"errors":0,"timeouts":0,"non2xx":0,"total":1024,"kbps":181}
+{"mix":"mixed","conns":20,"secs":45,"rps":59,"p50":305,"p90":583,"p99":876,"max":992,"errors":0,"timeouts":0,"non2xx":0,"total":2641,"kbps":495}
+{"mix":"mixed","conns":5,"secs":45,"rps":61,"p50":88,"p90":111,"p99":384,"max":604,"errors":0,"timeouts":0,"non2xx":0,"total":2746,"kbps":479}
+{"mix":"mixed","conns":50,"secs":45,"rps":65,"p50":724,"p90":1162,"p99":1480,"max":1706,"errors":0,"timeouts":0,"non2xx":0,"total":2918,"kbps":506}
+{"conns":1,"cpu_avg":61,"cpu_max":123,"rss_max_mb":277,"rss_end_mb":277}
+{"conns":20,"cpu_avg":123,"cpu_max":161,"rss_max_mb":294,"rss_end_mb":293}
+{"conns":5,"cpu_avg":116,"cpu_max":156,"rss_max_mb":291,"rss_end_mb":291}
+{"conns":50,"cpu_avg":123,"cpu_max":166,"rss_max_mb":334,"rss_end_mb":332}
+{"swap_max_mb":46,"si_kb":5016,"so_kb":1433,"steal_avg":29}
+{"swap_max_mb":46,"si_kb":1241,"so_kb":1285,"steal_avg":47}
+{"swap_max_mb":46,"si_kb":1239,"so_kb":1355,"steal_avg":46}
+{"swap_max_mb":46,"si_kb":1165,"so_kb":1222,"steal_avg":49}
+{"variant":"next","ready_s":7.09,"rss_ready_mb":183}
+{"rss_idle20s_mb":161}
