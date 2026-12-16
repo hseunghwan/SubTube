@@ -129,8 +129,8 @@ Build it with `./gradlew assembleDebug` or `assembleRelease`. Setup, signing, an
 Browser / PWA / Android WebView
         │
         ▼
-Next.js app (App Router, 127.0.0.1:3417)
-  ├─ pages: feed · /watch · /channels · /privacy · /terms
+Node server (src/server, node:http, 127.0.0.1:3417)
+  ├─ pages: static Next.js export (out/): feed · /watch · /channels · /privacy · /terms
   └─ /api/*: auth, channels, feed, selection, settings, rating, playlists, watch-later, account …
         │
         ├─ YouTube Data API v3   subscriptions, channels, videos, playlists, ratings, comments
@@ -145,7 +145,8 @@ When Shorts are hidden it reads the channel's long-form uploads playlist instead
 
 | Area | Tech |
 | --- | --- |
-| Web | [Next.js](https://nextjs.org/) 16 (App Router), React 19, TypeScript, plain CSS |
+| Web | [Next.js](https://nextjs.org/) 16 (App Router, static export), React 19, TypeScript, plain CSS |
+| Server | Node.js `node:http` (one file built with esbuild, no framework at runtime) |
 | Data | YouTube Data API v3, YouTube RSS ([fast-xml-parser](https://github.com/NaturalIntelligence/fast-xml-parser)) |
 | Auth | Google OAuth 2.0 (`openid email youtube.force-ssl`), HMAC-signed session cookies |
 | Storage | JSON files on disk, one per user |

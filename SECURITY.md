@@ -15,7 +15,7 @@ Reports may be written in English or Korean.
 
 ## Scope
 
-- This repository: the Next.js web app, the API routes under `src/app/api`, and the Android app under `android/`.
+- This repository: the Next.js web app, the server and API routes under `src/server`, and the Android app under `android/`.
 - The public instance at https://subtube.cycle1223.com.
 
 Out of scope: denial-of-service and volume testing against the public instance, social engineering, and issues in

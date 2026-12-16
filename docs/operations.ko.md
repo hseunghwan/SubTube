@@ -37,8 +37,8 @@ Google OAuth 클라이언트의 승인된 리디렉션 URI 에는 `http://localh
 
 - 조직 `cycle1223` (https://cycle1223.sentry.io, 미국 리전, Developer 무료 요금제), 계정 hyunsh.cycle@gmail.com(Google 로그인).
 - 프로젝트: `subtube-web`(Next.js), `subtube-android`(Android), `cycle1223`(블로그, Next.js).
-- 웹: `src/instrumentation.ts`(서버·엣지), `src/instrumentation-client.ts`(브라우저), 공통 규칙은 `src/lib/sentry.ts`.
-  `next dev` 에서는 꺼져 있고, DSN 이 없으면 운영에서도 꺼진다. 성능 추적·Session Replay 없음. 이메일·쿠키·토큰·쿼리 문자열은 보내기 전에 지운다.
-- 소스맵: `npm run build` 가 `SENTRY_AUTH_TOKEN` 으로 올리고 `.next/static` 의 `.map` 을 지운다. 릴리스 이름은 git 커밋 SHA.
+- 웹: `src/server/main.ts`(서버, `@sentry/node` 오류 보고만), `src/instrumentation-client.ts`(브라우저), 공통 규칙은 `src/lib/sentry.ts`.
+  개발(`npm run dev`)에서는 꺼져 있고, DSN 이 없으면 운영에서도 꺼진다. 성능 추적·Session Replay 없음. 이메일·쿠키·토큰·쿼리 문자열은 보내기 전에 지운다.
+- 소스맵: `npm run build` 가 `SENTRY_AUTH_TOKEN` 으로 올리고 공개 출력의 `.map` 을 지운다. 릴리스 이름은 git 커밋 SHA.
 - 조직 설정에서 IP 주소 저장 안 함, 서버 쪽 데이터 스크러빙(기본 규칙 포함) 켬.
 - 토큰 원본은 `~/.subtube-sentry/org-auth-token`(권한 600). 다시 만들 때는 Sentry > Settings > Auth Tokens.

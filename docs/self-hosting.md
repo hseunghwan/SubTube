@@ -92,7 +92,7 @@ SUBTUBE_DATA_DIR=data
 ```bash
 npm ci
 npm run build
-npm start              # next start -H 127.0.0.1 -p 3417
+npm start              # node dist/server.mjs (127.0.0.1:3417, reads .env.production.local)
 ```
 
 Add `https://subtube.example.com/api/auth/callback` to the OAuth client's redirect URIs.
