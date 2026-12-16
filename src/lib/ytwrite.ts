@@ -11,12 +11,22 @@ export const WATCH_LATER_TITLE = "나중에 볼";
 const playlistCache = new Map<StoreKey, { at: number; items: Playlist[] }>();
 const PLAYLIST_TTL_MS = 10 * 60 * 1000;
 
+const playlistInFlight = new Map<StoreKey, Promise<Playlist[]>>();
+
+/** 내 재생목록(10분 캐시). 저장 창이 목록과 '나중에 볼'을 동시에 찾을 때 같은 조회를 두 번 하지 않도록 진행 중인 요청을 함께 쓴다. */
 export async function myPlaylists(key: StoreKey, force = false): Promise<Playlist[]> {
   const hit = playlistCache.get(key);
   if (!force && hit && Date.now() - hit.at < PLAYLIST_TTL_MS) return hit.items;
-  const items = await fetchMyPlaylists(key);
-  playlistCache.set(key, { at: Date.now(), items });
-  return items;
+  const running = playlistInFlight.get(key);
+  if (running) return running;
+  const p = fetchMyPlaylists(key)
+    .then((items) => {
+      playlistCache.set(key, { at: Date.now(), items });
+      return items;
+    })
+    .finally(() => playlistInFlight.delete(key));
+  playlistInFlight.set(key, p);
+  return p;
 }
 
 export function forgetPlaylists(key: StoreKey) {
@@ -39,18 +49,34 @@ export async function watchLaterId(key: StoreKey, create: boolean): Promise<stri
   return made.id;
 }
 
+/*
+ * 재생목록에 이 영상이 들어 있는지(playlistItems.list 1 unit). 조회 결과는 10분 동안 그대로 쓴다.
+ * lazy-membership 옵션에서는 저장 창을 열 때 묻지 않고, SubTube 에서 넣고 뺀 결과를 7일 기억해서 체크 표시에 쓴다
+ * (YouTube 에서 직접 바꾼 것은 모른다).
+ */
 const memberCache = new Map<string, { at: number; itemId: string | null }>();
 const MEMBER_TTL_MS = 10 * 60 * 1000;
+const KNOWN_TTL_MS = 7 * 24 * 60 * 60 * 1000;
+const MEMBER_MAX = 20_000;
+const memberKey = (key: StoreKey, playlistId: string, videoId: string) => `${key}:${playlistId}:${videoId}`;
+
+/** 기억하는 결과만 돌려준다(YouTube 를 조회하지 않음). 모르면 undefined. */
+export function knownMembership(key: StoreKey, playlistId: string, videoId: string, ttl = KNOWN_TTL_MS): string | null | undefined {
+  const hit = memberCache.get(memberKey(key, playlistId, videoId));
+  return hit && Date.now() - hit.at < ttl ? hit.itemId : undefined;
+}
 
 export async function membership(key: StoreKey, playlistId: string, videoId: string): Promise<string | null> {
-  const k = `${key}:${playlistId}:${videoId}`;
-  const hit = memberCache.get(k);
-  if (hit && Date.now() - hit.at < MEMBER_TTL_MS) return hit.itemId;
+  const known = knownMembership(key, playlistId, videoId, MEMBER_TTL_MS);
+  if (known !== undefined) return known;
   const itemId = await findPlaylistItem(key, playlistId, videoId);
-  memberCache.set(k, { at: Date.now(), itemId });
+  setMembership(key, playlistId, videoId, itemId);
   return itemId;
 }
 
 export function setMembership(key: StoreKey, playlistId: string, videoId: string, itemId: string | null) {
-  memberCache.set(`${key}:${playlistId}:${videoId}`, { at: Date.now(), itemId });
+  const k = memberKey(key, playlistId, videoId);
+  memberCache.delete(k);
+  memberCache.set(k, { at: Date.now(), itemId });
+  if (memberCache.size > MEMBER_MAX) memberCache.delete(memberCache.keys().next().value!);
 }

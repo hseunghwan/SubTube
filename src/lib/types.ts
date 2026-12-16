@@ -14,6 +14,8 @@ export type Video = {
   publishedAt: string;
   thumbnail: string;
   views?: number;
+  /** 좋아요 수(영상 정보와 함께 받는다) */
+  likes?: number;
   durationSec?: number;
   isShort: boolean;
   isLive?: boolean;
@@ -39,7 +41,18 @@ export type AuthStatus = {
   picture?: string;
   /** youtube.force-ssl 승인 여부(좋아요·저장·고정 댓글) */
   canWrite?: boolean;
+  /** 켜져 있는 할당량 절약 옵션 */
+  quotaOptions?: QuotaOption[];
 };
+
+/**
+ * 화면 동작을 바꾸는 할당량 절약 옵션(SUBTUBE_QUOTA_OPTIONS, 쉼표 구분). 기본은 모두 꺼져 있다.
+ * - pinned-on-tap: 고정 댓글을 자동으로 불러오지 않고 '고정 댓글 보기'를 누를 때만(재생마다 1 unit)
+ * - local-rating: 좋아요 상태를 YouTube 에 묻지 않고 SubTube 에서 누른 것만 표시(재생마다 2 unit). 좋아요 수는 영상 정보 값
+ * - lazy-membership: 저장 창을 열 때 재생목록마다 영상이 들어 있는지 묻지 않음(열 때마다 재생목록 수만큼 unit)
+ */
+export const QUOTA_OPTIONS = ["pinned-on-tap", "local-rating", "lazy-membership"] as const;
+export type QuotaOption = (typeof QUOTA_OPTIONS)[number];
 
 /** 피드 칩: 전체 / 동영상 / Shorts / 라이브 */
 export type FeedKind = "all" | "video" | "short" | "live";

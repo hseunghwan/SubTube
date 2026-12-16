@@ -1,4 +1,4 @@
-import { isMockMode } from "@/lib/config";
+import { config, isMockMode } from "@/lib/config";
 import { fetchMyPicture, hasWriteScope } from "@/lib/google";
 import { getSession } from "@/lib/session";
 import { MOCK_KEY, loadStore, updateStore, type StoreKey } from "@/lib/store";
@@ -38,6 +38,7 @@ export async function GET() {
     picture: loggedIn ? await picture(session.sub, store.profile) : undefined,
     // 좋아요·재생목록 저장·고정 댓글에 필요한 권한(youtube.force-ssl)을 승인했는지
     canWrite: loggedIn && hasWriteScope(store.tokens),
+    quotaOptions: [...config.quotaOptions],
     settings: store.settings,
   });
 }

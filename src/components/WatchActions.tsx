@@ -1,7 +1,7 @@
 "use client";
 
 /* eslint-disable @next/next/no-img-element -- 댓글 작성자 아바타 원본 URL */
-import { useEffect, useState } from "react";
+import { useCallback, useEffect, useState } from "react";
 import { getJson } from "@/lib/client";
 import { formatViews, timeAgo } from "@/lib/format";
 import { shareVideo, writeJson } from "@/lib/toast";
@@ -13,16 +13,22 @@ type Rating = "like" | "dislike" | "none";
 
 const fmtCount = (n?: number) => (n === undefined ? "" : new Intl.NumberFormat("ko", { notation: "compact" }).format(n));
 
-/** 제목 아래 메타 줄: 채널 · 좋아요 N개 · 조회수 · 시간 (YouTube 앱 시청 화면). */
-export function useRating(id: string) {
+/**
+ * 내 평가와 좋아요 수. 서버가 YouTube 에서 받은 값을 쓰고, local-rating 옵션이면 서버는 SubTube 에서 누른 평가만 주므로
+ * 좋아요 수는 피드가 받은 영상 정보(likes)를 쓴다.
+ */
+export function useRating(id: string, likes?: number) {
   const [state, setState] = useState<{ rating: Rating; likeCount?: number; ready: boolean }>({ rating: "none", ready: false });
   useEffect(() => {
     if (!/^[\w-]{11}$/.test(id)) return;
     getJson<{ rating: Rating; likeCount?: number }>(`/api/rating?id=${id}`).then((r) => {
-      if (r.ok) setState({ ...r.data, ready: true });
-      else setState((s) => ({ ...s, ready: true }));
+      setState((s) => (r.ok ? { rating: r.data.rating, likeCount: r.data.likeCount ?? s.likeCount, ready: true } : { ...s, ready: true }));
     });
   }, [id]);
+  useEffect(() => {
+    // eslint-disable-next-line react-hooks/set-state-in-effect -- 피드 영상 정보가 늦게 도착하면 좋아요 수를 채운다
+    setState((s) => (s.likeCount === undefined && likes !== undefined ? { ...s, likeCount: likes } : s));
+  }, [likes]);
   return [state, setState] as const;
 }
 
@@ -120,16 +126,33 @@ type Pinned = {
   replyCount: number;
 };
 
-/** 채널 주인이 고정한 댓글만 보여 준다. 없으면 아무것도 그리지 않는다. */
-export function PinnedComment({ video }: { video: Video }) {
-  const [c, setC] = useState<Pinned | null>(null);
+/**
+ * 채널 주인이 고정한 댓글만 보여 준다. 없으면 아무것도 그리지 않는다.
+ * pinned-on-tap 옵션이면 재생할 때마다 할당량을 쓰지 않도록 '고정 댓글 보기'를 누를 때만 불러온다.
+ */
+export function PinnedComment({ video, onTap }: { video: Video; onTap: boolean }) {
+  const [state, setState] = useState<"idle" | "loading" | "none" | Pinned>("idle");
   const [expanded, setExpanded] = useState(false);
-  useEffect(() => {
-    getJson<{ comment: Pinned | null }>(`/api/pinned?video=${video.id}&channel=${video.channelId}`).then((r) => {
-      if (r.ok) setC(r.data.comment);
-    });
+  const load = useCallback(async () => {
+    setState("loading");
+    const r = await getJson<{ comment: Pinned | null }>(`/api/pinned?video=${video.id}&channel=${video.channelId}`);
+    setState(r.ok && r.data.comment ? r.data.comment : "none");
   }, [video.id, video.channelId]);
-  if (!c) return null;
+  useEffect(() => {
+    // eslint-disable-next-line react-hooks/set-state-in-effect -- 다른 영상으로 바뀌면 처음 상태로
+    if (onTap) setState("idle");
+    else load();
+  }, [onTap, load]);
+  if (state === "none") return onTap ? <div className="pinned-none">고정 댓글이 없습니다</div> : null;
+  if (state === "idle" || state === "loading") {
+    if (!onTap) return null;
+    return (
+      <button type="button" className="pill-btn pinned-load" onClick={load} disabled={state === "loading"}>
+        <PinIcon size={16} /> 고정 댓글 보기
+      </button>
+    );
+  }
+  const c = state;
   const long = c.text.length > 220 || c.text.split("\n").length > 4;
   return (
     <section className="pinned" aria-label="고정 댓글">

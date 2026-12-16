@@ -1,11 +1,16 @@
+import { config } from "@/lib/config";
 import { addToPlaylist, createPlaylist, mapPrivacy } from "@/lib/google";
 import { errorResponse, forbidden } from "@/lib/http";
 import { mapLimit } from "@/lib/rss";
 import { isSameOrigin, requireUser } from "@/lib/session";
 import { MOCK_KEY } from "@/lib/store";
-import { VIDEO_ID, forgetPlaylists, membership, myPlaylists, setMembership, watchLaterId } from "@/lib/ytwrite";
+import { VIDEO_ID, forgetPlaylists, knownMembership, membership, myPlaylists, setMembership, watchLaterId } from "@/lib/ytwrite";
 
-/** 내 재생목록과 이 영상이 들어 있는지(재생목록마다 playlistItems.list 1 unit, 10분 캐시). */
+/**
+ * 내 재생목록(playlists.list 50개당 1 unit, 10분 캐시)과 이 영상이 들어 있는지(재생목록마다 playlistItems.list 1 unit).
+ * lazy-membership 옵션이 켜져 있으면 들어 있는지는 SubTube 에서 넣고 뺀 기록으로만 표시하고 YouTube 에 묻지 않는다.
+ * 그때 실제 확인은 항목을 누를 때 /api/playlists/item 이 한다.
+ */
 export async function GET(req: Request) {
   const video = new URL(req.url).searchParams.get("video") ?? "";
   if (!VIDEO_ID.test(video)) return Response.json({ error: "bad_request" }, { status: 400 });
@@ -13,7 +18,9 @@ export async function GET(req: Request) {
     const { key } = await requireUser();
     if (key === MOCK_KEY) return Response.json({ items: [], watchLaterId: null });
     const [lists, wl] = await Promise.all([myPlaylists(key), watchLaterId(key, false)]);
-    const items = await mapLimit(lists, 8, async (p) => ({ ...p, contains: !!(await membership(key, p.id, video)) }));
+    const items = config.quotaOptions.has("lazy-membership")
+      ? lists.map((p) => ({ ...p, contains: !!knownMembership(key, p.id, video) }))
+      : await mapLimit(lists, 8, async (p) => ({ ...p, contains: !!(await membership(key, p.id, video)) }));
     return Response.json({ items, watchLaterId: wl });
   } catch (e) {
     return errorResponse(e);

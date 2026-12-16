@@ -11,17 +11,17 @@ async function parse(req: Request) {
   return PLAYLIST_ID.test(playlistId) && VIDEO_ID.test(videoId) ? { playlistId, videoId } : null;
 }
 
-/** 재생목록에 넣기(사용자가 체크했을 때만). */
+/** 재생목록에 넣기(사용자가 체크했을 때만). 이미 들어 있었으면 already: true. */
 export async function POST(req: Request) {
   if (!isSameOrigin(req)) return forbidden();
   try {
     const { key } = await requireUser();
     const p = await parse(req);
     if (!p || key === MOCK_KEY) return Response.json({ error: "bad_request" }, { status: 400 });
-    if (!(await membership(key, p.playlistId, p.videoId))) {
-      setMembership(key, p.playlistId, p.videoId, await addToPlaylist(key, p.playlistId, p.videoId));
-    }
-    return Response.json({ contains: true });
+    // 저장 창은 들어 있는지 모르는 채로 열리므로, 넣기 전에 확인한다(1 unit). 이미 있으면 넣지 않는다(50 units 절약).
+    const already = !!(await membership(key, p.playlistId, p.videoId));
+    if (!already) setMembership(key, p.playlistId, p.videoId, await addToPlaylist(key, p.playlistId, p.videoId));
+    return Response.json({ contains: true, already });
   } catch (e) {
     return errorResponse(e);
   }

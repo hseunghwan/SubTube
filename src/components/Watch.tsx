@@ -15,10 +15,9 @@ export default function Watch({ id, start }: { id: string | null; start?: number
   const { feed, channels, status, settings } = useData();
   const [expanded, setExpanded] = useState(false);
   const [onlyChannel, setOnlyChannel] = useState(false);
-  const [rating, setRating] = useRating(status?.mode === "mock" ? "" : (id ?? ""));
-
   const videos = useMemo(() => (feed.kind === "ready" ? feed.videos : []), [feed]);
   const video = videos.find((v) => v.id === id);
+  const [rating, setRating] = useRating(status?.mode === "mock" ? "" : (id ?? ""), video?.likes);
   const avatar = channels.find((c) => c.id === video?.channelId)?.thumbnail;
   const embedId = status?.mode === "mock" ? MOCK_PLAYBACK_VIDEO_ID : id;
   const { open, setMeta, registerSlot } = usePlayer();
@@ -99,7 +98,9 @@ export default function Watch({ id, start }: { id: string | null; start?: number
               </button>
             </div>
           )}
-          {video && status?.mode !== "mock" && <PinnedComment video={video} />}
+          {video && status?.mode !== "mock" && (
+            <PinnedComment video={video} onTap={!!status?.quotaOptions?.includes("pinned-on-tap")} />
+          )}
         </div>
       </div>
       <div className="watch-secondary">
