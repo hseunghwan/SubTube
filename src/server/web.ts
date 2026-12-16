@@ -12,7 +12,12 @@ export type CookieOptions = {
 
 /** 요청의 Cookie 헤더에서 값 하나(퍼센트 인코딩을 푼 값). 없으면 undefined. */
 export function readCookie(req: Request, name: string): string | undefined {
-  for (const pair of (req.headers.get("cookie") ?? "").split(/; */)) {
+  return cookieValue(req.headers.get("cookie"), name);
+}
+
+/** Cookie 헤더 문자열에서 값 하나. Request 를 만들지 않고 읽을 때 쓴다. */
+export function cookieValue(header: string | null | undefined, name: string): string | undefined {
+  for (const pair of (header ?? "").split(/; */)) {
     const at = pair.indexOf("=");
     if (at <= 0 || pair.slice(0, at) !== name) continue;
     const raw = pair.slice(at + 1);

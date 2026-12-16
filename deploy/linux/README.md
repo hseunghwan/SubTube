@@ -24,7 +24,7 @@ VM 안의 배치:
 | `/opt/subtube/releases/<버전>` | 릴리스(`dist/server.mjs`, `out/`). 최근 5개만 남는다 | `root` |
 | `/opt/subtube/current` | 지금 릴리스를 가리키는 심볼릭 링크 | `root` |
 | `/etc/subtube/subtube.env` | 맥의 `.env.production.local` 사본(데이터 경로·`SENTRY_AUTH_TOKEN` 제외) + `SUBTUBE_YOUTUBE_API_KEY` | `root:subtube 640` |
-| `/var/lib/subtube` | 데이터(`users/*.json`, `.session-secret`, `cache/`). unit 이 `SUBTUBE_DATA_DIR` 를 이 경로로 정한다 | `subtube 700` |
+| `/var/lib/subtube` | 데이터(`users/*.json`, `.session-secret`, `cache/`, `ops/` 요청 기록). unit 이 `SUBTUBE_DATA_DIR` 를 이 경로로 정한다 | `subtube 700` |
 | `/etc/cloudflared/subtube.yml`, `/etc/cloudflared/<터널 ID>.json` | 터널 설정·자격 증명 | `root:cloudflared 640` |
 | `/var/backups/subtube` | 백업 | `root 700` |
 
@@ -154,6 +154,40 @@ curl -s https://subtube.cycle1223.com/api/status
 
 맥과 VM 은 같은 `SUBTUBE_TOKEN_KEY` 와 `.session-secret` 를 쓰고 사용자 파일 형식도 같으므로 데이터를 어느 쪽으로 옮겨도 그대로 읽힌다.
 맥 쪽은 예전 Next 서버지만, 새 서버가 쓰는 캐시(`cache/`)만 모를 뿐 사용자 파일은 같다.
+
+## 운영 데이터 API (cycle1223.com/logs)
+
+cycle1223.com/logs 대시보드가 SubTube 의 요청 기록과 가동 상태를 읽는다. 계약은 cycle1223 저장소
+`docs/ops/subtube-ops-contract.md` 이고 구현은 `src/server/ops.ts`(API), `src/lib/opsLog.ts`(기록)다.
+
+- `GET /api/ops/health`: `/healthz` 와 같은 내용. `GET /api/ops/requests?from=<ms>&to=<ms>`: 최대 31일, 최신 20,000줄.
+- `Authorization: Bearer <OPS_TOKEN>` 이 맞아야 답한다. 토큰이 없거나 틀리거나 `OPS_TOKEN` 이 설정되지 않았으면 `404 {"error":"not_found"}`.
+- **`OPS_TOKEN` 이 없으면 요청 기록도 남기지 않는다.** 있으면 요청마다 한 줄을 `/var/lib/subtube/ops/requests-<UTC 날짜>.jsonl` 에 남기고,
+  30일 지난 파일은 시작할 때와 6시간마다 지운다. 한 줄은 약 140 바이트(하루 1만 요청이면 1.4 MB, 30일 40 MB)다.
+- 남기는 필드는 시각, 메서드, 경로(쿼리를 떼고 ID 는 `:id`), 상태, 지연, 국가(`cf-ipcountry`), 플랫폼(web/android/bot),
+  사용자 표시(`u_` + sha256(Google 사용자 ID + `OPS_TOKEN`) 앞 8자), 그 요청이 쓴 YouTube 할당량뿐이다.
+  IP, User-Agent 원문, referer, 쿠키, 쿼리 문자열, 이메일, 토큰은 남기지 않는다. 토큰을 바꾸면 사용자 표시도 바뀐다.
+- 백업(`subtube-backup`)은 `ops/` 를 넣지 않는다.
+
+처음 켤 때(코드를 먼저 배포한 뒤. 토큰 값은 화면·명령줄 인자·저장소에 남기지 않는다):
+
+```bash
+# 맥: 토큰을 만들어 비밀 폴더에 둔다(32자 이상 무작위)
+umask 077; openssl rand -base64 48 | tr -d '\n' > ~/.subtube-secrets/ops-token
+
+# 맥 → VM: /etc/subtube/subtube.env 에 OPS_TOKEN 을 넣고(있으면 바꾸고) 재시작. 값은 stdin 으로만 넘긴다.
+printf 'OPS_TOKEN=%s\n' "$(cat ~/.subtube-secrets/ops-token)" | ssh subtube-oci \
+  'sudo sh -c "sed -i /^OPS_TOKEN=/d /etc/subtube/subtube.env && cat >> /etc/subtube/subtube.env" && sudo systemctl restart subtube'
+
+# 확인: 토큰 없이는 404, 토큰을 넣으면 200
+curl -s -o /dev/null -w '%{http_code}\n' https://subtube.cycle1223.com/api/ops/health
+curl -s -K <(printf 'header = "Authorization: Bearer %s"\n' "$(cat ~/.subtube-secrets/ops-token)") https://subtube.cycle1223.com/api/ops/health
+
+# cycle1223(맥 미니) 쪽: 저장소의 .env.local 에 같은 값을 SUBTUBE_OPS_TOKEN 으로 넣고 cycle1223 서버를 다시 시작한다.
+printf 'SUBTUBE_OPS_TOKEN=%s\n' "$(cat ~/.subtube-secrets/ops-token)" >> <cycle1223 저장소>/.env.local
+```
+
+끄려면 env 파일에서 `OPS_TOKEN` 줄을 지우고 재시작한다(이미 남은 `ops/` 파일은 `sudo rm -r /var/lib/subtube/ops` 로 지운다).
 
 ## 운영
 

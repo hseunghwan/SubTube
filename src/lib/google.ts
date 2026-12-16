@@ -1,6 +1,7 @@
 import path from "path";
 import { config, redirectUri } from "./config";
 import { persistEntries, readEntries } from "./diskCache";
+import { addRequestUnits } from "./opsLog";
 import { QuotaMeter, type QuotaDay } from "./quota";
 import { loadStore, updateStore, type StoreKey, type Tokens } from "./store";
 import type { Channel, Video } from "./types";
@@ -198,7 +199,7 @@ async function api<T>(
   const url = `${API}/${pathname}?${new URLSearchParams(params)}`;
   const method = init?.method ?? "GET";
   const call = (token: string) => {
-    quotaMeter.add(method, pathname);
+    addRequestUnits(quotaMeter.add(method, pathname));
     quotaChanged();
     return fetch(url, {
       method,
@@ -216,7 +217,7 @@ async function api<T>(
     // 키가 거절된 호출은 할당량을 쓰지 않으므로 세지 않는다.
     const rejected = !!body?.error?.details?.some((d) => KEY_REJECTED.has(d.reason ?? ""));
     if (!rejected) {
-      quotaMeter.add(method, pathname);
+      addRequestUnits(quotaMeter.add(method, pathname));
       quotaChanged();
     }
     if (res.ok) return (await res.json()) as T;
