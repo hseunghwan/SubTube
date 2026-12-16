@@ -14,6 +14,10 @@ const TYPES: Record<string, string> = {
   ".ico": "image/x-icon",
   ".woff2": "font/woff2",
   ".map": "application/json",
+  ".jpg": "image/jpeg",
+  ".jpeg": "image/jpeg",
+  ".webp": "image/webp",
+  ".xml": "application/xml",
 };
 
 export type StaticFile = { file: string; type: string; cacheControl: string; status: number };
@@ -48,7 +52,8 @@ export function resolveStatic(outDir: string, urlPath: string): StaticFile | nul
   const rel = path.normalize(decoded).replace(/^(\.\.(\/|\\|$))+/, "");
   const base = path.join(root, rel);
   if (base !== root && !base.startsWith(root + path.sep)) return null;
-  const candidates = decoded.endsWith("/") ? [path.join(base, "index.html")] : [base, `${base}.html`, path.join(base, "index.html")];
+  const trimmed = decoded.length > 1 && decoded.endsWith("/") ? base.replace(/[\\/]+$/, "") : base;
+  const candidates = [trimmed, `${trimmed}.html`, path.join(trimmed, "index.html")];
   for (const file of candidates) {
     if (!isFile(file)) continue;
     const ext = path.extname(file);

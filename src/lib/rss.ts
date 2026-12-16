@@ -7,8 +7,8 @@ const parser = new XMLParser({ ignoreAttributes: false, attributeNamePrefix: "@"
 type Cached = { at: number; videos: Video[] };
 const cache = new Map<string, Cached>();
 const TTL_MS = 10 * 60 * 1000;
-/** 채널당 영상 15개(설명 포함, 평균 수십 KB). 3,000 채널이면 수십 MB 안쪽. */
-const MAX_CHANNELS = 3_000;
+/** 채널당 영상 15개(설명 포함, 한국어 설명이면 채널당 최대 100 KB 남짓). 1,000 채널이면 최악 100 MB 안팎. */
+const MAX_CHANNELS = 1_000;
 
 type Entry = {
   "yt:videoId": string;

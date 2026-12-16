@@ -4,6 +4,7 @@
 import * as Sentry from "@sentry/node";
 import { createReadStream, readFileSync } from "node:fs";
 import { createServer, type IncomingMessage, type ServerResponse } from "node:http";
+import { pipeline } from "node:stream/promises";
 import path from "node:path";
 import { config, isMockMode } from "@/lib/config";
 import { quotaMeter } from "@/lib/google";
@@ -47,20 +48,25 @@ if (SENTRY_ENABLED) {
 const index = readIndex(OUT_DIR);
 const home = index ? sessionVariants(index) : null;
 
+/** 본문을 읽는다. 너무 크면 나머지는 읽고 버려서(소켓을 끊지 않고) 413 을 보낼 수 있게 한다. */
 async function readBody(req: IncomingMessage): Promise<Buffer | null> {
   const chunks: Buffer[] = [];
   let size = 0;
   for await (const chunk of req) {
     size += (chunk as Buffer).length;
-    if (size > MAX_BODY) return null;
-    chunks.push(chunk as Buffer);
+    if (size <= MAX_BODY) chunks.push(chunk as Buffer);
   }
-  return Buffer.concat(chunks);
+  return size > MAX_BODY ? null : Buffer.concat(chunks);
 }
 
 /** 프록시(cloudflared) 뒤라도 라우트가 보는 URL 은 공개 주소 기준이다. Next 도 같은 방식으로 req.url 을 만들었다. */
 function toRequest(req: IncomingMessage, body: Buffer | null): Request {
-  const url = new URL(req.url ?? "/", config.baseUrl);
+  // 요청 대상이 "//다른호스트/..." 여도 공개 주소 아래 경로로만 본다.
+  const url = new URL(config.baseUrl);
+  const raw = (req.url ?? "/").replace(/^\/+/, "/");
+  const q = raw.indexOf("?");
+  url.pathname = q < 0 ? raw : raw.slice(0, q);
+  url.search = q < 0 ? "" : raw.slice(q);
   const headers = new Headers();
   for (const [k, v] of Object.entries(req.headers)) {
     if (Array.isArray(v)) for (const x of v) headers.append(k, x);
@@ -123,12 +129,14 @@ async function page(req: IncomingMessage, res: ServerResponse, pathname: string)
   }
   res.writeHead(f.status, { "content-type": f.type, "cache-control": f.cacheControl });
   if (req.method === "HEAD") return res.end();
-  createReadStream(f.file).pipe(res);
+  // 받는 쪽이 끊으면 파일도 닫는다(pipe 는 닫지 않아서 파일 핸들이 샌다).
+  await pipeline(createReadStream(f.file), res).catch(() => res.destroy());
 }
 
 /** 배포 확인용. 이 기계 안에서 직접 부른 요청만 받는다(cloudflared 를 거친 요청에는 CF-Connecting-IP 가 붙는다). */
 function healthz(req: IncomingMessage, res: ServerResponse) {
-  const local = ["127.0.0.1", "::1", "::ffff:127.0.0.1"].includes(req.socket.remoteAddress ?? "") && !req.headers["cf-connecting-ip"];
+  const proxied = ["cf-connecting-ip", "cf-ray", "x-forwarded-for", "cdn-loop"].some((h) => req.headers[h] !== undefined);
+  const local = ["127.0.0.1", "::1", "::ffff:127.0.0.1"].includes(req.socket.remoteAddress ?? "") && !proxied;
   if (!local) return send(res, Response.json({ error: "not_found" }, { status: 404 }));
   const mem = process.memoryUsage();
   return send(res, Response.json({
@@ -143,7 +151,13 @@ function healthz(req: IncomingMessage, res: ServerResponse) {
 }
 
 const server = createServer((req, res) => {
-  const pathname = new URL(req.url ?? "/", "http://x").pathname;
+  // 경로만 쓴다. "//host:99999" 같은 이상한 요청 대상도 서버를 죽이지 않게 직접 자른다.
+  const raw = req.url ?? "/";
+  if (!raw.startsWith("/")) {
+    res.writeHead(400);
+    return void res.end();
+  }
+  const pathname = raw.split("?")[0].replace(/\/{2,}/g, "/");
   if (pathname === "/healthz") return void healthz(req, res);
   const work = pathname === "/api" || pathname.startsWith("/api/") ? api(req, res, pathname) : page(req, res, pathname);
   work.catch((e) => {

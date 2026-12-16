@@ -47,8 +47,11 @@ type SourceState = {
 const sources = new Map<string, SourceState>();
 const sourceKey = (id: string, p: Prefix) => `${id}:${p}`;
 const ALL_PREFIXES: Prefix[] = ["UULF", "UUSH", "UULV"];
-/** 공유 캐시 상한(1 GB 서버). 소스는 채널마다 최대 3개(동영상·Shorts·라이브), 영상 정보는 항목당 100바이트 안팎. */
-const MAX_SOURCES = 6_000;
+/**
+ * 공유 캐시 상한(1 GB 서버, 힙 384 MB). 소스는 채널마다 최대 3개(동영상·Shorts·라이브)이고, 이전 영상을 읽을수록 커진다
+ * (50개씩). 영상 정보는 항목당 100바이트 안팎.
+ */
+const MAX_SOURCES = 3_000;
 const MAX_VIDEOS = 200_000;
 const detailCache = new Map<string, { at: number; d: VideoDetails }>();
 /** Shorts 여부: RSS 링크(/shorts/) 또는 UUSH 에서 읽었는지로 정한다. */

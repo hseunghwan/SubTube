@@ -18,6 +18,7 @@ test("pretty URLs map to the exported .html files", async () => {
   assert.equal(resolveStatic(dir, "/watch")?.file, path.join(dir, "watch.html"));
   assert.equal(resolveStatic(dir, "/watch.txt")?.type, "text/x-component");
   assert.equal(resolveStatic(dir, "/")?.file, path.join(dir, "index.html"));
+  assert.equal(resolveStatic(dir, "/watch/")?.file, path.join(dir, "watch.html"));
 });
 
 test("hashed assets are immutable, the service worker and HTML are never cached", async () => {

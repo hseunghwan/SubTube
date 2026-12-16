@@ -19,9 +19,9 @@ Environment=SUBTUBE_OUT_DIR=/opt/subtube/current/out
 Environment=PORT=3417
 Environment=HOST=127.0.0.1
 Environment=HOME=/opt/subtube
-# 1 GB 서버: V8 힙을 256 MB 로 묶고, 프로세스 전체가 400 MB 를 넘으면 systemd 가 끊고 다시 띄운다.
-Environment=NODE_OPTIONS=--max-old-space-size=256
-MemoryMax=400M
+# 1 GB 서버(OS 가 약 190 MB): V8 힙을 384 MB 로 묶고, 프로세스 전체가 550 MB 를 넘으면 systemd 가 끊고 다시 띄운다.
+Environment=NODE_OPTIONS=--max-old-space-size=384
+MemoryMax=550M
 ExecStart=/usr/local/bin/node /opt/subtube/current/dist/server.mjs
 Restart=always
 RestartSec=2

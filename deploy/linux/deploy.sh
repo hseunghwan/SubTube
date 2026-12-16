@@ -25,7 +25,8 @@ switch_to() {
   systemctl restart subtube.service
 }
 
-prev=$(readlink -f "$ROOT/current" 2>/dev/null || true)
+# 첫 배포면 비어 있다(readlink -e 는 링크가 없으면 실패한다).
+prev=$(readlink -e "$ROOT/current" 2>/dev/null || true)
 if [[ "${1:-}" == --rollback ]]; then
   target=$(ls -1dt "$REL"/*/ | sed 's#/$##' | grep -vx "$prev" | head -1)
   [[ -n $target ]] || { echo "되돌릴 릴리스가 없습니다" >&2; exit 1; }
@@ -48,10 +49,12 @@ if health; then
   ls -1dt "$REL"/*/ | tail -n +$((KEEP + 1)) | xargs -r rm -rf
 else
   journalctl -u subtube -n 40 --no-pager
-  if [[ -n $prev && -d $prev ]]; then
+  if [[ -n $prev && -d $prev && $prev != "$dir" ]]; then
     echo "새 릴리스가 응답하지 않아 $(basename "$prev") 로 되돌립니다" >&2
     switch_to "$prev"
     health >/dev/null || true
   fi
+  # 실패한 릴리스는 지워서 다음 --rollback 이 고르지 않게 한다.
+  [[ $(readlink -e "$ROOT/current" 2>/dev/null) == "$dir" ]] || rm -rf "$dir"
   exit 1
 fi

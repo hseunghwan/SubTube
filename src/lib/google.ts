@@ -163,7 +163,17 @@ function parseError(pathname: string, status: number, body: ApiErrorBody): never
 
 /** 공개 데이터 읽기용 서버 API 키(SUBTUBE_YOUTUBE_API_KEY). 키가 거절되면(IP 제한, 무효 등) 10분 동안 사용자 토큰으로 읽는다. */
 const API_KEY = process.env.SUBTUBE_YOUTUBE_API_KEY?.trim() ?? "";
-const KEY_REJECTED = new Set(["ACCESS_DENIED", "API_KEY_INVALID", "API_KEY_IP_ADDRESS_BLOCKED", "API_KEY_SERVICE_BLOCKED", "SERVICE_DISABLED"]);
+const KEY_REJECTED = new Set([
+  "ACCESS_DENIED",
+  "API_KEY_INVALID",
+  "API_KEY_EXPIRED",
+  "API_KEY_IP_ADDRESS_BLOCKED",
+  "API_KEY_HTTP_REFERRER_BLOCKED",
+  "API_KEY_ANDROID_APP_BLOCKED",
+  "API_KEY_IOS_APP_BLOCKED",
+  "API_KEY_SERVICE_BLOCKED",
+  "SERVICE_DISABLED",
+]);
 let keyOffUntil = 0;
 
 const QUOTA_DIR = path.join(config.dataDir, "cache");
@@ -201,13 +211,17 @@ async function api<T>(
     });
   };
   if (access === "public" && API_KEY && Date.now() >= keyOffUntil) {
-    quotaMeter.add(method, pathname);
-    quotaChanged();
     const res = await fetch(`${url}&key=${encodeURIComponent(API_KEY)}`, { cache: "no-store" });
+    const body = res.ok ? null : ((await res.json().catch(() => ({}))) as ApiErrorBody & { error?: { details?: { reason?: string }[] } });
+    // 키가 거절된 호출은 할당량을 쓰지 않으므로 세지 않는다.
+    const rejected = !!body?.error?.details?.some((d) => KEY_REJECTED.has(d.reason ?? ""));
+    if (!rejected) {
+      quotaMeter.add(method, pathname);
+      quotaChanged();
+    }
     if (res.ok) return (await res.json()) as T;
-    const body = (await res.json().catch(() => ({}))) as ApiErrorBody & { error?: { details?: { reason?: string }[] } };
-    if (!body.error?.details?.some((d) => KEY_REJECTED.has(d.reason ?? ""))) return parseError(pathname, res.status, body);
-    console.warn(`[youtube] API 키가 거절되어 10분 동안 사용자 토큰으로 읽습니다 (${res.status} ${body.error?.details?.map((d) => d.reason).join(",")})`);
+    if (!rejected) return parseError(pathname, res.status, body!);
+    console.warn(`[youtube] API 키가 거절되어 10분 동안 사용자 토큰으로 읽습니다 (${res.status} ${body?.error?.details?.map((d) => d.reason).join(",")})`);
     keyOffUntil = Date.now() + 10 * 60 * 1000;
   }
   let res = await call(await getAccessToken(key));
