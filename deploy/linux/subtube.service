@@ -1,6 +1,7 @@
-# subtube 앱. bootstrap.sh 가 /etc/systemd/system/ 에 깐다.
+# subtube 서버(Node node:http, 빌드는 VM 밖). bootstrap.sh 가 /etc/systemd/system/ 에 깐다.
+# /opt/subtube/current 는 지금 배포된 릴리스 폴더(dist/server.mjs, out/)를 가리키는 심볼릭 링크다(subtube-deploy 가 바꾼다).
 [Unit]
-Description=subtube (Next.js) on 127.0.0.1:3417
+Description=subtube on 127.0.0.1:3417
 After=network-online.target
 Wants=network-online.target
 
@@ -8,20 +9,28 @@ Wants=network-online.target
 Type=simple
 User=subtube
 Group=subtube
-WorkingDirectory=/opt/subtube/app
-# 비밀 값은 /etc/subtube/subtube.env(저장소 밖, root:subtube 640)에 있고, 저장소의 .env.production.local 이 그 파일을 가리킨다.
-# Next 가 그 파일을 읽는다. 아래 값은 env 파일보다 우선한다(맥에서 가져온 SUBTUBE_DATA_DIR 경로를 덮어쓴다).
+WorkingDirectory=/opt/subtube/current
+# 비밀 값은 /etc/subtube/subtube.env(root:subtube 640)에 있다. 같은 이름이면 env 파일 값이 아래 Environment= 를 이기므로
+# env 파일에는 SUBTUBE_DATA_DIR·PORT·HOST 를 두지 않는다(README 4단계).
+EnvironmentFile=/etc/subtube/subtube.env
 Environment=NODE_ENV=production
 Environment=SUBTUBE_DATA_DIR=/var/lib/subtube
+Environment=SUBTUBE_OUT_DIR=/opt/subtube/current/out
+Environment=PORT=3417
+Environment=HOST=127.0.0.1
 Environment=HOME=/opt/subtube
-ExecStart=/usr/local/bin/node /opt/subtube/app/node_modules/next/dist/bin/next start -H 127.0.0.1 -p 3417
+# 1 GB 서버(OS 가 약 190 MB): V8 힙을 384 MB 로 묶고, 프로세스 전체가 550 MB 를 넘으면 systemd 가 끊고 다시 띄운다.
+Environment=NODE_OPTIONS=--max-old-space-size=384
+MemoryMax=550M
+ExecStart=/usr/local/bin/node /opt/subtube/current/dist/server.mjs
 Restart=always
-RestartSec=5
+RestartSec=2
+TimeoutStopSec=10
 
-# 하드닝: 쓸 수 있는 곳은 데이터 폴더와 Next 캐시뿐
+# 하드닝: 쓸 수 있는 곳은 데이터 폴더뿐
 NoNewPrivileges=yes
 ProtectSystem=strict
-ReadWritePaths=/var/lib/subtube /opt/subtube/app/.next
+ReadWritePaths=/var/lib/subtube
 ProtectHome=yes
 PrivateTmp=yes
 PrivateDevices=yes

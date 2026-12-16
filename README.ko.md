@@ -126,7 +126,7 @@ SUBTUBE_ALLOWED_EMAILS=you@gmail.com   # 누구나 쓰게 하려면 *
 브라우저 / PWA / 안드로이드 WebView
         │
         ▼
-Next.js 앱 (App Router, 127.0.0.1:3417)
+Node 서버 (src/server, node:http, 127.0.0.1:3417)
   ├─ 페이지: 피드 · /watch · /channels · /privacy · /terms
   └─ /api/*: auth, channels, feed, selection, settings, rating, playlists, watch-later, account …
         │

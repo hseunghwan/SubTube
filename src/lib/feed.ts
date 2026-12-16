@@ -1,5 +1,6 @@
 import path from "path";
 import { config } from "./config";
+import { setBounded } from "./bounded";
 import { detailTtlMs } from "./cachePolicy";
 import { persistEntries, readEntries, type Entry } from "./diskCache";
 import { fetchUploadsPage, fetchVideoDetails, type UploadsPrefix, type VideoDetails } from "./google";
@@ -37,11 +38,21 @@ type SourceState = {
   pageToken?: string;
   exhausted: boolean;
   oldest: string; // 지금까지 읽은 가장 오래된 publishedAt(ISO). 영상이 없으면 ""
+  /** videos 를 최신순으로 정렬해 둔 것. videos 가 바뀌면 지운다(sortedOf 가 다시 만든다). */
+  sorted?: Video[];
+  /** 마지막으로 합친 RSS 배열. RSS 캐시가 그대로면(같은 배열) 다시 합치지 않는다. */
+  rss?: Video[];
 };
 
 const sources = new Map<string, SourceState>();
 const sourceKey = (id: string, p: Prefix) => `${id}:${p}`;
 const ALL_PREFIXES: Prefix[] = ["UULF", "UUSH", "UULV"];
+/**
+ * 공유 캐시 상한(1 GB 서버, 힙 384 MB). 소스는 채널마다 최대 3개(동영상·Shorts·라이브)이고, 이전 영상을 읽을수록 커진다
+ * (50개씩). 영상 정보는 항목당 100바이트 안팎.
+ */
+const MAX_SOURCES = 3_000;
+const MAX_VIDEOS = 200_000;
 const detailCache = new Map<string, { at: number; d: VideoDetails }>();
 /** Shorts 여부: RSS 링크(/shorts/) 또는 UUSH 에서 읽었는지로 정한다. */
 const shortCache = new Map<string, boolean>();
@@ -126,12 +137,19 @@ function recomputeOldest(st: SourceState) {
   st.oldest = oldest;
 }
 
+/** RSS 배열마다 Shorts 여부를 한 번만 기록한다(같은 캐시 배열이 요청마다 다시 온다). */
+const shortsRecorded = new WeakSet<Video[]>();
+
 async function syncRss(id: string, prefixes: Prefix[], force: boolean): Promise<void> {
   // 새로고침은 RSS 만 다시 읽는다. 이미 playlistItems 로 읽어 둔 이전 영상은 바뀌지 않으므로 그대로 둔다.
   const rss = await fetchChannelFeed(id, force);
-  for (const v of rss) shortCache.set(v.id, v.isShort);
+  if (!shortsRecorded.has(rss)) {
+    shortsRecorded.add(rss);
+    for (const v of rss) setBounded(shortCache, v.id, v.isShort, MAX_VIDEOS);
+  }
   for (const p of prefixes) {
     let st = sources.get(sourceKey(id, p));
+    if (st?.rss === rss) continue;
     // 그사이 RSS 15개보다 많이 올라와서 RSS 와 읽어 둔 목록이 겹치지 않으면 사이가 비므로 처음부터 다시 읽는다.
     if (st?.started && rss.length && !rss.some((v) => st!.videos.has(v.id))) {
       sources.delete(sourceKey(id, p));
@@ -139,12 +157,81 @@ async function syncRss(id: string, prefixes: Prefix[], force: boolean): Promise<
     }
     if (!st) {
       st = { videos: new Map(), started: false, exhausted: false, oldest: "" };
-      sources.set(sourceKey(id, p), st);
+      setBounded(sources, sourceKey(id, p), st, MAX_SOURCES);
     }
     // RSS 쪽 정보(Shorts 여부, 조회수)가 더 정확하므로 덮어쓴다. 종류가 안 맞는 영상은 페이지를 만들 때 거른다.
     for (const v of rss) st.videos.set(v.id, { ...v, publishedAt: iso(v.publishedAt) });
+    st.rss = rss;
+    st.sorted = undefined;
     if (!st.started) st.exhausted = rss.length < RSS_MAX;
     recomputeOldest(st);
+  }
+}
+
+const sortedOf = (st: SourceState) => (st.sorted ??= [...st.videos.values()].sort(byNewest));
+
+/** 최신순 배열에서 cursor 보다 오래된 첫 위치. */
+function afterCursor(arr: Video[], cursor: string | null): number {
+  if (!cursor) return 0;
+  let lo = 0;
+  let hi = arr.length;
+  while (lo < hi) {
+    const mid = (lo + hi) >> 1;
+    if (olderThan(arr[mid], cursor)) hi = mid;
+    else lo = mid + 1;
+  }
+  return lo;
+}
+
+/**
+ * 소스마다 최신순으로 정렬된 목록을 하나로 합쳐 최신순으로 하나씩 낸다(cursor 이후, frontier 이전까지). 같은 영상은 처음 나온 것만.
+ * 페이지를 채울 만큼만 꺼내므로 모든 후보를 복사해 정렬하지 않는다. 시각이 같으면 live 의 앞쪽 소스가 먼저다.
+ */
+function* newestFirst(live: { st: SourceState }[], cursor: string | null, frontier: string): Generator<Video> {
+  type Head = { arr: Video[]; i: number; order: number };
+  const before = (a: Head, b: Head) => byNewest(a.arr[a.i], b.arr[b.i]) < 0 || (byNewest(a.arr[a.i], b.arr[b.i]) === 0 && a.order < b.order);
+  const heap: Head[] = [];
+  const push = (h: Head) => {
+    heap.push(h);
+    for (let i = heap.length - 1; i > 0; ) {
+      const parent = (i - 1) >> 1;
+      if (!before(heap[i], heap[parent])) break;
+      [heap[i], heap[parent]] = [heap[parent], heap[i]];
+      i = parent;
+    }
+  };
+  const pop = (): Head => {
+    const top = heap[0];
+    const last = heap.pop()!;
+    if (heap.length) {
+      heap[0] = last;
+      for (let i = 0; ; ) {
+        const l = 2 * i + 1;
+        const r = l + 1;
+        let m = i;
+        if (l < heap.length && before(heap[l], heap[m])) m = l;
+        if (r < heap.length && before(heap[r], heap[m])) m = r;
+        if (m === i) break;
+        [heap[i], heap[m]] = [heap[m], heap[i]];
+        i = m;
+      }
+    }
+    return top;
+  };
+  live.forEach(({ st }, order) => {
+    const arr = sortedOf(st);
+    const i = afterCursor(arr, cursor);
+    if (i < arr.length) push({ arr, i, order });
+  });
+  const seen = new Set<string>();
+  while (heap.length) {
+    const h = pop();
+    const v = h.arr[h.i];
+    if (frontier && v.publishedAt < frontier) continue;
+    if (++h.i < h.arr.length) push(h);
+    if (seen.has(v.id)) continue;
+    seen.add(v.id);
+    yield { ...v };
   }
 }
 
@@ -166,12 +253,13 @@ async function extendOnce(key: StoreKey, id: string, p: Prefix, errors: FeedErro
   try {
     const page = await fetchUploadsPage(key, id, p, st.pageToken);
     for (const v of page.videos) {
-      if (!shortCache.has(v.id)) shortCache.set(v.id, p === "UUSH");
+      if (!shortCache.has(v.id)) setBounded(shortCache, v.id, p === "UUSH", MAX_VIDEOS);
       if (!st.videos.has(v.id)) st.videos.set(v.id, { ...v, publishedAt: iso(v.publishedAt) });
     }
     st.started = true;
     st.pageToken = page.nextPageToken;
     st.exhausted = !page.nextPageToken;
+    st.sorted = undefined;
     recomputeOldest(st);
     savedAt.set(sourceKey(id, p), Date.now());
     sourcesChanged();
@@ -197,7 +285,7 @@ async function ensureDetails(key: StoreKey, videos: Video[], errors: FeedError[]
     usage.details += Math.ceil(missing.length / 50);
     try {
       const details = await fetchVideoDetails(key, missing.map((v) => v.id));
-      for (const [id, d] of details) detailCache.set(id, { at: now, d });
+      for (const [id, d] of details) setBounded(detailCache, id, { at: now, d }, MAX_VIDEOS);
       detailsChanged();
     } catch (e) {
       errors.push({ channelId: "*", message: `영상 상세 조회 실패: ${(e as Error).message}` });
@@ -244,22 +332,17 @@ export async function getFeedPage(key: StoreKey, channelIds: string[], q: FeedQu
     // 더 읽을 게 남은 소스 중 가장 최근까지만 읽은 시각. 이보다 새 영상만 순서가 확정된다.
     const frontier = live.filter((s) => !s.st.exhausted).reduce((m, s) => (s.st.oldest > m ? s.st.oldest : m), "");
 
-    const seen = new Set<string>();
-    const candidates: Video[] = [];
-    for (const { st } of live) {
-      for (const v of st.videos.values()) {
-        if (seen.has(v.id)) continue;
-        if (cursor && !olderThan(v, cursor)) continue;
-        if (frontier && v.publishedAt < frontier) continue;
-        seen.add(v.id);
-        candidates.push({ ...v });
-      }
-    }
-    candidates.sort(byNewest);
+    const candidates = newestFirst(live, cursor, frontier);
 
     const page: Video[] = [];
-    for (let i = 0; i < candidates.length && page.length < limit; i += 50) {
-      const chunk = candidates.slice(i, i + 50);
+    while (page.length < limit) {
+      // for...of 에서 break 하면 생성기가 닫히므로 next() 로 50개씩 꺼낸다.
+      const chunk: Video[] = [];
+      for (let r = candidates.next(); !r.done; r = candidates.next()) {
+        chunk.push(r.value);
+        if (chunk.length === 50) break;
+      }
+      if (!chunk.length) break;
       await ensureDetails(key, chunk, errors, usage);
       for (const v of chunk) {
         if (!matches(v, q.kind, q.hideShorts)) continue;

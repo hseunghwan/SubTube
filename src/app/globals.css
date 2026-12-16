@@ -1478,6 +1478,11 @@ a.guide-section-title:hover {
 }
 
 /* ---------- landing (로그인 전 공개 홈) ---------- */
+/* 로그인한 사용자: 서버가 붙인 표시로 첫 화면에서 소개 페이지를 숨긴다(피드는 JS 가 그린다). */
+html[data-session="1"] .landing {
+  display: none;
+}
+
 .landing {
   max-width: 1040px;
   padding: 48px 24px 64px;

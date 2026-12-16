@@ -4,14 +4,15 @@
   "private": true,
   "license": "PolyForm-Noncommercial-1.0.0",
   "scripts": {
-    "dev": "next dev -H 127.0.0.1 -p 3417",
-    "build": "next build",
-    "start": "next start -H 127.0.0.1 -p 3417",
+    "dev": "node scripts/dev.mjs",
+    "build": "next build && node scripts/build-server.mjs",
+    "start": "node --env-file-if-exists=.env.production.local dist/server.mjs",
     "lint": "eslint",
-    "test": "node --test src/lib/*.test.ts"
+    "test": "node --test src/lib/*.test.ts src/server/*.test.ts"
   },
   "dependencies": {
     "@sentry/nextjs": "^11.27.0",
+    "@sentry/node": "^11.27.0",
     "fast-xml-parser": "^5.12.1",
     "next": "16.4.6",
     "react": "19.3.0",
@@ -21,6 +22,7 @@
     "@types/node": "^20",
     "@types/react": "^19",
     "@types/react-dom": "^19",
+    "esbuild": "^0.25.12",
     "eslint": "^9",
     "eslint-config-next": "16.4.6",
     "typescript": "^5"

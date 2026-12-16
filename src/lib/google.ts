@@ -1,4 +1,7 @@
+import path from "path";
 import { config, redirectUri } from "./config";
+import { persistEntries, readEntries } from "./diskCache";
+import { QuotaMeter, type QuotaDay } from "./quota";
 import { loadStore, updateStore, type StoreKey, type Tokens } from "./store";
 import type { Channel, Video } from "./types";
 
@@ -147,16 +150,58 @@ export class YouTubeApiError extends Error {
   }
 }
 
+type ApiErrorBody = { error?: { message?: string; errors?: { reason?: string }[] } };
+
+function parseError(pathname: string, status: number, body: ApiErrorBody): never {
+  if (status === 403) {
+    const text = JSON.stringify(body);
+    if (/insufficient(Permissions| authentication scopes)|ACCESS_TOKEN_SCOPE_INSUFFICIENT/i.test(text)) throw new ScopeError();
+    throw new Error(`YouTube API ${pathname} 403: ${text}`);
+  }
+  throw new YouTubeApiError(status, body.error?.errors?.[0]?.reason ?? "", `YouTube API ${pathname} ${status}: ${body.error?.message ?? ""}`);
+}
+
+/** 공개 데이터 읽기용 서버 API 키(SUBTUBE_YOUTUBE_API_KEY). 키가 거절되면(IP 제한, 무효 등) 10분 동안 사용자 토큰으로 읽는다. */
+const API_KEY = process.env.SUBTUBE_YOUTUBE_API_KEY?.trim() ?? "";
+const KEY_REJECTED = new Set([
+  "ACCESS_DENIED",
+  "API_KEY_INVALID",
+  "API_KEY_EXPIRED",
+  "API_KEY_IP_ADDRESS_BLOCKED",
+  "API_KEY_HTTP_REFERRER_BLOCKED",
+  "API_KEY_ANDROID_APP_BLOCKED",
+  "API_KEY_IOS_APP_BLOCKED",
+  "API_KEY_SERVICE_BLOCKED",
+  "SERVICE_DISABLED",
+]);
+let keyOffUntil = 0;
+
+const QUOTA_DIR = path.join(config.dataDir, "cache");
+export const quotaMeter = new QuotaMeter([...readEntries<QuotaDay>(QUOTA_DIR, "quota").values()].map((e) => e.v).at(-1));
+const quotaChanged = persistEntries<QuotaDay>(QUOTA_DIR, "quota", 30, function* () {
+  const d = quotaMeter.today();
+  yield [d.day, { at: Date.now(), v: d }];
+});
+
+/**
+ * YouTube Data API 호출의 유일한 통로. 할당량을 세고, 오류를 도메인 오류로 바꾼다.
+ * access: "public" 은 누구나 볼 수 있는 데이터(업로드 목록, 영상 정보, 채널, 고정 댓글)라 서버 API 키로 읽고,
+ * 키가 없거나 거절되면 그 사용자의 토큰으로 읽는다. 결과는 같고 할당량도 같은 프로젝트에서 빠진다.
+ */
 async function api<T>(
   key: StoreKey,
   pathname: string,
   params: Record<string, string>,
   init?: { method: "POST" | "DELETE"; body?: unknown },
+  access: "user" | "public" = "user",
 ): Promise<T> {
   const url = `${API}/${pathname}?${new URLSearchParams(params)}`;
-  const call = (token: string) =>
-    fetch(url, {
-      method: init?.method ?? "GET",
+  const method = init?.method ?? "GET";
+  const call = (token: string) => {
+    quotaMeter.add(method, pathname);
+    quotaChanged();
+    return fetch(url, {
+      method,
       headers: {
         Authorization: `Bearer ${token}`,
         ...(init?.body !== undefined ? { "Content-Type": "application/json" } : {}),
@@ -164,24 +209,27 @@ async function api<T>(
       body: init?.body !== undefined ? JSON.stringify(init.body) : undefined,
       cache: "no-store",
     });
+  };
+  if (access === "public" && API_KEY && Date.now() >= keyOffUntil) {
+    const res = await fetch(`${url}&key=${encodeURIComponent(API_KEY)}`, { cache: "no-store" });
+    const body = res.ok ? null : ((await res.json().catch(() => ({}))) as ApiErrorBody & { error?: { details?: { reason?: string }[] } });
+    // 키가 거절된 호출은 할당량을 쓰지 않으므로 세지 않는다.
+    const rejected = !!body?.error?.details?.some((d) => KEY_REJECTED.has(d.reason ?? ""));
+    if (!rejected) {
+      quotaMeter.add(method, pathname);
+      quotaChanged();
+    }
+    if (res.ok) return (await res.json()) as T;
+    if (!rejected) return parseError(pathname, res.status, body!);
+    console.warn(`[youtube] API 키가 거절되어 10분 동안 사용자 토큰으로 읽습니다 (${res.status} ${body?.error?.details?.map((d) => d.reason).join(",")})`);
+    keyOffUntil = Date.now() + 10 * 60 * 1000;
+  }
   let res = await call(await getAccessToken(key));
   // 만료 전이라도 access token 이 거부되면 refresh token 으로 한 번 갱신해서 다시 시도한다.
   // refresh 자체가 invalid_grant 면 getAccessToken 이 토큰을 지우고 NotLoggedInError 를 던진다.
   if (res.status === 401) res = await call(await getAccessToken(key, true));
   if (res.status === 401) throw new NotLoggedInError();
-  if (res.status === 403) {
-    const body = await res.text();
-    if (/insufficient(Permissions| authentication scopes)|ACCESS_TOKEN_SCOPE_INSUFFICIENT/i.test(body)) throw new ScopeError();
-    throw new Error(`YouTube API ${pathname} 403: ${body}`);
-  }
-  if (!res.ok) {
-    const body = (await res.json().catch(() => ({}))) as { error?: { message?: string; errors?: { reason?: string }[] } };
-    throw new YouTubeApiError(
-      res.status,
-      body.error?.errors?.[0]?.reason ?? "",
-      `YouTube API ${pathname} ${res.status}: ${body.error?.message ?? ""}`,
-    );
-  }
+  if (!res.ok) return parseError(pathname, res.status, await res.json().catch(() => ({})));
   if (res.status === 204) return undefined as T;
   const text = await res.text();
   return (text ? JSON.parse(text) : undefined) as T;
@@ -246,14 +294,20 @@ export async function fetchVideoDetails(key: StoreKey, ids: string[]): Promise<M
   const out = new Map<string, VideoDetails>();
   for (let i = 0; i < ids.length; i += 50) {
     const chunk = ids.slice(i, i + 50);
-    const page: VideosPage = await api(key, "videos", {
-      part: "contentDetails,statistics,snippet,liveStreamingDetails",
-      id: chunk.join(","),
-      maxResults: "50",
-      fields:
-        "items(id,contentDetails/duration,statistics(viewCount,likeCount),snippet/liveBroadcastContent," +
-        "liveStreamingDetails(actualStartTime,scheduledStartTime))",
-    });
+    const page: VideosPage = await api(
+      key,
+      "videos",
+      {
+        part: "contentDetails,statistics,snippet,liveStreamingDetails",
+        id: chunk.join(","),
+        maxResults: "50",
+        fields:
+          "items(id,contentDetails/duration,statistics(viewCount,likeCount),snippet/liveBroadcastContent," +
+          "liveStreamingDetails(actualStartTime,scheduledStartTime))",
+      },
+      undefined,
+      "public",
+    );
     for (const v of page.items) {
       const isLive = v.snippet?.liveBroadcastContent === "live" || v.snippet?.liveBroadcastContent === "upcoming";
       out.set(v.id, {
@@ -285,11 +339,13 @@ type ChannelsPage = { items?: { id: string; snippet: { title: string; thumbnails
 export async function resolveChannel(key: StoreKey, input: string): Promise<Channel | null> {
   const query = parseChannelInput(input);
   if (!query) throw new Error("bad_input");
-  const page: ChannelsPage = await api(key, "channels", {
-    part: "snippet",
-    ...query,
-    fields: "items(id,snippet/title,snippet/thumbnails)",
-  });
+  const page: ChannelsPage = await api(
+    key,
+    "channels",
+    { part: "snippet", ...query, fields: "items(id,snippet/title,snippet/thumbnails)" },
+    undefined,
+    "public",
+  );
   const it = page.items?.[0];
   if (!it) return null;
   const th = it.snippet.thumbnails;
@@ -343,14 +399,20 @@ export async function fetchUploadsPage(
   prefix: UploadsPrefix,
   pageToken?: string,
 ): Promise<UploadsPage> {
-  const page: PlaylistItemsPage = await api(key, "playlistItems", {
-    part: "snippet,contentDetails",
-    playlistId: `${prefix}${channelId.slice(2)}`,
-    maxResults: "50",
-    fields:
-      "nextPageToken,items(snippet(title,description,channelTitle,videoOwnerChannelTitle),contentDetails(videoId,videoPublishedAt))",
-    ...(pageToken ? { pageToken } : {}),
-  });
+  const page: PlaylistItemsPage = await api(
+    key,
+    "playlistItems",
+    {
+      part: "snippet,contentDetails",
+      playlistId: `${prefix}${channelId.slice(2)}`,
+      maxResults: "50",
+      fields:
+        "nextPageToken,items(snippet(title,description,channelTitle,videoOwnerChannelTitle),contentDetails(videoId,videoPublishedAt))",
+      ...(pageToken ? { pageToken } : {}),
+    },
+    undefined,
+    "public",
+  );
   const videos: Video[] = [];
   for (const it of page.items) {
     const id = it.contentDetails.videoId;
@@ -391,7 +453,13 @@ export type Rating = "like" | "dislike" | "none";
 export async function fetchRating(key: StoreKey, id: string): Promise<{ rating: Rating; likeCount?: number }> {
   const [r, v] = await Promise.all([
     api<{ items: { rating: Rating }[] }>(key, "videos/getRating", { id }),
-    api<{ items: { statistics?: { likeCount?: string } }[] }>(key, "videos", { part: "statistics", id, fields: "items(statistics/likeCount)" }),
+    api<{ items: { statistics?: { likeCount?: string } }[] }>(
+      key,
+      "videos",
+      { part: "statistics", id, fields: "items(statistics/likeCount)" },
+      undefined,
+      "public",
+    ),
   ]);
   const lc = v.items[0]?.statistics?.likeCount;
   return { rating: r.items[0]?.rating ?? "none", likeCount: lc !== undefined ? Number(lc) : undefined };
@@ -516,7 +584,13 @@ export async function fetchPinnedComment(key: StoreKey, videoId: string, channel
     }[];
   };
   try {
-    page = await api(key, "commentThreads", { part: "snippet", videoId, order: "relevance", maxResults: "1", textFormat: "plainText" });
+    page = await api(
+      key,
+      "commentThreads",
+      { part: "snippet", videoId, order: "relevance", maxResults: "1", textFormat: "plainText" },
+      undefined,
+      "public",
+    );
   } catch (e) {
     // 댓글을 막아 둔 영상은 403 commentsDisabled
     if (e instanceof YouTubeApiError && (e.reason === "commentsDisabled" || e.status === 404)) return null;
