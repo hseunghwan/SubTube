@@ -88,6 +88,9 @@ const steps = (port) => [
   { name: "channels", path: "/api/channels", cookies: session },
   { name: "feed", path: "/api/feed?kind=video&shorts=0", cookies: session },
   { name: "feed, bad kind", path: "/api/feed?kind=nope", cookies: session },
+  { name: "feed, shorts only (most candidates filtered out)", path: "/api/feed?kind=short&shorts=1&limit=60", cookies: session },
+  { name: "feed, all kinds, deep cursor", path: "/api/feed?kind=all&shorts=1&limit=60&cursor=" + encodeURIComponent("2026-12-08T00:00:00.000Z|zzz"), cookies: session },
+  { name: "feed, page 2", path: "/api/feed?kind=video&shorts=0&limit=60&cursor=" + encodeURIComponent("2026-12-10T00:00:00.000Z|zzz"), cookies: session },
   { name: "feed, logged out", path: "/api/feed?kind=video" },
   { name: "settings", path: "/api/settings", method: "PUT", cookies: session, headers: sameOrigin(port), body: JSON.stringify({ hideShorts: false }) },
   { name: "settings, cross-origin", path: "/api/settings", method: "PUT", cookies: session, headers: { origin: "https://evil.example", "content-type": "application/json" }, body: "{}" },
@@ -136,6 +139,9 @@ const newRes = await record("new", newDir, 3472);
 const expect = {
   "status": (r) => r.body?.loggedIn === true,
   "feed": (r) => r.status === 200 && r.body.videos.length > 0,
+  // 50개 넘는 후보를 두 묶음 이상 꺼내야 채워지는 페이지
+  "feed, all kinds, deep cursor": (r) => r.status === 200 && r.body.videos.length === 60,
+  "feed, page 2": (r) => r.status === 200 && r.body.videos.length === 60,
   "web callback": (r) => r.status === 307 && r.setCookie.some((c) => c.startsWith("sf_session=session(sub=100000000000")),
   "app callback": (r) => r.status === 307 && r.location.startsWith("intent://auth?code=<code>#Intent;scheme=subtube;package=com.cycle1223.subtube;end"),
   "app exchange": (r) => r.status === 307 && r.setCookie.some((c) => c.startsWith("sf_session=session(sub=100000000000")),
