@@ -97,6 +97,8 @@ const steps = (port) => [
   { name: "search history add", path: "/api/search-history", method: "POST", cookies: session, headers: sameOrigin(port), body: JSON.stringify({ q: "parity" }) },
   { name: "search history", path: "/api/search-history", cookies: session },
   { name: "rating", path: "/api/rating?id=dQw4w9WgXcQ", cookies: session },
+  { name: "save sheet", path: "/api/playlists?video=dQw4w9WgXcQ", cookies: session },
+  { name: "pinned comment", path: "/api/pinned?video=dQw4w9WgXcQ&channel=UCbench00001xxxxxxxxxxxx", cookies: session },
   { name: "rate like", path: "/api/rating", method: "POST", cookies: session, headers: sameOrigin(port), body: JSON.stringify({ id: "dQw4w9WgXcQ", rating: "like" }) },
   { name: "web login", path: "/api/auth/login", headers: { referer: `http://127.0.0.1:${port}/?utm_source=parity&x=1` } },
   { name: "web callback, state mismatch", path: "/api/auth/callback?code=c&state=wrong", cookies: (j) => `oauth_state=${j.oauth_state}` },
