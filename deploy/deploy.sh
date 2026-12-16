@@ -1,12 +1,7 @@
 #!/bin/zsh
-# 운영 체크아웃(~/workspace/subtube, main)에서 새 버전을 빌드하고 launchd 서비스를 재시작한다.
-#   cd ~/workspace/subtube && ./deploy/deploy.sh
+# 운영은 Oracle Cloud VM 으로 옮겼다(2026-12-16). 새 버전은 맥에서 빌드해서 VM 에 올린다.
+#   ./deploy/deploy.sh            → deploy/linux/release.sh subtube-oci
+# 맥의 LaunchAgent(com.cycle.subtube)와 ~/workspace/subtube 체크아웃은 되돌리기용으로 예전 버전 그대로 둔다
+# (그 체크아웃에서 이 스크립트를 돌리지 않는다). 되돌리는 순서는 deploy/linux/README.md 7단계.
 set -euo pipefail
-cd "$(dirname "$0")/.."
-export PATH="$HOME/.nvm/versions/node/v24.22.2/bin:$PATH"
-[[ -f .env.production.local ]] || { echo ".env.production.local 이 없습니다 (.env.example 참고)"; exit 1; }
-npm ci
-npm run build
-launchctl kickstart -k "gui/$(id -u)/com.cycle.subtube"
-sleep 3
-curl -fsS -o /dev/null -w "local %{http_code}\n" http://127.0.0.1:3417/api/status
+exec "$(dirname "$0")/linux/release.sh" "${1:-subtube-oci}"
