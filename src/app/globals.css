@@ -2241,6 +2241,16 @@ a.guide-section-title.active {
 }
 
 /* ---------- 고정 댓글 ---------- */
+.pinned-load {
+  margin-top: 24px;
+}
+
+.pinned-none {
+  margin-top: 24px;
+  color: var(--text-2);
+  font-size: 14px;
+}
+
 .pinned {
   display: flex;
   gap: 16px;

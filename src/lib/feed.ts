@@ -1,3 +1,7 @@
+import path from "path";
+import { config } from "./config";
+import { detailTtlMs } from "./cachePolicy";
+import { persistEntries, readEntries, type Entry } from "./diskCache";
 import { fetchUploadsPage, fetchVideoDetails, type UploadsPrefix, type VideoDetails } from "./google";
 import { fetchChannelFeed, mapLimit } from "./rss";
 import type { StoreKey } from "./store";
@@ -39,9 +43,40 @@ const sources = new Map<string, SourceState>();
 const sourceKey = (id: string, p: Prefix) => `${id}:${p}`;
 const ALL_PREFIXES: Prefix[] = ["UULF", "UUSH", "UULV"];
 const detailCache = new Map<string, { at: number; d: VideoDetails }>();
-const DETAIL_TTL_MS = 60 * 60 * 1000;
 /** Shorts 여부: RSS 링크(/shorts/) 또는 UUSH 에서 읽었는지로 정한다. */
 const shortCache = new Map<string, boolean>();
+
+/*
+ * 재시작해도 할당량을 다시 쓰지 않도록 영상 정보와 '이전 영상'(playlistItems 로 읽은 업로드 목록)을 디스크에 둔다.
+ * RSS 로만 채운 소스는 무료라 저장하지 않는다.
+ */
+const CACHE_DIR = path.join(config.dataDir, "cache");
+type SavedSource = { videos: Video[]; pageToken?: string; exhausted: boolean };
+
+for (const [id, e] of readEntries<VideoDetails>(CACHE_DIR, "details")) detailCache.set(id, { at: e.at, d: e.v });
+const savedAt = new Map<string, number>();
+for (const [k, e] of readEntries<SavedSource>(CACHE_DIR, "sources")) {
+  const videos = new Map<string, Video>();
+  for (const v of e.v.videos) {
+    videos.set(v.id, v);
+    if (!shortCache.has(v.id)) shortCache.set(v.id, v.isShort);
+  }
+  const st: SourceState = { videos, started: true, pageToken: e.v.pageToken, exhausted: e.v.exhausted, oldest: "" };
+  recomputeOldest(st);
+  sources.set(k, st);
+  savedAt.set(k, e.at);
+}
+
+const detailsChanged = persistEntries<VideoDetails>(CACHE_DIR, "details", 200_000, function* () {
+  for (const [id, c] of detailCache) yield [id, { at: c.at, v: c.d }];
+});
+const sourcesChanged = persistEntries<SavedSource>(CACHE_DIR, "sources", 2_000, function* () {
+  for (const [k, st] of sources) {
+    if (!st.started) continue;
+    const videos = [...st.videos.values()].map((v) => ({ ...v, isShort: shortCache.get(v.id) ?? v.isShort }));
+    yield [k, { at: savedAt.get(k) ?? Date.now(), v: { videos, pageToken: st.pageToken, exhausted: st.exhausted } } satisfies Entry<SavedSource>];
+  }
+});
 
 export type FeedError = { channelId: string; message: string };
 export type FeedPage = { videos: Video[]; nextCursor: string | null; hasMore: boolean; errors: FeedError[] };
@@ -92,11 +127,16 @@ function recomputeOldest(st: SourceState) {
 }
 
 async function syncRss(id: string, prefixes: Prefix[], force: boolean): Promise<void> {
-  if (force) for (const p of ALL_PREFIXES) sources.delete(sourceKey(id, p));
+  // 새로고침은 RSS 만 다시 읽는다. 이미 playlistItems 로 읽어 둔 이전 영상은 바뀌지 않으므로 그대로 둔다.
   const rss = await fetchChannelFeed(id, force);
   for (const v of rss) shortCache.set(v.id, v.isShort);
   for (const p of prefixes) {
     let st = sources.get(sourceKey(id, p));
+    // 그사이 RSS 15개보다 많이 올라와서 RSS 와 읽어 둔 목록이 겹치지 않으면 사이가 비므로 처음부터 다시 읽는다.
+    if (st?.started && rss.length && !rss.some((v) => st!.videos.has(v.id))) {
+      sources.delete(sourceKey(id, p));
+      st = undefined;
+    }
     if (!st) {
       st = { videos: new Map(), started: false, exhausted: false, oldest: "" };
       sources.set(sourceKey(id, p), st);
@@ -133,6 +173,8 @@ async function extendOnce(key: StoreKey, id: string, p: Prefix, errors: FeedErro
     st.pageToken = page.nextPageToken;
     st.exhausted = !page.nextPageToken;
     recomputeOldest(st);
+    savedAt.set(sourceKey(id, p), Date.now());
+    sourcesChanged();
   } catch (e) {
     // 해당 종류 영상이 하나도 없는 채널의 플레이리스트는 404. 읽을 수 없으면 RSS 범위까지만 보여 준다.
     st.exhausted = true;
@@ -149,13 +191,14 @@ async function ensureDetails(key: StoreKey, videos: Video[], errors: FeedError[]
   const now = Date.now();
   const missing = videos.filter((v) => {
     const c = detailCache.get(v.id);
-    return !c || now - c.at > DETAIL_TTL_MS;
+    return !c || now - c.at > detailTtlMs(v.publishedAt, c.d, now);
   });
   if (missing.length) {
     usage.details += Math.ceil(missing.length / 50);
     try {
       const details = await fetchVideoDetails(key, missing.map((v) => v.id));
       for (const [id, d] of details) detailCache.set(id, { at: now, d });
+      detailsChanged();
     } catch (e) {
       errors.push({ channelId: "*", message: `영상 상세 조회 실패: ${(e as Error).message}` });
     }
@@ -165,7 +208,9 @@ async function ensureDetails(key: StoreKey, videos: Video[], errors: FeedError[]
     const d = detailCache.get(v.id)?.d;
     if (!d) continue;
     v.durationSec = d.durationSec;
-    v.views = d.views ?? v.views;
+    // RSS 의 조회수가 있으면 그쪽이 더 최근 값이다(10분 캐시). 이전 영상은 RSS 에 없으므로 영상 정보의 값을 쓴다.
+    v.views = v.views ?? d.views;
+    v.likes = d.likes;
     v.isLive = d.isLive;
     v.isLiveContent = d.liveContent;
   }

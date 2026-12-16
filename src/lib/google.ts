@@ -224,6 +224,7 @@ export async function fetchSubscriptions(key: StoreKey): Promise<Channel[]> {
 export type VideoDetails = {
   durationSec?: number;
   views?: number;
+  likes?: number;
   /** 지금 방송 중이거나 예정된 라이브 */
   isLive: boolean;
   /** 라이브로 방송했거나 방송 중·예정(liveStreamingDetails 가 있음) */
@@ -234,7 +235,7 @@ type VideosPage = {
   items: {
     id: string;
     contentDetails?: { duration?: string };
-    statistics?: { viewCount?: string };
+    statistics?: { viewCount?: string; likeCount?: string };
     snippet?: { liveBroadcastContent?: string };
     liveStreamingDetails?: { actualStartTime?: string; scheduledStartTime?: string };
   }[];
@@ -250,7 +251,7 @@ export async function fetchVideoDetails(key: StoreKey, ids: string[]): Promise<M
       id: chunk.join(","),
       maxResults: "50",
       fields:
-        "items(id,contentDetails/duration,statistics/viewCount,snippet/liveBroadcastContent," +
+        "items(id,contentDetails/duration,statistics(viewCount,likeCount),snippet/liveBroadcastContent," +
         "liveStreamingDetails(actualStartTime,scheduledStartTime))",
     });
     for (const v of page.items) {
@@ -258,6 +259,7 @@ export async function fetchVideoDetails(key: StoreKey, ids: string[]): Promise<M
       out.set(v.id, {
         durationSec: parseIsoDuration(v.contentDetails?.duration),
         views: v.statistics?.viewCount ? Number(v.statistics.viewCount) : undefined,
+        likes: v.statistics?.likeCount ? Number(v.statistics.likeCount) : undefined,
         isLive,
         liveContent: isLive || !!v.liveStreamingDetails,
       });

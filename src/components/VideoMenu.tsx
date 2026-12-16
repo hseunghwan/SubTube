@@ -131,14 +131,15 @@ export function PlaylistSheet({ video, onClose }: { video: Video; onClose: () =>
   async function toggle(p: Item) {
     if (busy) return;
     setBusy(p.id);
-    const r = await writeJson<{ contains: boolean }>("/api/playlists/item", p.contains ? "DELETE" : "POST", {
+    const r = await writeJson<{ contains: boolean; already?: boolean }>("/api/playlists/item", p.contains ? "DELETE" : "POST", {
       playlistId: p.id,
       videoId: video.id,
     });
     setBusy(null);
     if (!r) return;
-    setItems((xs) => xs?.map((x) => (x.id === p.id ? { ...x, contains: r.contains, count: x.count + (r.contains ? 1 : -1) } : x)) ?? xs);
-    toast(r.contains ? `'${p.title}'에 저장했습니다` : `'${p.title}'에서 삭제했습니다`);
+    const delta = r.already ? 0 : r.contains ? 1 : -1;
+    setItems((xs) => xs?.map((x) => (x.id === p.id ? { ...x, contains: r.contains, count: x.count + delta } : x)) ?? xs);
+    toast(r.already ? `'${p.title}'에 이미 들어 있습니다` : r.contains ? `'${p.title}'에 저장했습니다` : `'${p.title}'에서 삭제했습니다`);
   }
 
   async function create(e: React.FormEvent) {
