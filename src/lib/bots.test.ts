@@ -32,6 +32,7 @@ test("user agents map to bot names and companies", () => {
     ["Mozilla/5.0+(compatible; UptimeRobot/2.0; http://www.uptimerobot.com/)", "UptimeRobot", "UptimeRobot"],
     ["Mozilla/5.0 (compatible; Yeti/1.1; +https://naver.me/spd)", "Yeti", "Naver"],
     ["Mozilla/5.0 (compatible; SomeNewCrawler/1.0)", "SomeNewCrawler", null],
+    ["cycle1223-uptime/1", "cycle1223-uptime", "cycle1223"],
   ];
   for (const [ua, name, org] of cases) {
     const c = claimOf(ua);
@@ -128,6 +129,9 @@ test("classifier: verified, impostor, unverifiable, automation and humans", asyn
   assert.deepEqual(await c.classify(CHROME, "3.3.3.3"), { name: AUTOMATION, org: "AWS", verified: null });
   assert.deepEqual(await c.classify(CHROME, "104.131.5.5"), { name: AUTOMATION, org: "DigitalOcean", verified: null });
   assert.deepEqual(await c.classify("python-requests/2.32", "211.1.1.1"), { name: AUTOMATION, org: null, verified: null });
+  for (const scanner of ["Mozilla/5.0 zgrab/0.x", "masscan/1.3 (https://github.com/robertdavidgraham/masscan)", "Nuclei - Open-source project (github.com/projectdiscovery/nuclei)"])
+    assert.deepEqual(await c.classify(scanner, "211.1.1.1"), { name: AUTOMATION, org: null, verified: null }, scanner);
+  assert.deepEqual(await c.classify("cycle1223-uptime/1", "211.1.1.1"), { name: "cycle1223-uptime", org: "cycle1223", verified: null });
   assert.equal(await c.classify(CHROME, "211.1.1.1"), null);
   assert.equal(await c.classify(`${CHROME} SubtubeAndroid/1.4.0`, "::ffff:211.1.1.1"), null);
   assert.deepEqual(await c.classify(googleUa, undefined), { name: "Googlebot", org: "Google", verified: null });

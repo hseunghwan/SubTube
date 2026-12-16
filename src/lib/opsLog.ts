@@ -20,8 +20,8 @@ export type OpsRow = {
   platform: Platform | null;
   user: string | null;
   units: number;
-  /** 봇이면 {name, org, verified}(lib/bots.ts). 사람이면 필드가 없다. */
-  bot?: Bot;
+  /** 봇이면 {name, org, verified}(lib/bots.ts), 사람이면 null. 필드가 없으면 봇 구분을 하기 전에 쌓인 줄이다. */
+  bot?: Bot | null;
 };
 
 const DAY_MS = 24 * 60 * 60 * 1000;

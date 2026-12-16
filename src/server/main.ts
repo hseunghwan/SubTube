@@ -188,6 +188,7 @@ function track(req: IncomingMessage, res: ServerResponse, pathname: string, coun
       platform: platformOf(req.headers["user-agent"]),
       user: null,
       units: counter.units,
+      bot: null,
     };
     const ua = req.headers["user-agent"];
     const ip = req.headers["cf-connecting-ip"];
@@ -195,8 +196,8 @@ function track(req: IncomingMessage, res: ServerResponse, pathname: string, coun
     Promise.all([
       cookie ? decodeSession(cookie).then((s) => (row.user = s ? userTag(s.sub, OPS_TOKEN) : null)) : null,
       bots!.classify(ua, (Array.isArray(ip) ? ip[0] : ip) ?? req.socket.remoteAddress).then((b) => {
-        if (!b) return; // 사람이면 bot 필드를 두지 않는다
-        row.bot = b;
+        row.bot = b; // 사람이면 null 을 그대로 적는다(필드가 없는 줄은 봇 구분 이전 줄)
+        if (!b) return;
         if (row.platform !== "android") row.platform = "bot";
       }),
     ])

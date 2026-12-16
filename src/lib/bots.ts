@@ -24,6 +24,8 @@ const range = (url: string) => ({ ranges: url });
 
 // 위에서부터 처음 맞는 것. 더 구체적인 이름을 먼저 둔다.
 const RULES: Rule[] = [
+  // cycle1223.com 의 가동 확인 요청(UA "cycle1223-uptime/1")
+  { re: /cycle1223-uptime\//i, name: "cycle1223-uptime", org: "cycle1223", verify: null },
   { re: /Google-Extended/i, name: "Google-Extended", org: "Google", verify: GOOGLE },
   { re: /GoogleOther/i, name: "GoogleOther", org: "Google", verify: GOOGLE },
   { re: /Google-InspectionTool/i, name: "Google-InspectionTool", org: "Google", verify: GOOGLE },
@@ -75,8 +77,8 @@ const RULES: Rule[] = [
 /** 이름 목록에 없지만 봇이라고 밝힌 UA. 그 낱말을 이름으로 쓴다. */
 const GENERIC_BOT = /([A-Za-z][\w.-]{0,30}(?:bot|crawler|spider))\b/i;
 const GENERIC_HINT = /bot\b|bot\/|crawl|spider|slurp/i;
-/** 봇이라 하지 않는 HTTP 라이브러리·헤드리스 브라우저 → 미확인 자동화. */
-const AUTOMATION_UA = /^(curl|wget|python|go-http-client|okhttp|java\/|apache-httpclient|axios|node-fetch|undici|node|aiohttp|httpx|libwww-perl|ruby|php|scrapy|postmanruntime|insomnia)|HeadlessChrome|PhantomJS|Puppeteer|Playwright|Lighthouse/i;
+/** 봇이라 하지 않는 HTTP 라이브러리·헤드리스 브라우저·스캐너(zgrab, masscan, nuclei) → 미확인 자동화. */
+const AUTOMATION_UA = /^(curl|wget|python|go-http-client|okhttp|java\/|apache-httpclient|axios|node-fetch|undici|node|aiohttp|httpx|libwww-perl|ruby|php|scrapy|postmanruntime|insomnia)|HeadlessChrome|PhantomJS|Puppeteer|Playwright|Lighthouse|zgrab|masscan|nuclei/i;
 
 /** UA 만 보고 정한 것. 검증 방법이 있으면 verify 가 붙는다. */
 export type Claim = { name: string; org: string | null; verify: Verify };

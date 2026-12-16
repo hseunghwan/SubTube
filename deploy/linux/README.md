@@ -167,7 +167,7 @@ cycle1223.com/logs 대시보드가 SubTube 의 요청 기록과 가동 상태를
 - 남기는 필드는 시각, 메서드, 경로(쿼리를 떼고 ID 는 `:id`), 상태, 지연, 국가(`cf-ipcountry`), 플랫폼(web/android/bot),
   사용자 표시(`u_` + sha256(Google 사용자 ID + `OPS_TOKEN`) 앞 8자), 그 요청이 쓴 YouTube 할당량뿐이다.
   IP, User-Agent 원문, referer, 쿠키, 쿼리 문자열, 이메일, 토큰은 남기지 않는다. 토큰을 바꾸면 사용자 표시도 바뀐다.
-- 봇이면 `bot: {name, org, verified}` 를 더 남긴다(`src/lib/bots.ts`, 사람이면 필드 없음). `verified` 는 Google·Bing·Apple·Yandex·
+- 봇이면 `bot: {name, org, verified}` 를 더 남긴다(`src/lib/bots.ts`). 사람이면 `bot: null`, 필드가 없으면 봇 구분 이전에 쌓인 줄. `verified` 는 Google·Bing·Apple·Yandex·
   Amazon·Common Crawl·Baidu·Naver 는 역방향→정방향 DNS, OpenAI·Perplexity·DuckDuckGo·Ahrefs 는 공개 IP 대역과 대조한 결과이고(`false` 는 사칭),
   대역을 공개하지 않는 회사(Anthropic, Meta, ByteDance 등)는 `null`. UA 에 봇 표시가 없어도 HTTP 라이브러리 UA 이거나 AWS·Google Cloud·
   Oracle Cloud·DigitalOcean 대역에서 온 요청은 `name: "automation"`(미확인 자동화, `org` 는 클라우드 이름).
