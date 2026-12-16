@@ -1,19 +1,57 @@
 #!/usr/bin/env bash
-# 새 버전 배포: main 을 당겨 오고 빌드한 뒤 서비스를 다시 시작한다. bootstrap 이 /usr/local/sbin/subtube-deploy 로 깐다.
-#   sudo subtube-deploy            # git pull + 빌드 + 재시작
-#   sudo subtube-deploy --no-pull  # 지금 체크아웃 그대로 빌드 + 재시작
+# VM 에서 릴리스를 바꾼다. bootstrap.sh 가 /usr/local/sbin/subtube-deploy 로 깐다. 빌드는 하지 않는다(release.sh 가 맥에서 한다).
+#   sudo subtube-deploy /tmp/subtube-<버전>.tar.gz   릴리스 풀기 → current 바꾸기 → 재시작 → /healthz 확인, 실패하면 이전 릴리스로
+#   sudo subtube-deploy --rollback                   바로 이전 릴리스로
 set -euo pipefail
-APP_DIR=/opt/subtube/app
+ROOT=/opt/subtube
+REL=$ROOT/releases
+KEEP=5
 [[ $EUID -eq 0 ]] || { echo "sudo 로 실행하세요" >&2; exit 1; }
 [[ -f /etc/subtube/subtube.env ]] || { echo "/etc/subtube/subtube.env 가 없습니다 (README 4단계)" >&2; exit 1; }
-as_app() { runuser -u subtube -- env HOME=/opt/subtube PATH="/usr/local/bin:/usr/bin:/bin" "$@"; }
-[[ "${1:-}" == --no-pull ]] || as_app git -C "$APP_DIR" pull --ff-only
-as_app bash -c "cd '$APP_DIR' && npm ci --no-audit --no-fund && npm run build"
-systemctl restart subtube.service
-for _ in $(seq 30); do
-  code=$(curl -s -o /dev/null -w '%{http_code}' http://127.0.0.1:3417/api/status || true)
-  [[ $code == 200 ]] && break
-  sleep 1
-done
-echo "local $code ($(as_app git -C "$APP_DIR" log --oneline -1))"
-[[ $code == 200 ]] || { journalctl -u subtube -n 40 --no-pager; exit 1; }
+install -d -o root -g root -m 755 "$REL"
+
+health() {
+  local out
+  for _ in $(seq 30); do
+    out=$(curl -fsS http://127.0.0.1:3417/healthz 2>/dev/null || true)
+    [[ $out == *'"ok":true'* ]] && { echo "$out"; return 0; }
+    sleep 1
+  done
+  return 1
+}
+
+switch_to() {
+  ln -sfn "$1" "$ROOT/current.new" && mv -T "$ROOT/current.new" "$ROOT/current"
+  systemctl restart subtube.service
+}
+
+prev=$(readlink -f "$ROOT/current" 2>/dev/null || true)
+if [[ "${1:-}" == --rollback ]]; then
+  target=$(ls -1dt "$REL"/*/ | sed 's#/$##' | grep -vx "$prev" | head -1)
+  [[ -n $target ]] || { echo "되돌릴 릴리스가 없습니다" >&2; exit 1; }
+  switch_to "$target"
+  health && echo "rolled back to $(basename "$target")"
+  exit
+fi
+
+tarball=${1:?사용법: subtube-deploy <release.tar.gz> | --rollback}
+name=$(basename "$tarball" .tar.gz)
+dir="$REL/$name"
+rm -rf "$dir.tmp" && mkdir -p "$dir.tmp"
+tar -xzf "$tarball" -C "$dir.tmp"
+[[ -f $dir.tmp/dist/server.mjs && -f $dir.tmp/out/index.html ]] || { echo "릴리스에 dist/server.mjs 또는 out/index.html 이 없습니다" >&2; exit 1; }
+chown -R root:root "$dir.tmp" && chmod -R go-w,a+rX "$dir.tmp"
+rm -rf "$dir" && mv "$dir.tmp" "$dir"
+switch_to "$dir"
+if health; then
+  echo "deployed $name"
+  ls -1dt "$REL"/*/ | tail -n +$((KEEP + 1)) | xargs -r rm -rf
+else
+  journalctl -u subtube -n 40 --no-pager
+  if [[ -n $prev && -d $prev ]]; then
+    echo "새 릴리스가 응답하지 않아 $(basename "$prev") 로 되돌립니다" >&2
+    switch_to "$prev"
+    health >/dev/null || true
+  fi
+  exit 1
+fi

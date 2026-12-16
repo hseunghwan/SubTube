@@ -1,5 +1,6 @@
 import path from "path";
 import { config } from "./config";
+import { setBounded } from "./bounded";
 import { detailTtlMs } from "./cachePolicy";
 import { persistEntries, readEntries, type Entry } from "./diskCache";
 import { fetchUploadsPage, fetchVideoDetails, type UploadsPrefix, type VideoDetails } from "./google";
@@ -42,6 +43,9 @@ type SourceState = {
 const sources = new Map<string, SourceState>();
 const sourceKey = (id: string, p: Prefix) => `${id}:${p}`;
 const ALL_PREFIXES: Prefix[] = ["UULF", "UUSH", "UULV"];
+/** 공유 캐시 상한(1 GB 서버). 소스는 채널마다 최대 3개(동영상·Shorts·라이브), 영상 정보는 항목당 100바이트 안팎. */
+const MAX_SOURCES = 6_000;
+const MAX_VIDEOS = 200_000;
 const detailCache = new Map<string, { at: number; d: VideoDetails }>();
 /** Shorts 여부: RSS 링크(/shorts/) 또는 UUSH 에서 읽었는지로 정한다. */
 const shortCache = new Map<string, boolean>();
@@ -129,7 +133,7 @@ function recomputeOldest(st: SourceState) {
 async function syncRss(id: string, prefixes: Prefix[], force: boolean): Promise<void> {
   // 새로고침은 RSS 만 다시 읽는다. 이미 playlistItems 로 읽어 둔 이전 영상은 바뀌지 않으므로 그대로 둔다.
   const rss = await fetchChannelFeed(id, force);
-  for (const v of rss) shortCache.set(v.id, v.isShort);
+  for (const v of rss) setBounded(shortCache, v.id, v.isShort, MAX_VIDEOS);
   for (const p of prefixes) {
     let st = sources.get(sourceKey(id, p));
     // 그사이 RSS 15개보다 많이 올라와서 RSS 와 읽어 둔 목록이 겹치지 않으면 사이가 비므로 처음부터 다시 읽는다.
@@ -139,7 +143,7 @@ async function syncRss(id: string, prefixes: Prefix[], force: boolean): Promise<
     }
     if (!st) {
       st = { videos: new Map(), started: false, exhausted: false, oldest: "" };
-      sources.set(sourceKey(id, p), st);
+      setBounded(sources, sourceKey(id, p), st, MAX_SOURCES);
     }
     // RSS 쪽 정보(Shorts 여부, 조회수)가 더 정확하므로 덮어쓴다. 종류가 안 맞는 영상은 페이지를 만들 때 거른다.
     for (const v of rss) st.videos.set(v.id, { ...v, publishedAt: iso(v.publishedAt) });
@@ -166,7 +170,7 @@ async function extendOnce(key: StoreKey, id: string, p: Prefix, errors: FeedErro
   try {
     const page = await fetchUploadsPage(key, id, p, st.pageToken);
     for (const v of page.videos) {
-      if (!shortCache.has(v.id)) shortCache.set(v.id, p === "UUSH");
+      if (!shortCache.has(v.id)) setBounded(shortCache, v.id, p === "UUSH", MAX_VIDEOS);
       if (!st.videos.has(v.id)) st.videos.set(v.id, { ...v, publishedAt: iso(v.publishedAt) });
     }
     st.started = true;
@@ -197,7 +201,7 @@ async function ensureDetails(key: StoreKey, videos: Video[], errors: FeedError[]
     usage.details += Math.ceil(missing.length / 50);
     try {
       const details = await fetchVideoDetails(key, missing.map((v) => v.id));
-      for (const [id, d] of details) detailCache.set(id, { at: now, d });
+      for (const [id, d] of details) setBounded(detailCache, id, { at: now, d }, MAX_VIDEOS);
       detailsChanged();
     } catch (e) {
       errors.push({ channelId: "*", message: `영상 상세 조회 실패: ${(e as Error).message}` });

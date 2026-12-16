@@ -1,12 +1,22 @@
-import EmbedFrame from "@/components/EmbedFrame";
+"use client";
 
-export const metadata = { title: "임베드 확인 · SubTube" };
+import { useSearchParams } from "next/navigation";
+import { Suspense } from "react";
+import EmbedFrame from "@/components/EmbedFrame";
 
 // 임베드 플레이어가 로그인/Premium 상태로 광고 없이 나오는지 직접 확인하는 페이지.
 // 예: /embed-test?v=dQw4w9WgXcQ
-export default async function EmbedTest({ searchParams }: PageProps<"/embed-test">) {
-  const v = (await searchParams).v;
-  const id = typeof v === "string" && /^[\w-]{11}$/.test(v) ? v : null;
+export default function EmbedTestPage() {
+  return (
+    <Suspense>
+      <EmbedTest />
+    </Suspense>
+  );
+}
+
+function EmbedTest() {
+  const v = useSearchParams().get("v");
+  const id = v && /^[\w-]{11}$/.test(v) ? v : null;
   return (
     <main className="embed-test">
       <h2>임베드 광고 확인</h2>

@@ -1,4 +1,5 @@
 import { XMLParser } from "fast-xml-parser";
+import { setBounded } from "./bounded";
 import type { Video } from "./types";
 
 const parser = new XMLParser({ ignoreAttributes: false, attributeNamePrefix: "@" });
@@ -6,6 +7,8 @@ const parser = new XMLParser({ ignoreAttributes: false, attributeNamePrefix: "@"
 type Cached = { at: number; videos: Video[] };
 const cache = new Map<string, Cached>();
 const TTL_MS = 10 * 60 * 1000;
+/** 채널당 영상 15개(설명 포함, 평균 수십 KB). 3,000 채널이면 수십 MB 안쪽. */
+const MAX_CHANNELS = 3_000;
 
 type Entry = {
   "yt:videoId": string;
@@ -52,7 +55,7 @@ export async function fetchChannelFeed(channelId: string, force = false): Promis
       description: String(e["media:group"]?.["media:description"] ?? "").slice(0, 5000),
     };
   });
-  cache.set(channelId, { at: Date.now(), videos });
+  setBounded(cache, channelId, { at: Date.now(), videos }, MAX_CHANNELS);
   return videos;
 }
 

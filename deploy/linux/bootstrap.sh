@@ -1,21 +1,17 @@
 #!/usr/bin/env bash
-# subtube 를 Linux VM(Oracle Cloud Ampere A1, Ubuntu 24.04 / Oracle Linux 9, arm64 또는 x86_64)에 설치한다.
+# subtube 를 Linux VM(Oracle Cloud E2.1.Micro·Ampere A1, Ubuntu 24.04 / Oracle Linux 9, x86_64 또는 arm64)에 준비한다.
 # 여러 번 실행해도 된다(다시 실행하면 Node·cloudflared 를 최신으로 맞추고 unit 파일을 다시 깐다).
+# 앱은 여기서 빌드하지 않는다. 맥에서 deploy/linux/release.sh 가 만든 릴리스를 subtube-deploy 로 올린다.
 #
-#   curl -fsSL https://raw.githubusercontent.com/hseunghwan/subtube/main/deploy/linux/bootstrap.sh -o bootstrap.sh
-#   sudo bash bootstrap.sh
+#   scp -r deploy/linux subtube-oci:/tmp/subtube-linux && ssh subtube-oci 'sudo bash /tmp/subtube-linux/bootstrap.sh'
 #
-# 하는 일: 보안 업데이트 자동 적용, 방화벽(SSH 말고 들어오는 포트 없음), 메모리가 작으면 스왑, Node 24, cloudflared,
-# 시스템 사용자 subtube, /opt/subtube/app 체크아웃, systemd unit(앱·터널·백업 타이머).
-# env(/etc/subtube/subtube.env)와 데이터(/var/lib/subtube)가 이미 있으면 빌드하고 앱을 시작한다.
+# 하는 일: 보안 업데이트 자동 적용, 방화벽(SSH 말고 들어오는 포트 없음), 메모리가 작으면 스왑, 서버에 필요 없는 서비스 끄기,
+# Node 24, cloudflared, 시스템 사용자 subtube, 폴더, systemd unit(앱·터널·백업 타이머), subtube-deploy·subtube-backup.
 set -euo pipefail
 
-REPO_URL="${SUBTUBE_REPO_URL:-https://github.com/hseunghwan/subtube.git}"
-BRANCH="${SUBTUBE_BRANCH:-main}"
 NODE_MAJOR=24
 APP_USER=subtube
 APP_HOME=/opt/subtube
-APP_DIR=$APP_HOME/app
 DATA_DIR=/var/lib/subtube
 ENV_DIR=/etc/subtube
 ENV_FILE=$ENV_DIR/subtube.env
@@ -116,6 +112,12 @@ EOF
   fi
 
   timedatectl set-timezone Asia/Seoul || true
+
+  log "서버에 필요 없는 서비스 끄기"
+  # 1 GB VM 에서 메모리를 차지하지만 쓰지 않는 것들(펌웨어 업데이트, 모뎀, 디스크 자동 마운트). oracle-cloud-agent 는 콘솔 모니터링에 쓰므로 둔다.
+  for svc in fwupd.service fwupd-refresh.timer ModemManager.service udisks2.service; do
+    systemctl disable --now "$svc" 2>/dev/null && echo "끔: $svc" || true
+  done
 fi
 
 log "Node.js $NODE_MAJOR ($NODE_ARCH)"
@@ -143,26 +145,14 @@ mv /usr/local/bin/cloudflared.new /usr/local/bin/cloudflared
 log "사용자·디렉터리"
 id "$APP_USER" >/dev/null 2>&1 || useradd --system --home-dir "$APP_HOME" --create-home --shell /usr/sbin/nologin "$APP_USER"
 id cloudflared >/dev/null 2>&1 || useradd --system --no-create-home --shell /usr/sbin/nologin cloudflared
-install -d -o "$APP_USER" -g "$APP_USER" -m 755 "$APP_HOME"
+install -d -o root -g root -m 755 "$APP_HOME" "$APP_HOME/releases"
 install -d -o "$APP_USER" -g "$APP_USER" -m 700 "$DATA_DIR"
 install -d -o root -g "$APP_USER" -m 750 "$ENV_DIR"
 install -d -o root -g root -m 700 "$BACKUP_DIR"
 install -d -o root -g cloudflared -m 750 /etc/cloudflared
 
-log "앱 체크아웃 ($REPO_URL $BRANCH)"
-as_app() { runuser -u "$APP_USER" -- env HOME="$APP_HOME" PATH="/usr/local/bin:/usr/bin:/bin" "$@"; }
-if [[ ! -d $APP_DIR/.git ]]; then
-  as_app git clone --branch "$BRANCH" "$REPO_URL" "$APP_DIR"
-else
-  as_app git -C "$APP_DIR" pull --ff-only
-fi
-[[ -f $ENV_FILE ]] && chown root:"$APP_USER" "$ENV_FILE" && chmod 640 "$ENV_FILE"
-# Next 는 빌드·실행 때 .env.production.local 을 읽는다. 진짜 파일은 저장소 밖(/etc/subtube)에 둔다.
-ln -sfn "$ENV_FILE" "$APP_DIR/.env.production.local"
-
 log "systemd unit"
-units_src="$APP_DIR/deploy/linux"
-[[ -f "$SCRIPT_DIR/subtube.service" ]] && units_src="$SCRIPT_DIR"
+units_src="$SCRIPT_DIR"
 install -m 644 "$units_src/subtube.service" "$units_src/cloudflared-subtube.service" \
   "$units_src/subtube-backup.service" "$units_src/subtube-backup.timer" /etc/systemd/system/
 install -m 755 "$units_src/backup.sh" /usr/local/sbin/subtube-backup
@@ -174,19 +164,7 @@ if [[ $SKIP_SYSTEM != 1 ]]; then
   [[ -f /etc/cloudflared/subtube.yml ]] && systemctl enable --now cloudflared-subtube.service
 fi
 
-if [[ -f $ENV_FILE ]]; then
-  log "빌드·시작"
-  if [[ $SKIP_SYSTEM == 1 ]]; then
-    as_app bash -c "cd '$APP_DIR' && npm ci --no-audit --no-fund && npm run build"
-  else
-    /usr/local/sbin/subtube-deploy --no-pull
-  fi
-else
-  cat <<EOF
-
-다음 단계: env 파일과 데이터를 옮긴 뒤 빌드·시작합니다 (deploy/linux/README.md 4단계).
-  sudo install -o root -g $APP_USER -m 640 subtube.env $ENV_FILE
-  sudo subtube-deploy --no-pull
-EOF
-fi
+[[ -f $ENV_FILE ]] && chown root:"$APP_USER" "$ENV_FILE" && chmod 640 "$ENV_FILE"
+echo
+echo "다음 단계: env 파일과 데이터를 옮기고(README 4단계), 맥에서 deploy/linux/release.sh 로 첫 릴리스를 올린다."
 log "완료"

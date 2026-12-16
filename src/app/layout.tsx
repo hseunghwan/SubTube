@@ -30,7 +30,7 @@ export const viewport: Viewport = {
 // 저장된 테마를 첫 페인트 전에 적용해서 깜박임을 막는다.
 const themeScript = `try{var t=localStorage.getItem("theme");if(t==="light"||t==="dark")document.documentElement.dataset.theme=t}catch(e){}`;
 
-export default function RootLayout({ children }: LayoutProps<"/">) {
+export default function RootLayout({ children }: { children: React.ReactNode }) {
   return (
     <html lang="ko" className={roboto.variable} suppressHydrationWarning>
       <head>
