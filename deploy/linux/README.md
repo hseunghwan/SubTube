@@ -146,6 +146,7 @@ curl -s https://subtube.cycle1223.com/api/status
 # 맥
 ssh subtube-oci 'sudo systemctl stop subtube'
 ssh subtube-oci 'sudo tar -C /var/lib/subtube --exclude cache -cf - .' | tar -C ~/workspace/subtube/data -xf -
+launchctl enable gui/$(id -u)/com.cycle.subtube     # 전환 때 꺼 두었으므로 먼저 켠다
 launchctl bootstrap gui/$(id -u) ~/Library/LaunchAgents/com.cycle.subtube.plist
 e=$(mktemp); cloudflared --config "$e" tunnel route dns --overwrite-dns cycle1223 subtube.cycle1223.com; rm "$e"
 curl -s https://subtube.cycle1223.com/api/status
