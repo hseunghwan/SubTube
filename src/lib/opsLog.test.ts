@@ -142,4 +142,15 @@ test("stored lines hold only the contract fields", async () => {
   log.flushSync();
   const line = JSON.parse((await readFile(path.join(dir, "requests-2026-12-16.jsonl"), "utf8")).trim());
   assert.deepEqual(Object.keys(line).sort(), ["country", "durMs", "method", "path", "platform", "status", "ts", "units", "user"]);
+  log.record(row(t + 1, { platform: "bot", bot: { name: "GPTBot", org: "OpenAI", verified: false } }));
+  log.flushSync();
+  const bot = JSON.parse((await readFile(path.join(dir, "requests-2026-12-16.jsonl"), "utf8")).trim().split("\n")[1]);
+  assert.deepEqual(bot.bot, { name: "GPTBot", org: "OpenAI", verified: false });
+  assert.equal((await log.query(t, t + 2)).rows[0].bot?.name, "GPTBot");
+  // 사람은 bot: null 을 적는다(필드가 없으면 봇 구분 이전 줄)
+  log.record(row(t + 2, { bot: null }));
+  log.flushSync();
+  const rows = (await log.query(t, t + 3)).rows;
+  assert.equal(rows[0].bot, null);
+  assert.ok("bot" in rows[0] && !("bot" in rows[2]));
 });

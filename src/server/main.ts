@@ -8,7 +8,8 @@ import { pipeline } from "node:stream/promises";
 import path from "node:path";
 import { config, isMockMode } from "@/lib/config";
 import { quotaMeter } from "@/lib/google";
-import { countryOf, normalizePath, normMethod, OpsLog, platformOf, userTag, withUnits } from "@/lib/opsLog";
+import { BotClassifier, RangeCache } from "@/lib/bots";
+import { countryOf, normalizePath, normMethod, OpsLog, type OpsRow, platformOf, userTag, withUnits } from "@/lib/opsLog";
 import { SENTRY_ENABLED, sentryOptions } from "@/lib/sentry";
 import { decodeSession, SESSION_COOKIE } from "@/lib/session";
 import { encryptExistingTokens } from "@/lib/store";
@@ -24,6 +25,7 @@ const MAX_BODY = 64 * 1024;
 /** cycle1223.com/logs 용 비밀값. 비어 있으면 /api/ops/* 는 404 이고 요청 기록도 남기지 않는다. */
 const OPS_TOKEN = process.env.OPS_TOKEN ?? "";
 const opsLog = OPS_TOKEN ? new OpsLog(path.join(config.dataDir, "ops")) : null;
+const bots = opsLog ? new BotClassifier(new RangeCache(path.join(config.dataDir, "cache", "bot-ranges"))) : null;
 /** release.sh 가 dist/VERSION 에 적은 릴리스 이름. */
 const VERSION = (() => {
   try {
@@ -166,8 +168,9 @@ const opsDeps = {
 };
 
 /**
- * 응답이 끝나거나 연결이 끊긴 뒤 한 줄을 남긴다(끊겼으면 status 0). 세션 확인(HMAC)도 응답이 나간 뒤에 한다.
- * 쿠키·UA 원문은 여기서 필드로 바꾸고 버린다.
+ * 응답이 끝나거나 연결이 끊긴 뒤 한 줄을 남긴다(끊겼으면 status 0). 세션 확인(HMAC)과 봇 검증(DNS, IP 대역)도
+ * 응답이 나간 뒤에 한다. 쿠키·UA·IP 원문은 여기서 필드로 바꾸고 버린다. IP 는 cloudflared 가 붙인 cf-connecting-ip
+ * (서버는 127.0.0.1 에서만 받으므로 모든 요청이 터널을 거친다), 없으면 소켓 주소.
  */
 function track(req: IncomingMessage, res: ServerResponse, pathname: string, counter: { units: number }) {
   const ts = Date.now();
@@ -175,7 +178,7 @@ function track(req: IncomingMessage, res: ServerResponse, pathname: string, coun
   res.once("close", () => {
     const durMs = Math.round(performance.now() - start);
     const status = res.writableFinished ? res.statusCode : 0;
-    const row = {
+    const row: OpsRow = {
       ts,
       method: normMethod(req.method),
       path: normalizePath(pathname),
@@ -183,13 +186,21 @@ function track(req: IncomingMessage, res: ServerResponse, pathname: string, coun
       durMs,
       country: countryOf(req.headers["cf-ipcountry"]),
       platform: platformOf(req.headers["user-agent"]),
-      user: null as string | null,
+      user: null,
       units: counter.units,
+      bot: null,
     };
+    const ua = req.headers["user-agent"];
+    const ip = req.headers["cf-connecting-ip"];
     const cookie = cookieValue(req.headers.cookie, SESSION_COOKIE);
-    if (!cookie) return opsLog!.record(row);
-    decodeSession(cookie)
-      .then((s) => (row.user = s ? userTag(s.sub, OPS_TOKEN) : null))
+    Promise.all([
+      cookie ? decodeSession(cookie).then((s) => (row.user = s ? userTag(s.sub, OPS_TOKEN) : null)) : null,
+      bots!.classify(ua, (Array.isArray(ip) ? ip[0] : ip) ?? req.socket.remoteAddress).then((b) => {
+        row.bot = b; // 사람이면 null 을 그대로 적는다(필드가 없는 줄은 봇 구분 이전 줄)
+        if (!b) return;
+        if (row.platform !== "android") row.platform = "bot";
+      }),
+    ])
       .catch(() => undefined)
       .finally(() => opsLog!.record(row));
   });
@@ -228,6 +239,8 @@ if (n) console.log(`[subtube] encrypted OAuth tokens in ${n} user file(s)`);
 if (opsLog) {
   process.once("exit", () => opsLog.flushSync());
   opsLog.startPruning();
+  // 데이터센터 대역을 미리 받아 둔다(디스크에 있으면 그것을 쓴다)
+  void bots!.warmUp();
 }
 if (!home) console.warn(`[subtube] ${OUT_DIR}/index.html 이 없어 UI 를 내보내지 않습니다(API 만 동작)`);
 
