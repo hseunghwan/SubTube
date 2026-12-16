@@ -29,6 +29,9 @@ ssh subtube-oci journalctl -u subtube -f
 ssh subtube-oci sudo systemctl restart subtube
 ```
 
+요청 기록과 가동 상태는 cycle1223.com/logs 에서 본다(`/api/ops/*`, 비밀값 `OPS_TOKEN`). 켜는 순서와 남기는 필드는
+[deploy/linux/README.md 의 「운영 데이터 API」](../deploy/linux/README.md#운영-데이터-api-cycle1223comlogs)에 있다.
+
 Google OAuth 클라이언트의 승인된 리디렉션 URI 에는 `http://localhost:3417/api/auth/callback` 과
 `https://subtube.cycle1223.com/api/auth/callback` 이 들어 있다. 안드로이드 앱도 같은 콜백을 쓴다([android/README.md](../android/README.md)).
 

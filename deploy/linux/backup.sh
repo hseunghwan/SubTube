@@ -11,7 +11,7 @@ umask 077
 mkdir -p "$DEST"
 out="$DEST/subtube-data-$(date +%Y%m%d-%H%M%S).tar.gz"
 # 사용자 파일은 임시 파일에 쓰고 rename 하므로 tar 가 반쯤 쓴 파일을 담지 않는다. *.tmp 는 뺀다.
-tar -C "$(dirname "$SRC")" --exclude='*.tmp' --exclude='subtube/cache' -czf "$out.part" "$(basename "$SRC")"
+tar -C "$(dirname "$SRC")" --exclude='*.tmp' --exclude='subtube/cache' --exclude='subtube/ops' -czf "$out.part" "$(basename "$SRC")"
 mv "$out.part" "$out"
 find "$DEST" -name 'subtube-data-*.tar.gz' -mtime +"$KEEP_DAYS" -delete
 echo "backup $out ($(du -h "$out" | cut -f1))"

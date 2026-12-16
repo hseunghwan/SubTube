@@ -8,17 +8,22 @@ import { pipeline } from "node:stream/promises";
 import path from "node:path";
 import { config, isMockMode } from "@/lib/config";
 import { quotaMeter } from "@/lib/google";
+import { countryOf, normalizePath, normMethod, OpsLog, platformOf, userTag, withUnits } from "@/lib/opsLog";
 import { SENTRY_ENABLED, sentryOptions } from "@/lib/sentry";
 import { decodeSession, SESSION_COOKIE } from "@/lib/session";
 import { encryptExistingTokens } from "@/lib/store";
+import { handleOps, OPS_PREFIX } from "./ops";
 import { routes } from "./routes";
 import { readIndex, resolveStatic, sessionVariants } from "./static";
-import { readCookie } from "./web";
+import { cookieValue, readCookie } from "./web";
 
 const PORT = Number(process.env.PORT ?? 3417);
 const HOST = process.env.HOST ?? "127.0.0.1";
 const OUT_DIR = path.resolve(process.env.SUBTUBE_OUT_DIR ?? "out");
 const MAX_BODY = 64 * 1024;
+/** cycle1223.com/logs 용 비밀값. 비어 있으면 /api/ops/* 는 404 이고 요청 기록도 남기지 않는다. */
+const OPS_TOKEN = process.env.OPS_TOKEN ?? "";
+const opsLog = OPS_TOKEN ? new OpsLog(path.join(config.dataDir, "ops")) : null;
 /** release.sh 가 dist/VERSION 에 적은 릴리스 이름. */
 const VERSION = (() => {
   try {
@@ -138,8 +143,12 @@ function healthz(req: IncomingMessage, res: ServerResponse) {
   const proxied = ["cf-connecting-ip", "cf-ray", "x-forwarded-for", "cdn-loop"].some((h) => req.headers[h] !== undefined);
   const local = ["127.0.0.1", "::1", "::ffff:127.0.0.1"].includes(req.socket.remoteAddress ?? "") && !proxied;
   if (!local) return send(res, Response.json({ error: "not_found" }, { status: 404 }));
+  return send(res, Response.json(health()));
+}
+
+function health() {
   const mem = process.memoryUsage();
-  return send(res, Response.json({
+  return {
     ok: true,
     version: VERSION,
     ui: !!home,
@@ -147,8 +156,47 @@ function healthz(req: IncomingMessage, res: ServerResponse) {
     rssMB: Math.round(mem.rss / 1048576),
     heapMB: Math.round(mem.heapUsed / 1048576),
     quota: quotaMeter.today(),
-  }));
+  };
 }
+
+const opsDeps = {
+  token: OPS_TOKEN,
+  health,
+  query: (from: number, to: number) => opsLog!.query(from, to),
+};
+
+/**
+ * 응답이 끝나거나 연결이 끊긴 뒤 한 줄을 남긴다(끊겼으면 status 0). 세션 확인(HMAC)도 응답이 나간 뒤에 한다.
+ * 쿠키·UA 원문은 여기서 필드로 바꾸고 버린다.
+ */
+function track(req: IncomingMessage, res: ServerResponse, pathname: string, counter: { units: number }) {
+  const ts = Date.now();
+  const start = performance.now();
+  res.once("close", () => {
+    const durMs = Math.round(performance.now() - start);
+    const status = res.writableFinished ? res.statusCode : 0;
+    const row = {
+      ts,
+      method: normMethod(req.method),
+      path: normalizePath(pathname),
+      status,
+      durMs,
+      country: countryOf(req.headers["cf-ipcountry"]),
+      platform: platformOf(req.headers["user-agent"]),
+      user: null as string | null,
+      units: counter.units,
+    };
+    const cookie = cookieValue(req.headers.cookie, SESSION_COOKIE);
+    if (!cookie) return opsLog!.record(row);
+    decodeSession(cookie)
+      .then((s) => (row.user = s ? userTag(s.sub, OPS_TOKEN) : null))
+      .catch(() => undefined)
+      .finally(() => opsLog!.record(row));
+  });
+}
+
+const route = (req: IncomingMessage, res: ServerResponse, pathname: string) =>
+  pathname === "/api" || pathname.startsWith("/api/") ? api(req, res, pathname) : page(req, res, pathname);
 
 const server = createServer((req, res) => {
   // 경로만 쓴다. "//host:99999" 같은 이상한 요청 대상도 서버를 죽이지 않게 직접 자른다.
@@ -159,7 +207,14 @@ const server = createServer((req, res) => {
   }
   const pathname = raw.split("?")[0].replace(/\/{2,}/g, "/");
   if (pathname === "/healthz") return void healthz(req, res);
-  const work = pathname === "/api" || pathname.startsWith("/api/") ? api(req, res, pathname) : page(req, res, pathname);
+  let work: Promise<unknown>;
+  if (pathname === "/api/ops" || pathname.startsWith(OPS_PREFIX)) work = handleOps(toRequest(req, null), opsDeps).then((r) => send(res, r));
+  else if (!opsLog) work = route(req, res, pathname);
+  else {
+    const counter = { units: 0 };
+    track(req, res, pathname, counter);
+    work = withUnits(counter, () => route(req, res, pathname));
+  }
   work.catch((e) => {
     console.error(e);
     if (!res.headersSent) res.writeHead(500);
@@ -170,6 +225,10 @@ const server = createServer((req, res) => {
 // 예전 평문 토큰 파일을 요청을 받기 전에 한 번 암호화한다(예전 instrumentation.ts 와 같다).
 const n = await encryptExistingTokens();
 if (n) console.log(`[subtube] encrypted OAuth tokens in ${n} user file(s)`);
+if (opsLog) {
+  process.once("exit", () => opsLog.flushSync());
+  opsLog.startPruning();
+}
 if (!home) console.warn(`[subtube] ${OUT_DIR}/index.html 이 없어 UI 를 내보내지 않습니다(API 만 동작)`);
 
 server.listen(PORT, HOST, () => console.log(`[subtube] listening on http://${HOST}:${PORT} (ui: ${home ? OUT_DIR : "none"})`));
