@@ -49,5 +49,5 @@ The Android app lives in [`android/`](android/README.md) and builds with Gradle 
 
 ## License of contributions
 
-SubTube is source-available under the [PolyForm Noncommercial License 1.0.0](LICENSE).
+SubTube is open source under the [Apache License 2.0](LICENSE).
 By submitting a contribution, you agree that it is distributed under the same license as the rest of the project.

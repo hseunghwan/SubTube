@@ -9,11 +9,11 @@
 <p align="center">
   <b>只显示你挑选的频道的 YouTube 订阅信息流。</b><br>
   订阅保持不变，去掉干扰，无需另开账号。<br>
-  源码可用(source-available)，可自行托管。
+  开源(Apache 2.0)，可自行托管。
 </p>
 
 <p align="center">
-  <a href="LICENSE"><img src="https://img.shields.io/badge/license-PolyForm%20Noncommercial%201.0.0-blue" alt="License: PolyForm Noncommercial 1.0.0"></a>
+  <a href="LICENSE"><img src="https://img.shields.io/badge/license-Apache%202.0-blue" alt="License: Apache 2.0"></a>
   <a href="https://github.com/hseunghwan/subtube/stargazers"><img src="https://img.shields.io/github/stars/hseunghwan/subtube?style=flat" alt="GitHub stars"></a>
 </p>
 
@@ -176,8 +176,5 @@ SubTube 与 YouTube 和 Google 无关，也未获得其认可。
 
 ## 许可证
 
-SubTube 不是开源软件，而是<b>源码可用(source-available)</b>软件，采用
-[PolyForm Noncommercial License 1.0.0](LICENSE) 许可。在非商业用途下(包括个人使用、研究，以及慈善机构、学校和公共机构的使用)，
-你可以自由使用、修改和分享。
-
-如需商业使用，请联系 **hyunsh.cycle@gmail.com**。
+SubTube 是基于 [Apache License 2.0](LICENSE) 的开源软件。
+版权声明见 [NOTICE](NOTICE)。

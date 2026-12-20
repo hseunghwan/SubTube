@@ -9,11 +9,11 @@
 <p align="center">
   <b>選んだチャンネルだけが並ぶ YouTube 登録チャンネルフィード。</b><br>
   登録はそのまま、ノイズはなし、別アカウントも不要。<br>
-  ソースコード公開型(source-available)で、セルフホストできます。
+  オープンソース(Apache 2.0)で、セルフホストできます。
 </p>
 
 <p align="center">
-  <a href="LICENSE"><img src="https://img.shields.io/badge/license-PolyForm%20Noncommercial%201.0.0-blue" alt="License: PolyForm Noncommercial 1.0.0"></a>
+  <a href="LICENSE"><img src="https://img.shields.io/badge/license-Apache%202.0-blue" alt="License: Apache 2.0"></a>
   <a href="https://github.com/hseunghwan/subtube/stargazers"><img src="https://img.shields.io/github/stars/hseunghwan/subtube?style=flat" alt="GitHub stars"></a>
 </p>
 
@@ -179,8 +179,5 @@ Issue とプルリクエストを歓迎します。開発環境の準備は [CON
 
 ## ライセンス
 
-SubTube はオープンソースではなく、<b>ソースコード公開型(source-available)</b>のソフトウェアです。
-[PolyForm Noncommercial License 1.0.0](LICENSE) のもとで提供しており、個人利用、研究、慈善団体・学校・公的機関での利用を含め、
-非商用目的であれば自由に使用、改変、共有できます。
-
-商用で利用したい場合は **hyunsh.cycle@gmail.com** までご連絡ください。
+SubTube は [Apache License 2.0](LICENSE) のもとで提供されるオープンソースソフトウェアです。
+著作権表示は [NOTICE](NOTICE) にあります。

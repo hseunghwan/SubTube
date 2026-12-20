@@ -9,11 +9,11 @@
 <p align="center">
   <b>A YouTube subscription feed with only the channels you pick.</b><br>
   Keep your subscriptions. Skip the noise. No second account.<br>
-  Source-available and self-hostable.
+  Open source (Apache 2.0) and self-hostable.
 </p>
 
 <p align="center">
-  <a href="LICENSE"><img src="https://img.shields.io/badge/license-PolyForm%20Noncommercial%201.0.0-blue" alt="License: PolyForm Noncommercial 1.0.0"></a>
+  <a href="LICENSE"><img src="https://img.shields.io/badge/license-Apache%202.0-blue" alt="License: Apache 2.0"></a>
   <a href="https://github.com/hseunghwan/subtube/stargazers"><img src="https://img.shields.io/github/stars/hseunghwan/subtube?style=flat" alt="GitHub stars"></a>
 </p>
 
@@ -182,8 +182,5 @@ Please report security issues privately as described in [SECURITY.md](SECURITY.m
 
 ## License
 
-SubTube is **source-available**, not open source: it is licensed under the
-[PolyForm Noncommercial License 1.0.0](LICENSE). You may use, modify, and share it for any noncommercial purpose,
-including personal use, research, and use by charities, schools, and public institutions.
-
-For commercial use, contact **hyunsh.cycle@gmail.com**.
+SubTube is open source under the [Apache License 2.0](LICENSE).
+See [NOTICE](NOTICE) for the copyright notice.

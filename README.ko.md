@@ -9,11 +9,11 @@
 <p align="center">
   <b>고른 채널만 보여 주는 YouTube 구독 피드.</b><br>
   구독은 그대로, 잡음은 빼고, 새 계정은 필요 없습니다.<br>
-  소스가 공개되어 있고 직접 설치할 수 있습니다(source-available).
+  오픈소스(Apache 2.0)이고 직접 설치할 수 있습니다.
 </p>
 
 <p align="center">
-  <a href="LICENSE"><img src="https://img.shields.io/badge/license-PolyForm%20Noncommercial%201.0.0-blue" alt="License: PolyForm Noncommercial 1.0.0"></a>
+  <a href="LICENSE"><img src="https://img.shields.io/badge/license-Apache%202.0-blue" alt="License: Apache 2.0"></a>
   <a href="https://github.com/hseunghwan/subtube/stargazers"><img src="https://img.shields.io/github/stars/hseunghwan/subtube?style=flat" alt="GitHub stars"></a>
 </p>
 
@@ -178,8 +178,5 @@ SubTube 는 YouTube 나 Google 과 관계가 없고, 이들이 보증하는 서�
 
 ## 라이선스
 
-SubTube 는 오픈소스가 아니라 **소스 공개(source-available)** 소프트웨어입니다.
-[PolyForm Noncommercial License 1.0.0](LICENSE)을 따르며, 개인 사용, 연구, 자선 단체·학교·공공 기관의 사용을 포함해
-비상업적 목적이라면 자유롭게 쓰고 고치고 나눌 수 있습니다.
-
-상업적으로 쓰려면 **hyunsh.cycle@gmail.com** 으로 연락해 주세요.
+SubTube 는 [Apache License 2.0](LICENSE)을 따르는 오픈소스 소프트웨어입니다.
+저작권 고지는 [NOTICE](NOTICE)에 있습니다.
