@@ -5,10 +5,13 @@
 :root {
   --bg: #ffffff;
   --masthead-bg: rgba(255, 255, 255, 0.95);
+  --glass-bg: rgba(255, 255, 255, 0.9); /* youtube.com #frosted-glass (라이트) */
   --guide-hover: rgba(0, 0, 0, 0.05);
   --guide-active: rgba(0, 0, 0, 0.05); /* --ytd-guide-brand-fill */
   --guide-rim: rgba(9, 9, 10, 0.05); /* --ytd-guide-brand-tonal-rim */
   --guide-line: rgba(0, 0, 0, 0.1);
+  --desk-chip-active-bg: #0f0f0f;
+  --desk-chip-active-fg: #ffffff;
   --raised: #ffffff;
   --menu-bg: #ffffff;
   --text: #0f0f0f;
@@ -44,10 +47,13 @@
   :root:not([data-theme="light"]) {
     --bg: #0f0f0f;
     --masthead-bg: rgba(15, 15, 15, 0.95);
+    --glass-bg: rgba(15, 15, 15, 0.8); /* youtube.com #frosted-glass (다크) */
     --guide-hover: rgba(255, 255, 255, 0.1);
     --guide-active: rgba(225, 225, 229, 0.1);
     --guide-rim: rgba(248, 248, 250, 0.05);
     --guide-line: rgba(255, 255, 255, 0.2);
+    --desk-chip-active-bg: #f1f1f1;
+    --desk-chip-active-fg: #0f0f0f;
     --raised: #212121;
     --menu-bg: #282828;
     --text: #f1f1f1;
@@ -81,10 +87,13 @@
 :root[data-theme="dark"] {
   --bg: #0f0f0f;
   --masthead-bg: rgba(15, 15, 15, 0.95);
+  --glass-bg: rgba(15, 15, 15, 0.8); /* youtube.com #frosted-glass (다크) */
   --guide-hover: rgba(255, 255, 255, 0.1);
   --guide-active: rgba(225, 225, 229, 0.1);
   --guide-rim: rgba(248, 248, 250, 0.05);
   --guide-line: rgba(255, 255, 255, 0.2);
+  --desk-chip-active-bg: #f1f1f1;
+  --desk-chip-active-fg: #0f0f0f;
   --raised: #212121;
   --menu-bg: #282828;
   --text: #f1f1f1;
@@ -2841,7 +2850,7 @@ html.pip .mp-progress {
   display: none !important;
 }
 
-/* ---------- 데스크톱(1017px+) YouTube 웹 맞춤: 사이드바 ----------
+/* ---------- 데스크톱(1017px+) YouTube 웹 맞춤: 사이드바·반투명 상단 ----------
    youtube.com(2026-12, 다크·라이트)에서 계산된 스타일로 읽은 값:
    - ytd-guide-entry-renderer[brand-style][hover-grow]: 높이 40px, 아래 2px, 둥글기 9999px.
      올리면 scale 1.03(.15s), 아이콘·아바타 scale 1.06(.15s), 내려갈 때 .1s, 곡선 cubic-bezier(.4,0,0,1),
@@ -2850,7 +2859,10 @@ html.pip .mp-progress {
      같은 때 배경층을 calc((24px - 50%) * .02913) 만큼 옮겨 배경이 가운데서 커지는 듯 보이게 한다.
    - 선택 항목: --ytd-guide-brand-fill 채움 + .5px 테두리(--ytd-guide-brand-tonal-rim).
    - 접는 묶음: 아래 항목을 15px 들이고 왼쪽 위에서 내려오는 1px 선(아래 모서리 6px 12px). 화살표 .2s/.3s.
-   - 미니 가이드(레일): 48x40 알약, 글자 없음. */
+   - 미니 가이드(레일): 48x40 알약, 글자 없음.
+   - #frosted-glass.with-chipbar: 상단 바+칩 줄 112px, rgba(15,15,15,.8)(다크)/rgba(255,255,255,.9)(라이트), blur(48px).
+   - 칩(.ytChipShapeChip): 32px, 둥글기 8px, 좌우 12px, 14px/20px 굵기 500, 칩 사이 12px.
+     비선택 흰 .1/검정 .05, 선택 #f1f1f1 위 #0f0f0f(다크) · #0f0f0f 위 흰색(라이트). */
 .gst-chev {
   display: grid;
 }
@@ -2861,6 +2873,64 @@ html.pip .mp-progress {
 }
 
 @media (min-width: 1017px) {
+  /* 반투명 상단: 상단 바와 칩 줄이 같은 유리판처럼 보이게 둘 다 ::before 로 깐다.
+     요소 자체에 backdrop-filter 를 주면 그 안의 position: fixed 자식(메뉴·검색 시트)의 기준이 바뀌므로 피한다. */
+  .masthead,
+  .chip-bar {
+    background: transparent;
+  }
+
+  .masthead::before,
+  .chip-bar::before {
+    content: "";
+    position: absolute;
+    inset: 0;
+    z-index: -1;
+    background: var(--bg);
+    pointer-events: none;
+  }
+
+  .chip-bar {
+    isolation: isolate;
+  }
+
+  @supports (backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px)) {
+    .masthead::before,
+    .chip-bar::before {
+      background: var(--glass-bg);
+      -webkit-backdrop-filter: blur(48px);
+      backdrop-filter: blur(48px);
+    }
+  }
+
+  /* 칩 줄: 모바일의 글자 탭+미끄러지는 알약 대신 YouTube 웹 칩 */
+  .kind-tabs {
+    gap: 12px;
+  }
+
+  .kind-tabs .chip-channel {
+    margin-right: 0;
+  }
+
+  .ktab-pill {
+    display: none;
+  }
+
+  .ktab {
+    height: 32px;
+    min-width: 12px;
+    padding: 0 12px;
+    border-radius: 8px;
+    background: var(--guide-hover);
+    font-size: 14px;
+    line-height: 20px;
+  }
+
+  .ktab[aria-pressed="true"] {
+    background: var(--desk-chip-active-bg);
+    color: var(--desk-chip-active-fg);
+  }
+
   /* 사이드바 */
   .guide .guide-section,
   .drawer .guide-section {
@@ -3046,6 +3116,10 @@ html.pip .mp-progress {
 }
 
 @media (min-width: 1017px) and (hover: hover) {
+  .ktab:not([aria-pressed="true"]):hover {
+    background: var(--tonal-hover);
+  }
+
   .guide-collapse:hover {
     background: var(--tonal-hover);
     box-shadow: 0 0 0 4px var(--tonal-hover);
