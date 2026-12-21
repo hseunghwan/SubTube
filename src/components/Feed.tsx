@@ -5,6 +5,7 @@ import { useEffect, useMemo, useRef, useState } from "react";
 import { MOCK_PLAYBACK_VIDEO_ID } from "@/lib/mock";
 import type { FeedKind, Video } from "@/lib/types";
 import { useData, useInlinePlayback } from "./DataProvider";
+import { CloseIcon } from "./Icons";
 import InlinePreview from "./InlinePreview";
 import KindTabs from "./KindTabs";
 import { usePlayer } from "./MiniPlayer";
@@ -163,7 +164,7 @@ export default function Feed() {
                 title="채널 필터 해제"
                 onClick={() => setChannelFilter(null)}
               >
-                {filterChannel.title} <span aria-hidden>✕</span>
+                {filterChannel.title} <CloseIcon size={18} />
               </button>
             )}
             <KindTabs tabs={KIND_CHIPS} kind={kind} onSelect={setKind} pillRef={pillRef} />

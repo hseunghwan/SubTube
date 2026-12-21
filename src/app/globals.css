@@ -1724,6 +1724,9 @@ html[data-session="1"] .landing {
 
 .extra-remove {
   flex: none;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
   width: 28px;
   height: 28px;
   border: 0;
@@ -1763,8 +1766,9 @@ html[data-session="1"] .landing {
 
 
 
-.chip-channel span {
-  margin-left: 6px;
+.chip-channel svg {
+  margin-left: 4px;
+  vertical-align: -4px;
 }
 
 .guide-section-action {
