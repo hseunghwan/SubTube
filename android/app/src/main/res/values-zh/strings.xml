@@ -1,0 +1,7 @@
+<resources>
+    <string name="action_play">播放</string>
+    <string name="action_pause">暂停</string>
+    <string name="login_failed">无法登录（%1$s）</string>
+    <string name="login_cancelled">登录未完成，请重试</string>
+    <string name="no_browser">没有可打开此链接的应用</string>
+</resources>

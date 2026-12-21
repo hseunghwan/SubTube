@@ -2,6 +2,7 @@
 
 import { useEffect, useRef, useState } from "react";
 import { getJson } from "@/lib/client";
+import { t as tPlain, useT } from "@/lib/i18n";
 import { shareVideo, toast, writeJson } from "@/lib/toast";
 import type { Video } from "@/lib/types";
 import { BookmarkIcon, CheckIcon, ClockIcon, GlobeIcon, LinkIcon, LockIcon, MoreVertIcon, PlusIcon, ShareIcon } from "./Icons";
@@ -17,6 +18,7 @@ export default function VideoMenu({ video }: { video: Video }) {
   const [sheet, setSheet] = useState(false);
   const [saving, setSaving] = useState(false);
   const ref = useRef<HTMLDivElement>(null);
+  const t = useT();
 
   useEffect(() => {
     if (!open) return;
@@ -42,7 +44,7 @@ export default function VideoMenu({ video }: { video: Video }) {
     const r = await writeJson<{ title: string; already: boolean }>("/api/watch-later", "POST", { videoId: video.id });
     setSaving(false);
     // YouTube WL 은 API 로 넣을 수 없어 내 비공개 재생목록 '나중에 볼'에 저장한다.
-    if (r) toast(r.already ? `이미 '${r.title}'에 있습니다` : `'${r.title}' 재생목록에 저장했습니다`);
+    if (r) toast(tPlain(r.already ? "menu.alreadyIn" : "menu.savedToPlaylist", { name: r.title }));
   }
 
   return (
@@ -50,7 +52,7 @@ export default function VideoMenu({ video }: { video: Video }) {
       <button
         type="button"
         className="icon-btn vmenu-btn"
-        aria-label="작업 메뉴"
+        aria-label={t("menu.label")}
         aria-haspopup="menu"
         aria-expanded={open}
         onClick={(e) => {
@@ -68,8 +70,8 @@ export default function VideoMenu({ video }: { video: Video }) {
             <button type="button" role="menuitem" className="vmenu-item" onClick={watchLater}>
               <ClockIcon />
               <span>
-                나중에 볼 동영상에 저장
-                <small>내 비공개 재생목록 &apos;나중에 볼&apos;</small>
+                {t("menu.watchLater")}
+                <small>{t("menu.watchLaterNote")}</small>
               </span>
             </button>
             <button
@@ -82,7 +84,7 @@ export default function VideoMenu({ video }: { video: Video }) {
               }}
             >
               <BookmarkIcon />
-              <span>재생목록에 저장</span>
+              <span>{t("menu.saveToPlaylist")}</span>
             </button>
             <button
               type="button"
@@ -94,7 +96,7 @@ export default function VideoMenu({ video }: { video: Video }) {
               }}
             >
               <ShareIcon />
-              <span>공유</span>
+              <span>{t("menu.share")}</span>
             </button>
           </div>
         </>
@@ -114,6 +116,7 @@ export function PlaylistSheet({ video, onClose }: { video: Video; onClose: () =>
   const [creating, setCreating] = useState(false);
   const [title, setTitle] = useState("");
   const [privacy, setPrivacy] = useState("private");
+  const t = useT();
 
   useEffect(() => {
     getJson<{ items: Item[] }>(`/api/playlists?video=${video.id}`).then((r) => {
@@ -139,36 +142,36 @@ export function PlaylistSheet({ video, onClose }: { video: Video; onClose: () =>
     if (!r) return;
     const delta = r.already ? 0 : r.contains ? 1 : -1;
     setItems((xs) => xs?.map((x) => (x.id === p.id ? { ...x, contains: r.contains, count: x.count + delta } : x)) ?? xs);
-    toast(r.already ? `'${p.title}'에 이미 들어 있습니다` : r.contains ? `'${p.title}'에 저장했습니다` : `'${p.title}'에서 삭제했습니다`);
+    toast(tPlain(r.already ? "menu.alreadyIn" : r.contains ? "menu.savedTo" : "menu.removedFrom", { name: p.title }));
   }
 
   async function create(e: React.FormEvent) {
     e.preventDefault();
-    const t = title.trim();
-    if (!t || busy) return;
+    const name = title.trim();
+    if (!name || busy) return;
     setBusy("new");
-    const r = await writeJson<{ playlist: Item }>("/api/playlists", "POST", { title: t, privacy, videoId: video.id });
+    const r = await writeJson<{ playlist: Item }>("/api/playlists", "POST", { title: name, privacy, videoId: video.id });
     setBusy(null);
     if (!r) return;
     setItems((xs) => [r.playlist, ...(xs ?? [])]);
     setCreating(false);
     setTitle("");
-    toast(`'${t}'에 저장했습니다`);
+    toast(tPlain("menu.savedTo", { name }));
   }
 
   return (
     <div className="sheet-layer" onClick={onClose}>
-      <div className="sheet" role="dialog" aria-label="재생목록에 저장" onClick={(e) => e.stopPropagation()}>
-        <div className="sheet-title">재생목록에 저장</div>
+      <div className="sheet" role="dialog" aria-label={t("menu.saveToPlaylist")} onClick={(e) => e.stopPropagation()}>
+        <div className="sheet-title">{t("menu.saveToPlaylist")}</div>
         {error === "need_scope" ? (
           <div className="sheet-note">
-            재생목록을 쓰려면 YouTube 권한을 다시 승인해야 합니다.{" "}
+            {t("menu.needScope")}{" "}
             <a className="pill-btn" href="/api/auth/login">
-              권한 승인
+              {t("feed.grant")}
             </a>
           </div>
         ) : error ? (
-          <div className="sheet-note">불러오지 못했습니다: {error}</div>
+          <div className="sheet-note">{t("menu.loadFailed", { error })}</div>
         ) : !items ? (
           <div className="sheet-note">
             <span className="spinner" />
@@ -194,22 +197,22 @@ export function PlaylistSheet({ video, onClose }: { video: Video; onClose: () =>
               autoFocus
               value={title}
               onChange={(e) => setTitle(e.target.value)}
-              placeholder="재생목록 이름"
+              placeholder={t("menu.playlistName")}
               maxLength={150}
-              aria-label="새 재생목록 이름"
+              aria-label={t("menu.newPlaylistName")}
             />
-            <select value={privacy} onChange={(e) => setPrivacy(e.target.value)} aria-label="공개 범위">
-              <option value="private">비공개</option>
-              <option value="unlisted">일부 공개</option>
-              <option value="public">공개</option>
+            <select value={privacy} onChange={(e) => setPrivacy(e.target.value)} aria-label={t("menu.visibility")}>
+              <option value="private">{t("menu.private")}</option>
+              <option value="unlisted">{t("menu.unlisted")}</option>
+              <option value="public">{t("menu.public")}</option>
             </select>
             <button type="submit" className="pill-btn dark" disabled={!title.trim() || busy === "new"}>
-              만들기
+              {t("menu.create")}
             </button>
           </form>
         ) : (
           <button type="button" className="sheet-new" onClick={() => setCreating(true)} disabled={!items}>
-            <PlusIcon /> 새 재생목록
+            <PlusIcon /> {t("menu.newPlaylist")}
           </button>
         )}
       </div>

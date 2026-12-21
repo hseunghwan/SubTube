@@ -1,0 +1,7 @@
+<resources>
+    <string name="action_play">Wiedergabe</string>
+    <string name="action_pause">Pause</string>
+    <string name="login_failed">Anmeldung fehlgeschlagen (%1$s)</string>
+    <string name="login_cancelled">Die Anmeldung wurde nicht abgeschlossen. Bitte versuche es noch einmal</string>
+    <string name="no_browser">Keine App kann diesen Link öffnen</string>
+</resources>

@@ -1,5 +1,7 @@
 "use client";
 
+import { t } from "./i18n";
+
 export type ToastMsg = { text: string; action?: { label: string; href: string } };
 
 /** 화면 아래 스낵바 한 줄(YouTube .ytSnackbarContainerOpened). Toaster 가 받아서 보여 준다. */
@@ -16,8 +18,8 @@ export async function writeJson<T>(url: string, method: "POST" | "DELETE", body?
   }).catch(() => null);
   const data = res ? await res.json().catch(() => ({})) : {};
   if (res?.ok) return data as T;
-  if (data?.error === "need_scope") toast("YouTube 권한을 다시 승인해야 합니다", { label: "승인", href: "/api/auth/login" });
-  else toast("요청을 처리하지 못했습니다");
+  if (data?.error === "need_scope") toast(t("apiError.need_scope"), { label: t("toast.grant"), href: "/api/auth/login" });
+  else toast(t("toast.failed"));
   return null;
 }
 
@@ -36,7 +38,7 @@ export async function shareVideo(id: string, title: string) {
   }
   try {
     await navigator.clipboard.writeText(url);
-    toast("링크를 복사했습니다");
+    toast(t("toast.linkCopied"));
   } catch {
     toast(url);
   }

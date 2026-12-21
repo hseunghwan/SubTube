@@ -37,7 +37,7 @@ export async function POST(req: Request) {
       d.extraChannels = [...rest, found];
       if (!d.selected.includes(found.id)) d.selected = [...d.selected, found.id];
     });
-    if (full) return Response.json({ error: "too_many", message: `직접 추가는 ${MAX_EXTRA}개까지입니다` }, { status: 400 });
+    if (full) return Response.json({ error: "too_many", message: `직접 추가는 ${MAX_EXTRA}개까지입니다`, max: MAX_EXTRA }, { status: 400 });
     return Response.json({ channel: { ...found, extra: true }, selected: saved.selected });
   } catch (e) {
     return errorResponse(e);

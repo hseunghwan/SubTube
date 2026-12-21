@@ -3,7 +3,8 @@
 /* eslint-disable @next/next/no-img-element -- 댓글 작성자 아바타 원본 URL */
 import { useCallback, useEffect, useState } from "react";
 import { getJson } from "@/lib/client";
-import { formatViews, timeAgo } from "@/lib/format";
+import { compactNumber, formatViews, timeAgo } from "@/lib/format";
+import { tCount, useT } from "@/lib/i18n";
 import { shareVideo, writeJson } from "@/lib/toast";
 import type { Video } from "@/lib/types";
 import { BookmarkIcon, PinIcon, ShareIcon, ThumbDownIcon, ThumbUpIcon } from "./Icons";
@@ -11,7 +12,7 @@ import { PlaylistSheet } from "./VideoMenu";
 
 type Rating = "like" | "dislike" | "none";
 
-const fmtCount = (n?: number) => (n === undefined ? "" : new Intl.NumberFormat("ko", { notation: "compact" }).format(n));
+const fmtCount = (n?: number) => (n === undefined ? "" : compactNumber(n));
 
 /**
  * 내 평가와 좋아요 수. 서버가 YouTube 에서 받은 값을 쓰고, local-rating 옵션이면 서버는 SubTube 에서 누른 평가만 주므로
@@ -33,9 +34,10 @@ export function useRating(id: string, likes?: number) {
 }
 
 export function WatchMeta({ video, likeCount }: { video: Video; likeCount?: number }) {
+  useT();
   return (
     <div className="watch-meta-line">
-      {[video.channelTitle, likeCount !== undefined ? `좋아요 ${fmtCount(likeCount)}개` : "", formatViews(video.views), timeAgo(video.publishedAt)]
+      {[video.channelTitle, likeCount !== undefined ? tCount("watch.likes", likeCount, { n: fmtCount(likeCount) }) : "", formatViews(video.views), timeAgo(video.publishedAt)]
         .filter(Boolean)
         .join("  ")}
     </div>
@@ -59,6 +61,7 @@ export default function WatchActions({
   const [busy, setBusy] = useState(false);
   const [pop, setPop] = useState<Rating | null>(null);
   const [sheet, setSheet] = useState(false);
+  const t = useT();
 
   async function rate(next: Rating) {
     if (busy) return;
@@ -80,12 +83,12 @@ export default function WatchActions({
 
   return (
     <>
-      <div className="seg-btn" role="group" aria-label="평가">
+      <div className="seg-btn" role="group" aria-label={t("watch.rating")}>
         <button
           type="button"
           className={`seg-start${pop === "like" ? " pop" : ""}`}
           aria-pressed={rating.rating === "like"}
-          aria-label="좋아요"
+          aria-label={t("watch.like")}
           onClick={() => rate("like")}
           onAnimationEnd={() => setPop(null)}
           disabled={!rating.ready}
@@ -97,7 +100,7 @@ export default function WatchActions({
           type="button"
           className={`seg-end${pop === "dislike" ? " pop" : ""}`}
           aria-pressed={rating.rating === "dislike"}
-          aria-label="싫어요"
+          aria-label={t("watch.dislike")}
           onClick={() => rate("dislike")}
           onAnimationEnd={() => setPop(null)}
           disabled={!rating.ready}
@@ -106,10 +109,10 @@ export default function WatchActions({
         </button>
       </div>
       <button type="button" className="pill-btn" onClick={() => shareVideo(video.id, video.title)}>
-        <ShareIcon size={20} /> 공유
+        <ShareIcon size={20} /> {t("menu.share")}
       </button>
       <button type="button" className="pill-btn" onClick={() => setSheet(true)}>
-        <BookmarkIcon size={20} /> 저장
+        <BookmarkIcon size={20} /> {t("watch.save")}
       </button>
       {sheet && <PlaylistSheet video={video} onClose={() => setSheet(false)} />}
     </>
@@ -133,6 +136,7 @@ type Pinned = {
 export function PinnedComment({ video, onTap }: { video: Video; onTap: boolean }) {
   const [state, setState] = useState<"idle" | "loading" | "none" | Pinned>("idle");
   const [expanded, setExpanded] = useState(false);
+  const t = useT();
   const load = useCallback(async () => {
     setState("loading");
     const r = await getJson<{ comment: Pinned | null }>(`/api/pinned?video=${video.id}&channel=${video.channelId}`);
@@ -143,23 +147,23 @@ export function PinnedComment({ video, onTap }: { video: Video; onTap: boolean }
     if (onTap) setState("idle");
     else load();
   }, [onTap, load]);
-  if (state === "none") return onTap ? <div className="pinned-none">고정 댓글이 없습니다</div> : null;
+  if (state === "none") return onTap ? <div className="pinned-none">{t("watch.noPinned")}</div> : null;
   if (state === "idle" || state === "loading") {
     if (!onTap) return null;
     return (
       <button type="button" className="pill-btn pinned-load" onClick={load} disabled={state === "loading"}>
-        <PinIcon size={16} /> 고정 댓글 보기
+        <PinIcon size={16} /> {t("watch.showPinned")}
       </button>
     );
   }
   const c = state;
   const long = c.text.length > 220 || c.text.split("\n").length > 4;
   return (
-    <section className="pinned" aria-label="고정 댓글">
+    <section className="pinned" aria-label={t("watch.pinned")}>
       <img className="pinned-avatar" src={c.authorAvatar} alt="" referrerPolicy="no-referrer" />
       <div className="pinned-body">
         <div className="pinned-badge">
-          <PinIcon size={16} /> {c.author}님이 고정함
+          <PinIcon size={16} /> {t("watch.pinnedBy", { name: c.author })}
         </div>
         <div className="pinned-head">
           <a href={c.authorUrl} target="_blank" rel="noreferrer" className="pinned-author">
@@ -170,12 +174,12 @@ export function PinnedComment({ video, onTap }: { video: Video; onTap: boolean }
         <div className={`pinned-text${expanded || !long ? " expanded" : ""}`}>{c.text}</div>
         {long && (
           <button type="button" className="pinned-more" onClick={() => setExpanded((x) => !x)}>
-            {expanded ? "간략히" : "자세히 보기"}
+            {expanded ? t("watch.showLess") : t("watch.readMore")}
           </button>
         )}
         <div className="pinned-foot">
           <ThumbUpIcon size={16} /> {c.likeCount > 0 ? fmtCount(c.likeCount) : ""}
-          {c.replyCount > 0 && <span className="pinned-replies">답글 {c.replyCount}개</span>}
+          {c.replyCount > 0 && <span className="pinned-replies">{tCount("watch.replies", c.replyCount)}</span>}
         </div>
       </div>
     </section>

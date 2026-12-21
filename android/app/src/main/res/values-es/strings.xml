@@ -1,0 +1,7 @@
+<resources>
+    <string name="action_play">Reproducir</string>
+    <string name="action_pause">Pausar</string>
+    <string name="login_failed">No se pudo acceder (%1$s)</string>
+    <string name="login_cancelled">No se completó el acceso. Vuelve a intentarlo</string>
+    <string name="no_browser">Ninguna app puede abrir este vínculo</string>
+</resources>

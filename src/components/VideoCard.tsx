@@ -1,6 +1,7 @@
 /* eslint-disable @next/next/no-img-element -- i.ytimg.com 썸네일을 그대로 쓴다 */
 import Link from "next/link";
 import { formatDuration } from "@/lib/format";
+import { useT } from "@/lib/i18n";
 import type { Video } from "@/lib/types";
 import Thumbnail from "./Thumbnail";
 import VideoMenu from "./VideoMenu";
@@ -12,8 +13,9 @@ const CARD_SIZES = "auto, (max-width: 656px) 100vw, 400px";
 type Props = { video: Video; avatar?: string; onOpen: (v: Video, e: React.MouseEvent) => void };
 
 export function ThumbBadge({ video }: { video: Video }) {
+  const t = useT();
   const duration = formatDuration(video.durationSec);
-  if (video.isLive) return <span className="badge badge-live">실시간</span>;
+  if (video.isLive) return <span className="badge badge-live">{t("badge.live")}</span>;
   if (video.isShort) return <span className="badge">Shorts</span>;
   return duration ? <span className="badge">{duration}</span> : null;
 }

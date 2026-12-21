@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
+import { useT } from "@/lib/i18n";
 import { decideAxis, pullDistance, shouldRefresh, THRESHOLD, type Axis } from "@/lib/pullGesture";
 
 // 이 위에서 시작한 터치는 당김으로 보지 않는다(플레이어, 메뉴, 시트, 드로어).
@@ -16,6 +17,7 @@ type Track = { x: number; y: number; axis: Axis; dist: number };
  * 가로 스와이프는 decideAxis 가 "none" 으로 넘기므로 다른 제스처 처리와 겹치지 않는다.
  */
 export default function PullToRefresh({ onRefresh, enabled }: { onRefresh: () => Promise<unknown>; enabled: boolean }) {
+  const t = useT();
   const [dist, setDist] = useState(0);
   const [dragging, setDragging] = useState(false);
   const [busy, setBusy] = useState(false);
@@ -103,7 +105,7 @@ export default function PullToRefresh({ onRefresh, enabled }: { onRefresh: () =>
       className={`ptr${dragging ? " ptr-dragging" : ""}${busy ? " ptr-busy" : ""}`}
       style={{ transform: `translate(-50%, ${dist}px)`, opacity: shown ? Math.max(progress, 0.3) : 0 }}
       role={busy ? "status" : undefined}
-      aria-label={busy ? "피드 새로고침 중" : undefined}
+      aria-label={busy ? t("feed.refreshing") : undefined}
       aria-hidden={!busy}
     >
       <svg className="ptr-ring" viewBox="0 0 24 24" style={busy ? undefined : { transform: `rotate(${progress * 270}deg)` }}>
