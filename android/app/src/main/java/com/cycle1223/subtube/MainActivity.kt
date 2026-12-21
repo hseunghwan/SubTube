@@ -93,6 +93,8 @@ class MainActivity : ComponentActivity() {
 
         webView = WebView(this).apply {
             setBackgroundColor(0xFF0F0F0F.toInt())
+            // 끝에서 더 당길 때 Android 12+ 스트레치(이전 버전은 글로우)를 그리지 않는다. 당겨서 새로고침은 웹이 맡는다.
+            overScrollMode = View.OVER_SCROLL_NEVER
             settings.javaScriptEnabled = true
             settings.domStorageEnabled = true
             settings.mediaPlaybackRequiresUserGesture = false
