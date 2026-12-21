@@ -1,0 +1,34 @@
+{
+  "lang": "id",
+  "slides": {
+    "feed": {
+      "line1": "Hanya channel pilihan Anda.",
+      "line2": "Tanpa algoritma."
+    },
+    "channels": {
+      "line1": "Pilih dari subscription Anda.",
+      "line2": "YouTube Anda tetap sama."
+    },
+    "watch": {
+      "line1": "Putar di pemutar YouTube.",
+      "line2": "Lanjut tonton di jendela kecil."
+    },
+    "search": {
+      "line1": "Telusuri feed Anda saja.",
+      "line2": "Temukan dengan cepat."
+    },
+    "theme": {
+      "line1": "Gelap atau terang.",
+      "line2": "Terasa seperti YouTube."
+    }
+  },
+  "feature": {
+    "line1": "Hanya channel pilihan Anda.",
+    "line2": "Feed YouTube tanpa rekomendasi."
+  },
+  "listing": {
+    "title": "SubTube",
+    "short": "Video baru hanya dari subscription pilihan Anda. Tanpa rekomendasi.",
+    "full": "SubTube menampilkan video baru hanya dari subscription YouTube yang Anda pilih, mulai dari yang terbaru.\nTanpa algoritma rekomendasi dan tanpa halaman trending, hanya channel yang benar-benar ingin Anda ikuti.\n\nFitur\n• Pilih channel: tentukan subscription mana yang muncul di feed, atau tambahkan channel tanpa subscribe.\n• Feed terbaru: video baru dari channel pilihan, dibagi ke tab Video, Shorts, dan Live.\n• Langsung putar di pemutar YouTube resmi, dan lanjutkan menonton di jendela kecil (picture-in-picture) saat kembali ke layar utama.\n• Suka dan simpan: sukai video atau simpan ke playlist Anda atau playlist \"나중에 볼\" (Tonton Nanti) milik SubTube.\n• Komentar yang disematkan: lihat komentar yang disematkan pemilik channel di bawah video.\n• Penelusuran feed, tema gelap dan terang, 12 bahasa.\n\nLogin dan privasi\n• Login dengan Google. Akses YouTube hanya digunakan untuk membaca subscription Anda dan menerapkan suka serta simpan ke playlist yang Anda ketuk.\n• SubTube tidak pernah mengupload atau mengedit video maupun komentar, dan tidak pernah mengubah subscription Anda.\n• Gunakan \"Putuskan dan hapus data\" di menu akun untuk mencabut akses dan menghapus data yang tersimpan kapan saja.\n• Tanpa iklan. Konten akun seperti subscription dan penelusuran tidak pernah disertakan dalam statistik penggunaan atau laporan error.\n\nSubTube menggunakan Layanan API YouTube. Dengan menggunakan SubTube, Anda menyetujui Persyaratan Layanan YouTube (https://www.youtube.com/t/terms), dan Kebijakan Privasi Google (https://policies.google.com/privacy) berlaku.\nSubTube adalah aplikasi independen dan tidak resmi, serta tidak dibuat atau didukung oleh YouTube atau Google.\n\nKebijakan privasi: https://subtube.cycle1223.com/privacy"
+  }
+}

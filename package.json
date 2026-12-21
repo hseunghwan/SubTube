@@ -8,7 +8,10 @@
     "build": "next build && node scripts/build-server.mjs",
     "start": "node --env-file-if-exists=.env.production.local dist/server.mjs",
     "lint": "eslint",
-    "test": "node --test src/lib/*.test.ts src/server/*.test.ts"
+    "test": "node --test src/lib/*.test.ts src/server/*.test.ts",
+    "store:render": "node store/render.mjs",
+    "store:preview": "node store/render.mjs --serve",
+    "store:capture": "store/capture.sh"
   },
   "dependencies": {
     "@sentry/nextjs": "^11.27.0",

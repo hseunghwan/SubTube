@@ -1,0 +1,34 @@
+{
+  "lang": "es-419",
+  "slides": {
+    "feed": {
+      "line1": "Solo los canales que elijas.",
+      "line2": "Sin algoritmo."
+    },
+    "channels": {
+      "line1": "Elige entre tus suscripciones.",
+      "line2": "Tu YouTube no cambia."
+    },
+    "watch": {
+      "line1": "Reproduce en el reproductor de YouTube.",
+      "line2": "Sigue viendo en una ventana pequeña."
+    },
+    "search": {
+      "line1": "Busca solo en tu feed.",
+      "line2": "Encuéntralo rápido."
+    },
+    "theme": {
+      "line1": "Oscuro o claro.",
+      "line2": "Tan familiar como YouTube."
+    }
+  },
+  "feature": {
+    "line1": "Solo los canales que elijas.",
+    "line2": "Un feed de YouTube sin recomendaciones."
+  },
+  "listing": {
+    "title": "SubTube",
+    "short": "Videos nuevos solo de las suscripciones que elijas. Sin recomendaciones.",
+    "full": "SubTube muestra los videos nuevos solo de las suscripciones de YouTube que elijas, del más reciente al más antiguo.\nSin algoritmo de recomendaciones ni página de tendencias, solo los canales que de verdad quieres seguir.\n\nFunciones\n• Elige canales: decide qué suscripciones aparecen en el feed o agrega un canal sin suscribirte.\n• Feed del más reciente: videos nuevos de los canales que elegiste, separados en las pestañas Videos, Shorts y En vivo.\n• Reproduce al instante en el reproductor oficial de YouTube y sigue viendo en una ventana pequeña (pantalla en pantalla) al volver a la pantalla principal.\n• \"Me gusta\" y playlists: indica \"Me gusta\" o guarda videos en tus playlists o en la playlist \"나중에 볼\" (Ver más tarde) de SubTube.\n• Comentarios fijados: ve el comentario que fijó el dueño del canal, debajo del video.\n• Búsqueda en el feed, temas oscuro y claro, 12 idiomas.\n\nAcceso y privacidad\n• Accede con Google. El acceso a YouTube se usa solo para leer tus suscripciones y aplicar los \"Me gusta\" y lo que guardes en playlists cuando lo presiones.\n• SubTube nunca sube ni edita videos o comentarios y nunca cambia tus suscripciones.\n• Usa \"Desconectar y borrar datos\" en el menú de la cuenta para revocar el acceso y borrar los datos guardados en cualquier momento.\n• Sin anuncios. El contenido de tu cuenta, como suscripciones y búsquedas, nunca se incluye en estadísticas de uso ni en informes de errores.\n\nSubTube usa los Servicios de la API de YouTube. Al usar SubTube, aceptas las Condiciones del Servicio de YouTube (https://www.youtube.com/t/terms), y se aplica la Política de Privacidad de Google (https://policies.google.com/privacy).\nSubTube es una app independiente y no oficial, y no fue creada ni respaldada por YouTube ni Google.\n\nPolítica de Privacidad: https://subtube.cycle1223.com/privacy"
+  }
+}

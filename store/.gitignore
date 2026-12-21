@@ -1,0 +1,5 @@
+node_modules/
+# 운영 화면 캡처(다른 채널의 썸네일이 들어 있고 크다). store/capture.sh 로 다시 찍는다.
+captures/
+# 미리보기
+out/

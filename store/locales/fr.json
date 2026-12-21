@@ -1,0 +1,34 @@
+{
+  "lang": "fr",
+  "slides": {
+    "feed": {
+      "line1": "Seulement les chaînes choisies.",
+      "line2": "Sans algorithme."
+    },
+    "channels": {
+      "line1": "Choisissez parmi vos abonnements.",
+      "line2": "Votre YouTube ne change pas."
+    },
+    "watch": {
+      "line1": "Lecture dans le lecteur YouTube.",
+      "line2": "Continuez dans une petite fenêtre."
+    },
+    "search": {
+      "line1": "Recherchez dans votre flux.",
+      "line2": "Trouvez vite."
+    },
+    "theme": {
+      "line1": "Sombre ou clair.",
+      "line2": "Aussi familier que YouTube."
+    }
+  },
+  "feature": {
+    "line1": "Seulement les chaînes choisies.",
+    "line2": "Un flux YouTube sans recommandations."
+  },
+  "listing": {
+    "title": "SubTube",
+    "short": "Les nouvelles vidéos des seuls abonnements choisis. Sans recommandations.",
+    "full": "SubTube affiche les nouvelles vidéos des seuls abonnements YouTube que vous choisissez, des plus récentes aux plus anciennes.\nPas d'algorithme de recommandation ni de tendances, seulement les chaînes que vous voulez vraiment suivre.\n\nFonctionnalités\n• Choisir les chaînes : sélectionnez les abonnements à afficher dans le flux, ou ajoutez une chaîne sans vous abonner.\n• Flux du plus récent : les nouvelles vidéos des chaînes choisies, réparties dans les onglets Vidéos, Shorts et En direct.\n• Lecture immédiate dans le lecteur YouTube officiel, et visionnage en petite fenêtre (Picture-in-picture) quand vous revenez à l'écran d'accueil.\n• « J'aime » et playlists : ajoutez un « J'aime » ou enregistrez une vidéo dans vos playlists ou dans la playlist « 나중에 볼 » (À regarder plus tard) de SubTube.\n• Commentaires épinglés : voyez le commentaire épinglé par le propriétaire de la chaîne sous la vidéo.\n• Recherche dans le flux, thèmes sombre et clair, 12 langues.\n\nConnexion et confidentialité\n• Connectez-vous avec Google. L'accès à YouTube sert uniquement à lire vos abonnements et à appliquer les « J'aime » et enregistrements dans des playlists sur lesquels vous appuyez.\n• SubTube ne met jamais en ligne ni ne modifie de vidéos ou de commentaires, et ne modifie jamais vos abonnements.\n• Utilisez « Déconnecter et supprimer les données » dans le menu du compte pour révoquer l'accès et supprimer les données enregistrées à tout moment.\n• Pas de publicité. Le contenu du compte, comme vos abonnements et vos recherches, n'est jamais inclus dans les statistiques d'utilisation ni dans les rapports d'erreur.\n\nSubTube utilise les services d'API YouTube. En utilisant SubTube, vous acceptez les Conditions d'utilisation de YouTube (https://www.youtube.com/t/terms), et les Règles de confidentialité de Google (https://policies.google.com/privacy) s'appliquent.\nSubTube est une application indépendante et non officielle, ni créée ni approuvée par YouTube ou Google.\n\nRègles de confidentialité : https://subtube.cycle1223.com/privacy"
+  }
+}

@@ -1,0 +1,34 @@
+{
+  "lang": "en",
+  "slides": {
+    "feed": {
+      "line1": "Only the channels you pick.",
+      "line2": "No algorithm."
+    },
+    "channels": {
+      "line1": "Pick from your subscriptions.",
+      "line2": "Your YouTube stays as is."
+    },
+    "watch": {
+      "line1": "Play in the YouTube player.",
+      "line2": "Keep watching in a small window."
+    },
+    "search": {
+      "line1": "Search just your feed.",
+      "line2": "Find it fast."
+    },
+    "theme": {
+      "line1": "Dark or light.",
+      "line2": "Feels like YouTube."
+    }
+  },
+  "feature": {
+    "line1": "Only the channels you pick.",
+    "line2": "A YouTube feed without recommendations."
+  },
+  "listing": {
+    "title": "SubTube",
+    "short": "New videos from only the subscriptions you pick. No recommendations.",
+    "full": "SubTube shows new videos from only the YouTube subscriptions you choose, newest first.\nNo recommendation algorithm and no trending page, just the channels you actually want to follow.\n\nFeatures\n• Pick channels: choose which of your subscriptions appear in the feed, or add a channel without subscribing.\n• Newest-first feed: new videos from your picked channels, split into Videos, Shorts and Live tabs.\n• Play right away in the official YouTube player, and keep watching in a small window (picture-in-picture) when you go home.\n• Like and save: like a video or save it to your playlists or SubTube's \"나중에 볼\" (Watch later) playlist.\n• Pinned comments: see the comment the channel owner pinned, under the video.\n• Feed search, dark and light themes, 12 languages.\n\nSign-in and privacy\n• Sign in with Google. YouTube access is used only to read your subscriptions and to apply the likes and playlist saves you tap.\n• SubTube never uploads or edits videos or comments and never changes your subscriptions.\n• Use \"Disconnect and delete data\" in the account menu to revoke access and delete stored data at any time.\n• No ads. Account content such as your subscriptions and searches is never included in usage statistics or error reports.\n\nSubTube uses YouTube API Services. By using SubTube you agree to the YouTube Terms of Service (https://www.youtube.com/t/terms), and the Google Privacy Policy (https://policies.google.com/privacy) applies.\nSubTube is an independent, unofficial app and is not made or endorsed by YouTube or Google.\n\nPrivacy policy: https://subtube.cycle1223.com/privacy"
+  }
+}
