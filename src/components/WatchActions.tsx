@@ -7,7 +7,7 @@ import { compactCount, compactNumber, formatViews, timeAgo } from "@/lib/format"
 import { tCount, useT } from "@/lib/i18n";
 import { shareVideo, writeJson } from "@/lib/toast";
 import type { Video } from "@/lib/types";
-import { BookmarkIcon, PinIcon, ShareIcon, ThumbDownIcon, ThumbUpIcon } from "./Icons";
+import { BookmarkIcon, NewTabIcon, PinIcon, ShareIcon, ThumbDownIcon, ThumbUpIcon } from "./Icons";
 import { PlaylistSheet } from "./VideoMenu";
 
 type Rating = "like" | "dislike" | "none";
@@ -53,8 +53,11 @@ export default function WatchActions({
   video,
   rating,
   setRating,
+  compact = false,
 }: {
   video: Video;
+  /** 좁은 화면: YouTube 모바일 시청 화면처럼 글자 없이 아이콘 버튼만(좋아요 수는 제목 아래 줄에 있다). */
+  compact?: boolean;
   rating: { rating: Rating; likeCount?: number; ready: boolean };
   setRating: (f: (s: { rating: Rating; likeCount?: number; ready: boolean }) => { rating: Rating; likeCount?: number; ready: boolean }) => void;
 }) {
@@ -79,6 +82,42 @@ export default function WatchActions({
     const r = await writeJson<{ rating: Rating }>("/api/rating", "POST", { id: video.id, rating: target }, "toast.rateFailed");
     setBusy(false);
     if (!r) setRating(() => prev);
+  }
+
+  if (compact) {
+    return (
+      <>
+        <button
+          type="button"
+          className={`icon-btn wm-act${pop === "like" ? " pop" : ""}`}
+          aria-pressed={rating.rating === "like"}
+          aria-label={t("watch.like")}
+          onClick={() => rate("like")}
+          onAnimationEnd={() => setPop(null)}
+          disabled={!rating.ready}
+        >
+          <ThumbUpIcon filled={rating.rating === "like"} />
+        </button>
+        <button
+          type="button"
+          className={`icon-btn wm-act${pop === "dislike" ? " pop" : ""}`}
+          aria-pressed={rating.rating === "dislike"}
+          aria-label={t("watch.dislike")}
+          onClick={() => rate("dislike")}
+          onAnimationEnd={() => setPop(null)}
+          disabled={!rating.ready}
+        >
+          <ThumbDownIcon filled={rating.rating === "dislike"} />
+        </button>
+        <button type="button" className="icon-btn wm-act" aria-label={t("menu.share")} onClick={() => shareVideo(video.id, video.title)}>
+          <ShareIcon />
+        </button>
+        <button type="button" className="icon-btn wm-act" aria-label={t("menu.saveToPlaylist")} onClick={() => setSheet(true)}>
+          <BookmarkIcon />
+        </button>
+        {sheet && <PlaylistSheet video={video} onClose={() => setSheet(false)} />}
+      </>
+    );
   }
 
   return (
@@ -133,7 +172,7 @@ type Pinned = {
  * 채널 주인이 고정한 댓글만 보여 준다. 없으면 아무것도 그리지 않는다.
  * pinned-on-tap 옵션이면 재생할 때마다 할당량을 쓰지 않도록 '고정 댓글 보기'를 누를 때만 불러온다.
  */
-export function PinnedComment({ video, onTap }: { video: Video; onTap: boolean }) {
+export function PinnedComment({ video, onTap, card = false }: { video: Video; onTap: boolean; card?: boolean }) {
   const [state, setState] = useState<"idle" | "loading" | "none" | "error" | Pinned>("idle");
   const [expanded, setExpanded] = useState(false);
   const t = useT();
@@ -147,6 +186,7 @@ export function PinnedComment({ video, onTap }: { video: Video; onTap: boolean }
     if (onTap) setState("idle");
     else load();
   }, [onTap, load]);
+  if (card) return <PinnedCard state={state} onTap={onTap} load={load} expanded={expanded} setExpanded={setExpanded} />;
   // 없음·실패·로딩을 구분한다. 자동으로 불러올 때는 로딩과 없음은 조용히 두고 실패만 알린다.
   if (state === "none") return onTap ? <div className="pinned-none">{t("watch.noPinned")}</div> : null;
   if (state === "error") {
@@ -194,5 +234,85 @@ export function PinnedComment({ video, onTap }: { video: Video; onTap: boolean }
         </div>
       </div>
     </section>
+  );
+}
+
+/**
+ * 좁은 화면의 고정 댓글: YouTube 모바일 시청 화면의 댓글 카드 모양(m.youtube.com yt-video-metadata-carousel-view-model:
+ * 둥글기 12px, 안쪽 12px, 바깥 8px 0 12px, 배경 검정 .05/흰 .1, 제목 14/20 500 + 보조 14/20 회색, 24px 아바타 + 14/20 두 줄).
+ * 고정 댓글만 보이고, pinned-on-tap 이면 카드를 눌러야 불러오는 동작은 그대로다. 불러온 뒤 누르면 펼친다.
+ */
+function PinnedCard({
+  state,
+  onTap,
+  load,
+  expanded,
+  setExpanded,
+}: {
+  state: "idle" | "loading" | "none" | "error" | Pinned;
+  onTap: boolean;
+  load: () => void;
+  expanded: boolean;
+  setExpanded: (f: (x: boolean) => boolean) => void;
+}) {
+  const t = useT();
+  if (typeof state === "string") {
+    if (!onTap && (state === "idle" || state === "loading" || state === "none")) return null;
+    const body =
+      state === "error" ? t("watch.pinnedFailed") : state === "none" ? t("watch.noPinned") : state === "loading" ? t("watch.pinnedLoading") : t("watch.showPinned");
+    const clickable = state === "idle" || state === "error";
+    return (
+      <button type="button" className="cmt-card" onClick={clickable ? load : undefined} disabled={!clickable} aria-live="polite">
+        <span className="cmt-card-head">
+          <span className="cmt-card-title">{t("watch.pinned")}</span>
+        </span>
+        <span className="cmt-card-row">
+          <span className="cmt-card-pin" aria-hidden>
+            <PinIcon size={16} />
+          </span>
+          <span className="cmt-card-text muted">
+            {body}
+            {state === "error" && <span className="cmt-card-retry"> {t("common.retry")}</span>}
+          </span>
+        </span>
+      </button>
+    );
+  }
+  const c = state;
+  return (
+    <section className={`cmt-card${expanded ? " expanded" : ""}`} aria-label={t("watch.pinned")}>
+      <button type="button" className="cmt-card-hit" onClick={() => setExpanded((x) => !x)} aria-expanded={expanded}>
+        <span className="cmt-card-head">
+          <span className="cmt-card-title">{t("watch.pinned")}</span>
+          <span className="cmt-card-sub">{t("watch.pinnedBy", { name: c.author })}</span>
+        </span>
+        <span className="cmt-card-row">
+          <img className="cmt-card-avatar" src={c.authorAvatar} alt="" referrerPolicy="no-referrer" />
+          <span className="cmt-card-text">{c.text}</span>
+        </span>
+      </button>
+      {expanded && (
+        <div className="cmt-card-foot">
+          <a href={c.authorUrl} target="_blank" rel="noreferrer" className="pinned-author">
+            {c.author}
+          </a>
+          <span>{timeAgo(c.publishedAt)}</span>
+          <span className="cmt-card-likes">
+            <ThumbUpIcon size={16} /> {c.likeCount > 0 ? fmtCount(c.likeCount) : ""}
+          </span>
+          {c.replyCount > 0 && <span className="pinned-replies">{tCount("watch.replies", c.replyCount)}</span>}
+        </div>
+      )}
+    </section>
+  );
+}
+
+/** YouTube 에서 열기: 좁은 화면 시청 화면의 아이콘 줄 끝에 둔다. */
+export function OpenInYouTube({ href }: { href: string }) {
+  const t = useT();
+  return (
+    <a className="icon-btn wm-act" href={href} target="_blank" rel="noreferrer" aria-label={t("watch.openInYouTube")} title={t("watch.openInYouTube")}>
+      <NewTabIcon />
+    </a>
   );
 }

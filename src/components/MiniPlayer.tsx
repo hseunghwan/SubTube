@@ -12,6 +12,7 @@ import {
   useState,
 } from "react";
 import { isAndroidApp, reportPlayback } from "@/lib/androidApp";
+import { decideAxis, dragLook, shouldCollapse, SNAP_BACK_MS, VelocityTracker, type Axis } from "@/lib/collapseGesture";
 import { t as tPlain, useT } from "@/lib/i18n";
 import { trackVideoPlay } from "@/lib/track";
 import { loadYouTubeApi, YT_STATE, type YTPlayer } from "@/lib/ytApi";
@@ -50,8 +51,8 @@ type Ctx = {
   registerSlot: (el: HTMLElement | null) => void;
   /** 시청 화면을 접는다(앱 안 뒤로 버튼, 아래로 끌기). */
   collapse: () => void;
-  /** 시청 화면을 끌어 내리는 중인 거리(px). null 이면 제자리로. */
-  dragWatch: (dy: number | null) => void;
+  /** 시청 화면을 끌어 내리는 중인 거리(px)와 손가락 x(영상이 그 점을 향해 줄어든다). null 이면 제자리로. */
+  dragWatch: (dy: number | null, x?: number) => void;
 };
 
 const PlayerContext = createContext<Ctx | null>(null);
@@ -124,7 +125,7 @@ export default function PlayerProvider({ children }: { children: React.ReactNode
     if (cur) router.push(`/watch?v=${cur.id}`);
   }, [router]);
 
-  const dragWatch = useCallback((dy: number | null) => hostApi.current?.drag(dy), []);
+  const dragWatch = useCallback((dy: number | null, x?: number) => hostApi.current?.drag(dy, x), []);
 
   const full = !!session && !!slot && pathname === "/watch";
   const mini = !!session && !full;
@@ -170,6 +171,7 @@ export default function PlayerProvider({ children }: { children: React.ReactNode
           slot={full ? slot : null}
           onPlaying={setPlaying}
           onExpand={expand}
+          onCollapse={collapse}
           onClose={close}
           apiRef={hostApi}
         />
@@ -178,7 +180,7 @@ export default function PlayerProvider({ children }: { children: React.ReactNode
   );
 }
 
-type HostApi = { drag: (dy: number | null) => void };
+type HostApi = { drag: (dy: number | null, x?: number) => void };
 
 function PlayerHost({
   session,
@@ -186,6 +188,7 @@ function PlayerHost({
   slot,
   onPlaying,
   onExpand,
+  onCollapse,
   onClose,
   apiRef,
 }: {
@@ -194,6 +197,7 @@ function PlayerHost({
   slot: HTMLElement | null;
   onPlaying: (p: boolean) => void;
   onExpand: () => void;
+  onCollapse: () => void;
   onClose: () => void;
   apiRef: React.RefObject<HostApi | null>;
 }) {
@@ -282,18 +286,23 @@ function PlayerHost({
     p.loadVideoById({ videoId: session.embedId, startSeconds: session.start });
   }, [session]);
 
-  // 시청 화면에서는 slot 위에 겹쳐 둔다(문서 좌표, 스크롤과 함께 움직인다).
+  // 시청 화면에서는 slot 위에 겹쳐 둔다. 보통은 문서 좌표(스크롤과 함께 움직인다)이고, 좁은 화면처럼 slot 이
+  // 화면 위에 붙어 있으면(position: sticky) 화면 좌표에 고정한다(YouTube 모바일 .sticky-player).
+  const sticky = useRef(false);
   const place = useCallback(() => {
     const box = boxRef.current;
     if (!box) return;
     if (slot) {
       const r = slot.getBoundingClientRect();
-      box.style.top = `${r.top + window.scrollY}px`;
-      box.style.left = `${r.left + window.scrollX}px`;
+      sticky.current = getComputedStyle(slot).position === "sticky";
+      box.style.position = sticky.current ? "fixed" : "";
+      box.style.top = `${r.top + (sticky.current ? 0 : window.scrollY)}px`;
+      box.style.left = `${r.left + (sticky.current ? 0 : window.scrollX)}px`;
       box.style.width = `${r.width}px`;
       box.style.height = `${r.height}px`;
     } else {
-      box.style.top = box.style.left = box.style.width = box.style.height = "";
+      sticky.current = false;
+      box.style.position = box.style.top = box.style.left = box.style.width = box.style.height = "";
     }
   }, [slot]);
 
@@ -339,7 +348,10 @@ function PlayerHost({
     });
     ro.observe(slot);
     ro.observe(document.body);
-    const onScroll = () => remember();
+    const onScroll = () => {
+      if (sticky.current) place();
+      remember();
+    };
     window.addEventListener("resize", place);
     window.addEventListener("scroll", onScroll, { passive: true });
     return () => {
@@ -349,26 +361,83 @@ function PlayerHost({
     };
   }, [slot, place, remember]);
 
-  // 시청 화면을 끌어 내리는 동안 플레이어도 같이 내려간다.
-  useEffect(() => {
-    apiRef.current = {
-      drag(dy) {
-        const box = boxRef.current;
-        if (!box) return;
-        if (dy === null) {
-          box.style.transition = `transform 200ms ${EASE}`;
-          box.style.transform = "";
-          return;
+  // 시청 화면을 끌어 내리는 동안 영상은 손가락을 따라 내려가며 줄어들고(손가락 x 쪽으로), 아래 내용은 흐려진다.
+  const drag = useCallback(
+    (dy: number | null, x?: number) => {
+      const box = boxRef.current;
+      if (!box) return;
+      const content = slot?.closest<HTMLElement>(".watch") ?? null;
+      if (dy === null) {
+        const tr = `transform ${SNAP_BACK_MS}ms ${EASE}`;
+        box.style.transition = tr;
+        box.style.transform = "";
+        if (content) {
+          content.style.transition = `${tr}, opacity ${SNAP_BACK_MS}ms ${EASE}`;
+          content.style.transform = content.style.opacity = "";
         }
-        box.style.transition = "";
-        box.style.transform = `translateY(${dy}px)`;
-        remember();
-      },
-    };
+        return;
+      }
+      const { scale, contentOpacity } = dragLook(dy, window.innerHeight);
+      const r = slot?.getBoundingClientRect();
+      const ox = x !== undefined && r ? Math.min(r.width, Math.max(0, x - r.left)) : 0;
+      box.style.transition = "";
+      box.style.transformOrigin = `${ox}px 0`;
+      box.style.transform = `translateY(${dy}px) scale(${scale})`;
+      if (content) {
+        content.style.transition = "";
+        content.style.transform = `translateY(${dy}px)`;
+        content.style.opacity = String(contentOpacity);
+      }
+      remember();
+    },
+    [slot, remember],
+  );
+  useEffect(() => {
+    apiRef.current = { drag };
     return () => {
       apiRef.current = null;
     };
-  }, [apiRef, remember]);
+  }, [apiRef, drag]);
+
+  // 좁은 화면 터치: 재생 중인 영상 위에서 아래로 끌면 접는다. iframe 은 다른 출처라 그 위의 터치를 페이지가 받을 수
+  // 없으므로, 재생 중에만 투명한 판을 덮어 손짓을 받는다. 판을 누르면(끌지 않으면) 일시정지하고, 멈춘 동안은 판을
+  // 치워 YouTube 플레이어 컨트롤(탐색·전체 화면·설정)을 그대로 쓴다.
+  const pad = useRef<{ x: number; y: number; axis: Axis; v: VelocityTracker } | null>(null);
+  function onPadStart(e: React.TouchEvent) {
+    if (e.touches.length !== 1) {
+      pad.current = null;
+      return;
+    }
+    const p = e.touches[0];
+    pad.current = { x: p.clientX, y: p.clientY, axis: null, v: new VelocityTracker() };
+    pad.current.v.add(p.clientY, e.timeStamp);
+  }
+  function onPadMove(e: React.TouchEvent) {
+    const g = pad.current;
+    if (!g) return;
+    const p = e.touches[0];
+    const dy = p.clientY - g.y;
+    g.axis ??= decideAxis(p.clientX - g.x, dy);
+    if (g.axis !== "down") return;
+    g.v.add(p.clientY, e.timeStamp);
+    drag(Math.max(0, dy), p.clientX);
+  }
+  function onPadEnd(e: React.TouchEvent) {
+    const g = pad.current;
+    pad.current = null;
+    if (!g) return;
+    if (g.axis === null) {
+      if (e.type === "touchend") {
+        e.preventDefault(); // 뒤따르는 click 이 다른 곳에 가지 않게
+        togglePlay();
+      }
+      return;
+    }
+    if (g.axis !== "down") return;
+    const dy = Math.max(0, (e.changedTouches[0]?.clientY ?? g.y) - g.y);
+    if (e.type === "touchend" && shouldCollapse(dy, window.innerHeight, g.v.velocity())) onCollapse();
+    else drag(null);
+  }
 
   // 안드로이드 앱 PIP 창의 재생/일시정지 버튼
   useEffect(() => {
@@ -498,6 +567,9 @@ function PlayerHost({
     >
       <div className="mp-video" ref={videoRef}>
         <div className="mp-frame" ref={frameRef} />
+        {full && isPlaying && (
+          <div className="mp-drag" aria-hidden onTouchStart={onPadStart} onTouchMove={onPadMove} onTouchEnd={onPadEnd} onTouchCancel={onPadEnd} />
+        )}
         {!full && (
           <div className="mp-scrim">
             <button type="button" className="mp-btn mp-expand" onClick={onExpand} aria-label={t("player.expand")} title={t("player.expand")}>
@@ -541,55 +613,43 @@ function PlayerHost({
   );
 }
 
-/** 좁은 화면 시청 화면: 맨 위에서 아래로 끌면 접힌다(YouTube 앱처럼). */
+/** 좁은 화면 시청 화면: 맨 위에서 영상 아래 내용을 아래로 끌어도 접힌다. 모양은 PlayerHost 의 drag 가 맡는다. */
 export function usePullToCollapse(ref: React.RefObject<HTMLElement | null>) {
   const { collapse, dragWatch } = usePlayer();
   useEffect(() => {
     const el = ref.current;
     if (!el) return;
-    let g: { x: number; y: number; t: number; active: boolean } | null = null;
+    let g: { x: number; y: number; axis: Axis; v: VelocityTracker } | null = null;
     let dy = 0;
-    const apply = (d: number | null) => {
-      if (d === null) {
-        el.style.transition = `transform 200ms ${EASE}, opacity 200ms ${EASE}`;
-        el.style.transform = "";
-        el.style.opacity = "";
-      } else {
-        el.style.transition = "";
-        el.style.transform = `translateY(${d}px)`;
-        el.style.opacity = String(Math.max(0.3, 1 - d / window.innerHeight));
-      }
-      dragWatch(d);
-    };
     const start = (e: TouchEvent) => {
-      g = window.scrollY <= 0 && e.touches.length === 1 ? { x: e.touches[0].clientX, y: e.touches[0].clientY, t: e.timeStamp, active: false } : null;
+      const inSheet = e.target instanceof Element && e.target.closest('[role="dialog"]');
+      g = window.scrollY <= 0 && e.touches.length === 1 && !inSheet ? { x: e.touches[0].clientX, y: e.touches[0].clientY, axis: null, v: new VelocityTracker() } : null;
       dy = 0;
     };
     const move = (e: TouchEvent) => {
       if (!g) return;
-      const d = e.touches[0].clientY - g.y;
-      const dx = e.touches[0].clientX - g.x;
-      if (!g.active) {
-        if (Math.hypot(d, dx) < 8) return;
-        if (d <= 0 || Math.abs(dx) > d) {
-          g = null;
-          return;
-        }
-        g.active = true;
-      }
-      e.preventDefault();
-      dy = Math.max(0, d);
-      apply(dy);
-    };
-    const end = (e: TouchEvent) => {
-      if (!g?.active) {
+      const p = e.touches[0];
+      const d = p.clientY - g.y;
+      g.axis ??= decideAxis(p.clientX - g.x, d);
+      if (g.axis === null) return;
+      if (g.axis !== "down") {
         g = null;
         return;
       }
-      const v = dy / Math.max(1, e.timeStamp - g.t);
+      e.preventDefault();
+      g.v.add(p.clientY, e.timeStamp);
+      dy = Math.max(0, d);
+      dragWatch(dy, p.clientX);
+    };
+    const end = (e: TouchEvent) => {
+      if (g?.axis !== "down") {
+        g = null;
+        return;
+      }
+      const v = g.v.velocity();
       g = null;
-      if (dy > window.innerHeight * 0.2 || v > 0.5) collapse();
-      else apply(null);
+      if (e.type === "touchend" && shouldCollapse(dy, window.innerHeight, v)) collapse();
+      else dragWatch(null);
     };
     el.addEventListener("touchstart", start, { passive: true });
     el.addEventListener("touchmove", move, { passive: false });

@@ -3172,3 +3172,425 @@ html.pip .mp-progress {
     translate: none !important;
   }
 }
+
+/* ---------- 좁은 화면 시청 화면: YouTube 모바일 모양 (components/Watch.tsx) ----------
+   m.youtube.com 시청 화면(2026-12, 412×915, 다크·라이트)에서 계산된 스타일로 읽은 값:
+   - 플레이어 .sticky-player: 화면 위에 고정(position fixed), 내용은 그 아래로 스크롤된다.
+   - 제목 h2.ytVideoMetadataViewModelTitle: 18px/24px 600, 한 줄(nowrap), 아래 4px. 감싼 칸 패딩 12px 16px 8px.
+   - 보조 줄 .ytVideoSubtitleViewModelSubtitleContent: 12px/18px, #606060(라이트)/#aaa(다크), 끝 10% 흐려짐,
+     '더보기'는 같은 줄 끝.
+   - 채널·버튼 줄 yt-compactify-video-action-bar-view-model: 높이 48, 왼쪽 16, 아바타 32(바깥 2),
+     버튼은 48×48 칸에 24px 아이콘, 41px 간격(오른쪽 끝까지).
+   - 댓글 카드: 둥글기 12, 안쪽 12, 바깥 8px 16px 12px, 배경 검정 .05/흰 .1.
+   여기서는 상단 바를 없애고 영상이 화면 맨 위(상태 표시줄 아래)에 붙는다. */
+.desc-sheet-layer {
+  display: none;
+}
+
+@media (max-width: 656px) {
+  .is-watch .masthead {
+    display: none;
+  }
+
+  .is-watch .page-manager {
+    margin-top: 0;
+    padding-top: env(safe-area-inset-top);
+  }
+
+  /* 상태 표시줄 자리(PWA·iOS 의 safe-area). 영상과 이어지게 검은색, 내용은 그 뒤로 지나간다. */
+  .app.is-watch::before {
+    content: "";
+    position: fixed;
+    inset: 0 0 auto 0;
+    z-index: 6;
+    height: env(safe-area-inset-top);
+    background: #000;
+  }
+
+  .watch .player {
+    position: sticky;
+    top: env(safe-area-inset-top);
+    z-index: 4;
+  }
+
+  .wm {
+    padding: 0;
+  }
+
+  .wm-head {
+    display: block;
+    padding: 12px 16px 8px;
+    cursor: pointer;
+    -webkit-tap-highlight-color: transparent;
+  }
+
+  .wm-title {
+    margin: 0 0 4px;
+    overflow: hidden;
+    font-size: 18px;
+    line-height: 24px;
+    font-weight: 600;
+    white-space: nowrap;
+    text-overflow: ellipsis;
+  }
+
+  .wm-sub {
+    display: flex;
+    align-items: baseline;
+    gap: 4px;
+    font-size: 12px;
+    line-height: 18px;
+    white-space: nowrap;
+  }
+
+  .wm-sub-text {
+    flex: 0 1 auto;
+    min-width: 0;
+    overflow: hidden;
+    color: var(--text-2);
+    -webkit-mask-image: linear-gradient(to right, #000 90%, transparent);
+    mask-image: linear-gradient(to right, #000 90%, transparent);
+  }
+
+  .wm-sub-text span + span {
+    margin-left: 8px;
+  }
+
+  .wm-more {
+    flex: none;
+    font-weight: 500;
+    color: var(--text);
+  }
+
+  .wm-bar {
+    display: flex;
+    align-items: center;
+    height: 48px;
+    padding-left: 16px;
+  }
+
+  .wm-owner {
+    display: flex;
+    flex: 0 1 auto;
+    align-items: center;
+    gap: 8px;
+    min-width: 48px;
+    overflow: hidden;
+  }
+
+  .wm-avatar {
+    flex: none;
+    width: 32px;
+    height: 32px;
+    border-radius: 50%;
+    object-fit: cover;
+    background: var(--skeleton);
+  }
+
+  .wm-owner-name {
+    overflow: hidden;
+    font-size: 14px;
+    line-height: 20px;
+    font-weight: 500;
+    white-space: nowrap;
+    text-overflow: ellipsis;
+  }
+
+  /* 버튼이 많으면 가로로 밀어 본다(스크롤 막대는 숨김). */
+  .wm-actions {
+    display: flex;
+    flex: 1 0 auto;
+    justify-content: flex-end;
+    max-width: calc(100% - 56px);
+    overflow-x: auto;
+    scrollbar-width: none;
+    margin-left: 8px;
+  }
+
+  .wm-actions::-webkit-scrollbar {
+    display: none;
+  }
+
+  .icon-btn.wm-act {
+    position: relative;
+    width: 48px;
+    height: 48px;
+    margin-left: -7px;
+    padding: 12px;
+    color: var(--text);
+  }
+
+  .icon-btn.wm-act:first-child {
+    margin-left: 0;
+  }
+
+  .icon-btn.wm-act.pop svg {
+    animation: rate-pop 300ms cubic-bezier(0.05, 0, 0, 1);
+  }
+
+  .icon-btn.wm-act:disabled {
+    opacity: 1;
+  }
+
+  .cmt-card {
+    display: block;
+    width: calc(100% - 32px);
+    margin: 8px 16px 12px;
+    padding: 0;
+    border-radius: 12px;
+    background: var(--tonal);
+    color: var(--text);
+    text-align: start;
+    font: inherit;
+  }
+
+  button.cmt-card,
+  .cmt-card-hit {
+    padding: 12px;
+    -webkit-tap-highlight-color: transparent;
+  }
+
+  .cmt-card-hit {
+    display: block;
+    width: 100%;
+    text-align: start;
+    color: inherit;
+  }
+
+  .cmt-card-head {
+    display: flex;
+    align-items: baseline;
+    min-width: 0;
+    font-size: 14px;
+    line-height: 20px;
+  }
+
+  .cmt-card-title {
+    flex: none;
+    font-weight: 500;
+  }
+
+  .cmt-card-sub {
+    margin-left: 4px;
+    overflow: hidden;
+    color: var(--text-2);
+    white-space: nowrap;
+    text-overflow: ellipsis;
+  }
+
+  .cmt-card-row {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    margin-top: 8px;
+  }
+
+  .cmt-card-avatar,
+  .cmt-card-pin {
+    flex: none;
+    width: 24px;
+    height: 24px;
+    border-radius: 50%;
+    background: var(--skeleton);
+  }
+
+  .cmt-card-pin {
+    display: grid;
+    place-items: center;
+    background: none;
+    color: var(--text-2);
+  }
+
+  .cmt-card-text {
+    display: -webkit-box;
+    min-width: 0;
+    overflow: hidden;
+    font-size: 14px;
+    line-height: 20px;
+    white-space: pre-wrap;
+    word-break: break-word;
+    -webkit-line-clamp: 2;
+    -webkit-box-orient: vertical;
+  }
+
+  .cmt-card-text.muted {
+    color: var(--text-2);
+  }
+
+  .cmt-card-retry {
+    font-weight: 500;
+    color: var(--text);
+  }
+
+  .cmt-card.expanded .cmt-card-text {
+    display: block;
+  }
+
+  .cmt-card-foot {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 4px 12px;
+    padding: 0 12px 12px 48px;
+    font-size: 12px;
+    line-height: 18px;
+    color: var(--text-2);
+  }
+
+  .cmt-card-likes {
+    display: inline-flex;
+    align-items: center;
+    gap: 4px;
+  }
+
+  .cmt-card-foot .pinned-replies {
+    margin-left: 0;
+  }
+
+  /* 설명 시트(m.youtube.com ytm-engagement-panel): 영상 바로 아래부터 화면 끝까지 덮는다. 열림은 .sticky-player.in 과 같은
+     225ms cubic-bezier(0,0,.2,1). */
+  .desc-sheet-layer {
+    position: fixed;
+    inset: 0;
+    z-index: 70;
+    display: flex;
+    flex-direction: column;
+  }
+
+  .desc-sheet {
+    display: flex;
+    flex: 1;
+    flex-direction: column;
+    min-height: 0;
+    border-radius: 12px 12px 0 0;
+    background: var(--bg);
+    color: var(--text);
+    outline: none;
+    animation: desc-sheet-in 225ms cubic-bezier(0, 0, 0.2, 1);
+  }
+
+  .desc-sheet-grip {
+    flex: none;
+    width: 40px;
+    height: 4px;
+    margin: 8px auto;
+    border-radius: 4px;
+    background: var(--text);
+    opacity: 0.15;
+  }
+
+  .desc-sheet-scroll {
+    flex: 1;
+    min-height: 0;
+    overflow-y: auto;
+    overscroll-behavior: contain;
+    padding: 0 16px calc(24px + env(safe-area-inset-bottom));
+  }
+
+  .desc-sheet-head {
+    display: flex;
+    align-items: flex-start;
+    gap: 8px;
+  }
+
+  .desc-sheet-head h2 {
+    flex: 1;
+    min-width: 0;
+    margin: 6px 0 0;
+    font-size: 20px;
+    line-height: 28px;
+    font-weight: 600;
+    word-break: break-word;
+  }
+
+  .desc-sheet-head .icon-btn {
+    margin-right: -8px;
+    color: var(--text);
+  }
+
+  .desc-sheet-channel {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    margin-top: 8px;
+    font-size: 14px;
+    line-height: 20px;
+    font-weight: 500;
+  }
+
+  .desc-sheet-channel img,
+  .desc-sheet-channel span:first-child:empty {
+    width: 24px;
+    height: 24px;
+    border-radius: 50%;
+    background: var(--skeleton);
+  }
+
+  .desc-sheet-facts {
+    display: flex;
+    padding: 16px 0;
+  }
+
+  .desc-sheet-fact {
+    display: flex;
+    flex: 1;
+    flex-direction: column;
+    align-items: center;
+    padding: 0 4px;
+    text-align: center;
+  }
+
+  .desc-sheet-fact-value {
+    font-size: 18px;
+    line-height: 24px;
+    font-weight: 600;
+  }
+
+  .desc-sheet-fact-label {
+    font-size: 12px;
+    line-height: 18px;
+    font-weight: 500;
+    color: var(--text-2);
+  }
+
+  .desc-sheet-text {
+    padding: 12px;
+    border-radius: 12px;
+    background: var(--tonal);
+    font-size: 14px;
+    line-height: 20px;
+    white-space: pre-wrap;
+    word-break: break-word;
+  }
+
+  /* 재생 중인 영상 위의 끌기 판(MiniPlayer.tsx). 멈추면 React 가 판을 빼서 YouTube 컨트롤을 그대로 쓴다. */
+  .mp-drag {
+    position: absolute;
+    inset: 0;
+    z-index: 1;
+    touch-action: none;
+    -webkit-tap-highlight-color: transparent;
+  }
+}
+
+.mp-drag {
+  display: none;
+}
+
+@media (max-width: 656px) and (pointer: coarse) {
+  .mp-drag {
+    display: block;
+  }
+}
+
+@keyframes desc-sheet-in {
+  from {
+    transform: translateY(100%);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .desc-sheet {
+    animation: none;
+  }
+}
