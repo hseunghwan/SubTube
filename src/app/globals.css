@@ -118,10 +118,10 @@ body {
 }
 
 /* 끝에서 더 당길 때 화면이 늘어나거나(Android 12+ 스트레치) 튕기고 빛나는 효과, 브라우저 기본 당겨서 새로고침을 끈다.
-   피드 새로고침은 components/PullToRefresh.tsx 가 맡는다. 안쪽 스크롤 영역(시트, 드로어, 칩)도 같다. */
+   피드 새로고침은 components/PullToRefresh.tsx 가 맡는다. 효과는 문서 스크롤에만 그려지므로 html, body 에만 준다.
+   모든 요소(*)에 주면 overflow: hidden 인 카드도 스크롤 컨테이너라 문서로 스크롤이 넘어가지 않아 Android Chrome 에서 터치 스크롤이 멈춘다. */
 html,
-body,
-* {
+body {
   overscroll-behavior: none;
 }
 
