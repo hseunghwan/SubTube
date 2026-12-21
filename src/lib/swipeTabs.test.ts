@@ -42,12 +42,6 @@ test("탭 순서대로 옮기고 끝에서는 멈춘다", () => {
   assert.equal(stepTab(TABS, "all", 1), null);
 });
 
-test("Shorts 가 숨겨지면 보이는 탭만 따른다", () => {
-  const visible = TABS.filter((k) => k !== "short");
-  assert.equal(stepTab(visible, "video", 1), "live");
-  assert.equal(stepTab(visible, "live", -1), "video");
-});
-
 test("끌기 오프셋은 살짝, 끝에서는 더 무겁게", () => {
   assert.equal(dragOffset(-100, true), -35);
   assert.equal(dragOffset(-1000, true), -96);

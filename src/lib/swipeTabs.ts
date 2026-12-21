@@ -45,7 +45,7 @@ export function swipeDirection(dx: number, dy: number, ms: number, width: number
   return dx < 0 ? 1 : -1;
 }
 
-/** 보이는 탭 순서에서 dir 만큼 옮긴 탭. 끝에서 더 넘기면 null(순환하지 않는다). */
+/** 탭 순서에서 dir 만큼 옮긴 탭. 끝에서 더 넘기면 null(순환하지 않는다). */
 export function stepTab<T>(tabs: readonly T[], current: T, dir: -1 | 1): T | null {
   const i = tabs.indexOf(current);
   if (i < 0) return null;
