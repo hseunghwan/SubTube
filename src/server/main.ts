@@ -109,7 +109,7 @@ async function api(req: IncomingMessage, res: ServerResponse, pathname: string) 
     // 라우트가 처리하지 못한 오류만 Sentry 로(예전 instrumentation 의 onRequestError 와 같은 범위).
     console.error(e);
     if (SENTRY_ENABLED) Sentry.captureException(e);
-    if (!res.headersSent) await send(res, Response.json({ error: "server_error", message: "서버 오류가 발생했습니다" }, { status: 500 }));
+    if (!res.headersSent) await send(res, Response.json({ error: "server_error", message: "문제가 생겼어요. 잠시 후 다시 시도해 주세요." }, { status: 500 }));
   }
 }
 

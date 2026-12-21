@@ -2,6 +2,7 @@
 
 import Link from "next/link";
 import { useEffect, useMemo, useRef, useState } from "react";
+import { tCount, useLocale, useT, type MessageKey } from "@/lib/i18n";
 import { MOCK_PLAYBACK_VIDEO_ID } from "@/lib/mock";
 import type { FeedKind, Video } from "@/lib/types";
 import { useData, useInlinePlayback } from "./DataProvider";
@@ -13,11 +14,11 @@ import PullToRefresh from "./PullToRefresh";
 import { useSwipeTabs } from "./useSwipeTabs";
 import VideoCard, { SkeletonCard } from "./VideoCard";
 
-const KIND_CHIPS: { kind: FeedKind; label: string }[] = [
-  { kind: "video", label: "동영상" },
-  { kind: "short", label: "Shorts" },
-  { kind: "live", label: "라이브" },
-  { kind: "all", label: "전체" },
+const KIND_CHIPS: { kind: FeedKind; label: MessageKey }[] = [
+  { kind: "video", label: "feed.kind.video" },
+  { kind: "short", label: "feed.kind.short" },
+  { kind: "live", label: "feed.kind.live" },
+  { kind: "all", label: "feed.kind.all" },
 ];
 const KIND_ORDER = KIND_CHIPS.map((c) => c.kind);
 
@@ -51,6 +52,7 @@ export default function Feed() {
   const { playing: miniPlaying } = usePlayer();
   const [nearBottom, setNearBottom] = useState(false);
   const restored = useRef(false);
+  const t = useT();
 
   // 바닥 근처(아래 1500px 이내)에 오면 다음 페이지. 불러온 뒤에도 여전히 바닥 근처면 계속 부른다.
   useEffect(() => {
@@ -92,6 +94,9 @@ export default function Feed() {
   }, []);
 
   const avatars = useMemo(() => new Map(channels.map((c) => [c.id, c.thumbnail])), [channels]);
+  const locale = useLocale();
+  // eslint-disable-next-line react-hooks/exhaustive-deps -- 언어가 바뀔 때만 다시 만든다(KindTabs 가 tabs 로 위치를 다시 잰다)
+  const kindTabs = useMemo(() => KIND_CHIPS.map((c) => ({ kind: c.kind, label: t(c.label) })), [locale]);
   const filterChannel = channelFilter ? channels.find((c) => c.id === channelFilter) : undefined;
   // 피드를 가로로 밀어 탭을 넘긴다(칩을 누른 것과 같다).
   // 끄는 동안 선택 알약도 넘어갈 쪽으로 살짝 따라간다(피드와 반대 방향 = 다음 탭 쪽).
@@ -128,61 +133,59 @@ export default function Feed() {
       />
       {authError && (
         <div className="notice">
-          {authError === "not_allowed" ? (
-            <>이 Google 계정으로는 로그인할 수 없습니다. 이메일 인증이 끝난 Google 계정으로 다시 로그인하세요.</>
-          ) : (
-            <>
-              로그인에 실패했습니다 ({authError}). Google 콘솔의 리디렉션 URI가 <code>/api/auth/callback</code>과 정확히
-              같은지, 테스트 사용자에 계정이 추가돼 있는지 확인하세요.
-            </>
-          )}
+          {authError === "not_allowed" ? t("feed.notAllowed") : t("feed.signInFailed")}
         </div>
       )}
       {status?.mode === "live" && status.loggedIn && status.canWrite === false && (
         <div className="notice">
-          좋아요·싫어요, 재생목록 저장, 고정 댓글을 쓰려면 YouTube 권한을 한 번 더 승인해 주세요.{" "}
+          {t("feed.needScope")}{" "}
           <a className="pill-btn" href="/api/auth/login">
-            권한 승인
+            {t("feed.grant")}
           </a>
         </div>
       )}
       {status?.mode === "mock" && (
         <div className="notice">
-          <b>목업 모드</b> — Google OAuth 키가 없어 가상 채널/영상을 보여줍니다. <code>.env.local</code>에{" "}
-          <code>GOOGLE_CLIENT_ID</code>/<code>GOOGLE_CLIENT_SECRET</code>을 넣고 서버를 재시작하면 실제 구독으로
-          전환됩니다. (재생은 공개 샘플 영상으로 대체)
+          <b>{t("account.mockMode")}</b> — {t("feed.mockNotice")}
         </div>
       )}
 
       {selected.length > 0 && (
         <div className="chip-bar">
-          <div className="chips kind-tabs" role="toolbar" aria-label="영상 종류">
+          <div className="chips kind-tabs" role="toolbar" aria-label={t("feed.kindLabel")}>
             {filterChannel && (
               <button
                 className="chip chip-channel"
                 aria-pressed
-                title="채널 필터 해제"
+                title={t("feed.clearChannelFilter")}
                 onClick={() => setChannelFilter(null)}
               >
                 {filterChannel.title} <CloseIcon size={18} />
               </button>
             )}
-            <KindTabs tabs={KIND_CHIPS} kind={kind} onSelect={setKind} pillRef={pillRef} />
+            <KindTabs tabs={kindTabs} kind={kind} onSelect={setKind} pillRef={pillRef} />
           </div>
         </div>
       )}
 
       {query && (
         <div className="query-row">
-          &ldquo;{query}&rdquo; 검색 결과 {visible.length}개
+          {tCount("feed.results", visible.length, { q: query })}
           <button className="pill-btn" onClick={() => setQuery("")}>
-            검색 지우기
+            {t("feed.clearSearch")}
           </button>
         </div>
       )}
 
       <div className="rich-grid" ref={gridRef}>
-        {feed.kind === "loading" && Array.from({ length: 12 }, (_, i) => <SkeletonCard key={i} />)}
+        {feed.kind === "loading" && (
+          <>
+            <span className="sr-only" role="status">
+              {t("feed.loading")}
+            </span>
+            {Array.from({ length: 12 }, (_, i) => <SkeletonCard key={i} />)}
+          </>
+        )}
         {feed.kind === "ready" && visible.map((v) => <VideoCard key={v.id} video={v} avatar={avatars.get(v.channelId)} onOpen={open} />)}
         {feed.kind === "ready" && feed.loadingMore && Array.from({ length: 4 }, (_, i) => <SkeletonCard key={`more-${i}`} />)}
         {feed.kind === "ready" && status?.mode !== "mock" && (
@@ -191,59 +194,69 @@ export default function Feed() {
       </div>
       <div ref={sentinel} className="feed-sentinel" aria-hidden />
       {feed.kind === "ready" && feed.loadingMore && (
-        <div className="feed-more" role="status" aria-label="영상을 더 불러오는 중">
+        <div className="feed-more" role="status" aria-label={t("feed.loadingMore")}>
           <span className="spinner" />
         </div>
       )}
       {feed.kind === "ready" && feed.moreError && (
         <div className="feed-more">
-          더 불러오지 못했습니다 ({feed.moreError}){" "}
+          {feed.moreError === "quota_exceeded" ? t("apiError.quota_exceeded") : t("feed.moreFailed")}{" "}
           <button className="pill-btn" onClick={() => loadMore()}>
-            다시 시도
+            {t("common.retry")}
           </button>
         </div>
       )}
       {feed.kind === "ready" && query && canLoadMore && (
         <div className="feed-more">
           <button className="pill-btn" onClick={() => loadMore()}>
-            이전 영상 더 불러와서 찾기
+            {t("feed.searchOlder")}
           </button>
         </div>
       )}
       {feed.kind === "ready" && !feed.hasMore && visible.length > 0 && (
-        <div className="feed-more saved-hint">모든 영상을 불러왔습니다</div>
+        <div className="feed-more saved-hint">{t("feed.allLoaded")}</div>
       )}
 
       {feed.kind === "login" && (
-        <Empty title="Google 계정으로 로그인하세요">
-          Google 계정이면 누구나 쓸 수 있습니다. 계정 이메일과 YouTube 권한(youtube.force-ssl)을 요청하며, 쓰기는 내가 누른 좋아요·재생목록 저장에만 씁니다.
+        <Empty title={t("auth.signInTitle")}>
+          {t("feed.signInBody")}
           <a className="pill-outline" href="/api/auth/login" data-ga-placement="feed">
-            <span className="g-circle">G</span> 로그인
+            <span className="g-circle">G</span> {t("auth.signIn")}
           </a>
         </Empty>
       )}
-      {feed.kind === "error" && <Empty title="피드를 불러오지 못했습니다">{feed.message}</Empty>}
+      {feed.kind === "error" && (
+        <Empty title={t("feed.loadFailed")}>
+          {feed.code === "quota_exceeded" ? t("apiError.quota_exceeded") : t("feed.retryHint")}
+          <button className="pill-btn dark" onClick={() => reload(true)}>
+            {t("common.retry")}
+          </button>
+        </Empty>
+      )}
       {feed.kind === "ready" && selected.length === 0 && (
-        <Empty title="아직 고른 채널이 없습니다">
-          피드에 넣을 구독 채널을 먼저 골라주세요.
+        <Empty title={t("feed.noChannelsTitle")}>
           <Link className="pill-btn dark" href="/channels">
-            채널 고르기
+            {t("mini.channels")}
           </Link>
         </Empty>
       )}
       {feed.kind === "ready" && selected.length > 0 && visible.length === 0 && (!feed.hasMore || query) && (
-        <Empty title="표시할 영상이 없습니다">
-          {query ? "검색어를 바꿔 보세요." : null}
+        <Empty title={query ? t("feed.noResults") : t("feed.emptyTitle")}>
+          {query ? t("feed.emptyQuery") : null}
         </Empty>
       )}
       {feed.kind === "ready" && feed.errors.length > 0 && (
         <details className="error-list">
-          <summary>일부 채널을 불러오지 못했습니다 ({feed.errors.length})</summary>
+          <summary>
+            {feed.errors.some((e) => e.quota)
+              ? t("apiError.quota_exceeded")
+              : feed.errors.every((e) => e.channelId === "*")
+                ? t("feed.detailsFailed")
+                : t("feed.someFailed")}
+          </summary>
           <ul>
-            {feed.errors.map((e, i) => (
-              <li key={i}>
-                {e.channelId}: {e.message}
-              </li>
+            {[...new Set(feed.errors.map((e) => e.channelId))].map((id) => (
+              <li key={id}>{id === "*" ? t("feed.detailsFailed") : (channels.find((c) => c.id === id)?.title ?? id)}</li>
             ))}
           </ul>
         </details>

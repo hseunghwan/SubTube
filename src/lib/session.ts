@@ -81,13 +81,13 @@ export async function getSession(req: Request): Promise<Session | null> {
 
 export class UnauthorizedError extends Error {
   constructor() {
-    super("로그인이 필요합니다");
+    super("Google 계정으로 다시 로그인해 주세요.");
   }
 }
 
 export class RateLimitError extends Error {
   constructor() {
-    super("요청이 너무 많습니다. 잠시 뒤 다시 시도하세요");
+    super("잠시 후 다시 시도해 주세요.");
   }
 }
 

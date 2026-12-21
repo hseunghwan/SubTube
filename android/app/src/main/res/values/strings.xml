@@ -1,8 +1,9 @@
 <resources>
-    <string name="app_name">SubTube</string>
-    <string name="action_play">재생</string>
-    <string name="action_pause">일시정지</string>
-    <string name="login_failed">로그인하지 못했습니다 (%1$s)</string>
-    <string name="login_cancelled">로그인이 완료되지 않았어요. 다시 시도해 주세요</string>
-    <string name="no_browser">링크를 열 앱이 없습니다</string>
+    <!-- 기본(영어). 지원하지 않는 기기 언어도 이 파일을 쓴다. 언어별 문구는 values-<언어>/strings.xml -->
+    <string name="app_name" translatable="false">SubTube</string>
+    <string name="action_play">Play</string>
+    <string name="action_pause">Pause</string>
+    <string name="login_failed">Couldn\'t sign in. Please try again.</string>
+    <string name="login_cancelled">Sign-in wasn\'t completed. Please try again.</string>
+    <string name="no_browser">Can\'t open the link. Check that you have a web browser you can use.</string>
 </resources>

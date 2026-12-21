@@ -1,0 +1,7 @@
+<resources>
+    <string name="action_play">再生</string>
+    <string name="action_pause">一時停止</string>
+    <string name="login_failed">ログインできませんでした。もう一度お試しください。</string>
+    <string name="login_cancelled">ログインが完了しませんでした。もう一度お試しください。</string>
+    <string name="no_browser">リンクを開けません。使用できるウェブブラウザがあるか確認してください。</string>
+</resources>

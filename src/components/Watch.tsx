@@ -3,7 +3,8 @@
 /* eslint-disable @next/next/no-img-element -- 썸네일/아바타 원본 URL 사용 */
 import Link from "next/link";
 import { useEffect, useMemo, useRef, useState } from "react";
-import { formatViews, timeAgo } from "@/lib/format";
+import { formatDate, formatViews, timeAgo } from "@/lib/format";
+import { useT } from "@/lib/i18n";
 import { MOCK_PLAYBACK_VIDEO_ID } from "@/lib/mock";
 import { useData } from "./DataProvider";
 import { NewTabIcon } from "./Icons";
@@ -20,6 +21,7 @@ export default function Watch({ id, start }: { id: string | null; start?: number
   const { feed, channels, status } = useData();
   const [expanded, setExpanded] = useState(false);
   const [onlyChannel, setOnlyChannel] = useState(false);
+  const t = useT();
   const videos = useMemo(() => (feed.kind === "ready" ? feed.videos : []), [feed]);
   const video = videos.find((v) => v.id === id);
   const [rating, setRating] = useRating(status?.mode === "mock" ? "" : (id ?? ""), video?.likes);
@@ -45,13 +47,20 @@ export default function Watch({ id, start }: { id: string | null; start?: number
     [videos, id, onlyChannel, video?.channelId],
   );
 
-  const metaTitle = video?.title ?? (feed.kind === "loading" ? "" : "피드에 없는 영상");
+  const metaTitle = video?.title ?? (feed.kind === "loading" ? "" : t("watch.notInFeed"));
   useEffect(() => {
     if (id) setMeta(id, { title: metaTitle, channelTitle: video?.channelTitle });
   }, [id, metaTitle, video?.channelTitle, setMeta]);
 
   if (!id || !embedId) {
-    return <div className="empty"><h2>영상 ID가 없습니다</h2></div>;
+    return (
+      <div className="empty">
+        <h2>{t("watch.noId")}</h2>
+        <Link className="pill-btn dark" href="/">
+          {t("watch.backToFeed")}
+        </Link>
+      </div>
+    );
   }
 
   const title = metaTitle;
@@ -69,37 +78,41 @@ export default function Watch({ id, start }: { id: string | null; start?: number
               {avatar ? <img className="owner-avatar" src={avatar} alt="" /> : <span className="owner-avatar" />}
               <div className="owner-text">
                 <div className="owner-name">{video?.channelTitle}</div>
-                <div className="owner-sub">{video ? timeAgo(video.publishedAt) + " 업로드" : ""}</div>
+                <div className="owner-sub">{video ? t("watch.uploaded", { time: timeAgo(video.publishedAt) }) : ""}</div>
               </div>
             </div>
             <div className="watch-actions">
               {video && status?.mode !== "mock" && <WatchActions video={video} rating={rating} setRating={setRating} />}
               <a className="pill-btn" href={watchUrl} target="_blank" rel="noreferrer">
-                <NewTabIcon size={20} /> YouTube에서 열기
+                <NewTabIcon size={20} /> {t("watch.openInYouTube")}
               </a>
             </div>
           </div>
           {video && (
             <div
-              className={`description${expanded ? " expanded" : ""}`}
+              className={`description${expanded || !video.description ? " expanded" : ""}`}
               onClick={() => setExpanded(true)}
-              role={expanded ? undefined : "button"}
+              role={expanded || !video.description ? undefined : "button"}
             >
               <div className="desc-info">
-                {[formatViews(video.views), timeAgo(video.publishedAt), new Date(video.publishedAt).toLocaleDateString("ko")]
+                {[formatViews(video.views), timeAgo(video.publishedAt), formatDate(video.publishedAt)]
                   .filter(Boolean)
                   .join("  ")}
               </div>
-              <div className="desc-text">{video.description || "설명이 없습니다."}</div>
-              <button
-                className="desc-more"
-                onClick={(e) => {
-                  e.stopPropagation();
-                  setExpanded((x) => !x);
-                }}
-              >
-                {expanded ? "간략히" : "...더보기"}
-              </button>
+              {video.description && (
+                <>
+                  <div className="desc-text">{video.description}</div>
+                  <button
+                    className="desc-more"
+                    onClick={(e) => {
+                      e.stopPropagation();
+                      setExpanded((x) => !x);
+                    }}
+                  >
+                    {expanded ? t("watch.showLess") : t("watch.more")}
+                  </button>
+                </>
+              )}
             </div>
           )}
           {video && status?.mode !== "mock" && (
@@ -110,11 +123,11 @@ export default function Watch({ id, start }: { id: string | null; start?: number
       <div className="watch-secondary">
         <div className="chips">
           <button className="chip" aria-pressed={!onlyChannel} onClick={() => setOnlyChannel(false)}>
-            모두
+            {t("watch.all")}
           </button>
           {video && (
             <button className="chip" aria-pressed={onlyChannel} onClick={() => setOnlyChannel(true)}>
-              {video.channelTitle} 제공
+              {t("watch.fromChannel")}
             </button>
           )}
         </div>

@@ -42,7 +42,7 @@ SubTube signs in with your Google account, reads your subscription list, and let
 your feed. You get a familiar YouTube-style grid of their latest videos, and your real subscriptions stay exactly as they are.
 
 The interface is measured from YouTube's own web layout (spacing, sizes, colors), so it feels like home.
-The UI language is Korean.
+The UI follows your device language: Korean, English, Japanese, Traditional and Simplified Chinese, Portuguese (Brazil), Spanish (Latin America), Indonesian, German, French, Vietnamese, and Thai. Other languages fall back to English, and you can pick a language at the bottom of the menu. Strings live in `src/messages/<locale>.json`.
 
 ## Features
 

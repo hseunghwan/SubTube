@@ -1,0 +1,7 @@
+<resources>
+    <string name="action_play">재생</string>
+    <string name="action_pause">일시정지</string>
+    <string name="login_failed">로그인하지 못했어요. 다시 시도해 주세요.</string>
+    <string name="login_cancelled">로그인이 완료되지 않았어요. 다시 시도해 주세요.</string>
+    <string name="no_browser">링크를 열 수 없어요. 사용할 수 있는 웹 브라우저가 있는지 확인해 주세요.</string>
+</resources>

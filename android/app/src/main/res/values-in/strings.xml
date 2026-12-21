@@ -1,0 +1,7 @@
+<resources>
+    <string name="action_play">Putar</string>
+    <string name="action_pause">Jeda</string>
+    <string name="login_failed">Tidak dapat login. Coba lagi.</string>
+    <string name="login_cancelled">Login belum selesai. Coba lagi.</string>
+    <string name="no_browser">Tidak dapat membuka link. Pastikan ada browser web yang dapat digunakan.</string>
+</resources>

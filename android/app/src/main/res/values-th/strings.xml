@@ -1,0 +1,7 @@
+<resources>
+    <string name="action_play">เล่น</string>
+    <string name="action_pause">หยุดชั่วคราว</string>
+    <string name="login_failed">ลงชื่อเข้าใช้ไม่สำเร็จ โปรดลองอีกครั้ง</string>
+    <string name="login_cancelled">ลงชื่อเข้าใช้ไม่เสร็จสมบูรณ์ โปรดลองอีกครั้ง</string>
+    <string name="no_browser">เปิดลิงก์ไม่ได้ โปรดตรวจสอบว่ามีเว็บเบราว์เซอร์ที่ใช้ได้</string>
+</resources>

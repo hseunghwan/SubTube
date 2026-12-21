@@ -15,9 +15,47 @@
 <body>
 <div>
   <img src="/icons/logo.svg" alt="">
-  <h2>오프라인입니다</h2>
-  <p>네트워크에 연결되면 피드를 다시 불러옵니다.</p>
-  <button onclick="location.reload()">다시 시도</button>
+  <h2 id="t">오프라인입니다</h2>
+  <p id="b">인터넷에 연결한 뒤 ‘다시 시도’를 눌러 주세요.</p>
+  <button id="r" onclick="location.reload()">다시 시도</button>
 </div>
+<script>
+// 앱 화면과 같은 언어로(저장된 선택 → 기기 언어, 없으면 영어). 문구는 [제목, 안내, 버튼].
+(function () {
+  var T = {
+    ko: ["오프라인입니다", "인터넷에 연결한 뒤 ‘다시 시도’를 눌러 주세요.", "다시 시도"],
+    en: ["You're offline", "Connect to the internet, then tap “Retry”.", "Retry"],
+    ja: ["オフラインです", "インターネットに接続してから［再試行］をタップしてください。", "再試行"],
+    "zh-TW": ["你目前處於離線狀態", "請連上網路，然後輕觸「重試」。", "重試"],
+    "zh-CN": ["你已离线", "请连接到互联网，然后点按“重试”。", "重试"],
+    "pt-BR": ["Você está off-line", "Conecte-se à internet e toque em \"Tentar de novo\".", "Tentar de novo"],
+    "es-419": ["No tienes conexión", "Conéctate a Internet y presiona \"Reintentar\".", "Reintentar"],
+    id: ["Anda sedang offline", "Hubungkan ke internet, lalu ketuk \"Coba lagi\".", "Coba lagi"],
+    de: ["Du bist offline", "Stell eine Internetverbindung her und tippe dann auf „Wiederholen“.", "Wiederholen"],
+    fr: ["Vous êtes hors connexion", "Connectez-vous à Internet, puis appuyez sur « Réessayer ».", "Réessayer"],
+    vi: ["Bạn đang ngoại tuyến", "Hãy kết nối Internet rồi nhấn \"Thử lại\".", "Thử lại"],
+    th: ["คุณออฟไลน์อยู่", "เชื่อมต่ออินเทอร์เน็ต แล้วแตะ \"ลองอีกครั้ง\"", "ลองอีกครั้ง"]
+  };
+  var l = null;
+  try { l = localStorage.getItem("locale"); } catch (e) {}
+  if (!T[l]) {
+    var langs = navigator.languages && navigator.languages.length ? navigator.languages : [navigator.language || ""];
+    for (var i = 0; i < langs.length && !T[l]; i++) {
+      var p = String(langs[i]).toLowerCase().split(/[-_]/);
+      if (p[0] === "zh") l = p.indexOf("hant") > 0 || p.indexOf("tw") > 0 || p.indexOf("hk") > 0 || p.indexOf("mo") > 0 ? (p.indexOf("hans") > 0 ? "zh-CN" : "zh-TW") : "zh-CN";
+      else if (p[0] === "pt") l = "pt-BR";
+      else if (p[0] === "es") l = "es-419";
+      else if (p[0] === "in") l = "id";
+      else if (T[p[0]]) l = p[0];
+    }
+  }
+  var m = T[l] || T.en;
+  document.documentElement.lang = T[l] ? l : "en";
+  document.title = m[0] + " · SubTube";
+  document.getElementById("t").textContent = m[0];
+  document.getElementById("b").textContent = m[1];
+  document.getElementById("r").textContent = m[2];
+})();
+</script>
 </body>
 </html>

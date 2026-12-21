@@ -3,7 +3,9 @@
 /* eslint-disable @next/next/no-img-element -- 채널 아바타는 yt3.ggpht.com 원본을 쓴다 */
 import Link from "next/link";
 import { type FormEvent, useEffect, useMemo, useRef, useState } from "react";
-import { getJson, putJson } from "@/lib/client";
+import { apiMessage, getJson, putJson } from "@/lib/client";
+import { formatDateTime } from "@/lib/format";
+import { t as tPlain, useT } from "@/lib/i18n";
 import { track } from "@/lib/track";
 import type { Channel } from "@/lib/types";
 import { useData } from "./DataProvider";
@@ -18,7 +20,7 @@ export default function ChannelPicker() {
   const [fetchedAt, setFetchedAt] = useState<number | null>(null);
   const [query, setQuery] = useState("");
   const [onlySelected, setOnlySelected] = useState(false);
-  const [error, setError] = useState<{ login: boolean; message: string } | null>(null);
+  const [error, setError] = useState<{ login: boolean; code: string } | null>(null);
   const [saveState, setSaveState] = useState<"idle" | "saving" | "saved" | "error">("idle");
   const [loading, setLoading] = useState(false);
   const saveTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
@@ -26,12 +28,13 @@ export default function ChannelPicker() {
   const [addInput, setAddInput] = useState("");
   const [adding, setAdding] = useState(false);
   const [addMessage, setAddMessage] = useState<{ ok: boolean; text: string } | null>(null);
+  const t = useT();
 
   async function load(refresh: boolean) {
     setLoading(true);
     const r = await getJson<ChannelsResponse>(`/api/channels${refresh ? "?refresh=1" : ""}`);
     setLoading(false);
-    if (!r.ok) return setError({ login: r.status === 401, message: r.message });
+    if (!r.ok) return setError({ login: r.status === 401, code: r.code });
     setError(null);
     setChannels(r.data.channels);
     selectedRef.current = new Set(r.data.selected);
@@ -83,22 +86,22 @@ export default function ChannelPicker() {
     }).catch(() => null);
     const body = res ? await res.json().catch(() => ({})) : {};
     setAdding(false);
-    if (!res?.ok) return setAddMessage({ ok: false, text: body.message ?? "추가하지 못했습니다" });
+    if (!res?.ok) return setAddMessage({ ok: false, text: res ? apiMessage(body, res.status) : tPlain("picker.addFailed") });
     const ch = body.channel as Channel;
     setChannels((prev) => {
       const list = prev ?? [];
       return list.some((c) => c.id === ch.id) ? list : [...list, ch];
     });
     setAddInput("");
-    setAddMessage({ ok: true, text: `${ch.title} 추가됨` });
+    setAddMessage({ ok: true, text: tPlain("picker.added", { name: ch.title }) });
     commit(new Set([...selectedRef.current, ch.id]));
   }
 
   async function removeExtra(c: Channel) {
     const res = await fetch(`/api/channels/extra?id=${encodeURIComponent(c.id)}`, { method: "DELETE" }).catch(() => null);
-    if (!res?.ok) return setAddMessage({ ok: false, text: `${c.title} 삭제 실패` });
+    if (!res?.ok) return setAddMessage({ ok: false, text: tPlain("picker.removeFailed", { name: c.title }) });
     setChannels((prev) => (prev ?? []).filter((x) => x.id !== c.id));
-    setAddMessage({ ok: true, text: `${c.title} 삭제됨` });
+    setAddMessage({ ok: true, text: tPlain("picker.removed", { name: c.title }) });
     const next = new Set(selectedRef.current);
     next.delete(c.id);
     commit(next);
@@ -124,39 +127,43 @@ export default function ChannelPicker() {
     return (
       <main className="picker">
         <div className="empty">
-          <h2>{error.login ? "Google 계정으로 로그인하세요" : "구독 목록을 불러오지 못했습니다"}</h2>
-          {error.login ? "로그인하면 내 구독 채널 목록을 가져옵니다." : error.message}
-          {error.login && (
-            <div style={{ marginTop: 16 }}>
+          <h2>{error.login ? t("auth.signInTitle") : t("picker.loadFailed")}</h2>
+          {error.login ? t("picker.signInBody") : error.code === "quota_exceeded" ? t("apiError.quota_exceeded") : t("picker.loadFailedHint")}
+          <div style={{ marginTop: 16 }}>
+            {error.login ? (
               <a className="pill-outline" href="/api/auth/login" data-ga-placement="channels">
-                Google 로그인
+                {t("auth.signIn")}
               </a>
-            </div>
-          )}
+            ) : (
+              <button className="pill-btn" onClick={() => load(true)} disabled={loading}>
+                {loading ? t("picker.loading") : <><RefreshIcon size={18} /> {t("picker.refetch")}</>}
+              </button>
+            )}
+          </div>
         </div>
       </main>
     );
   }
 
-  const saveText = { idle: "", saving: "저장 중…", saved: "저장됨", error: "저장 실패" }[saveState];
+  const saveText = { idle: "", saving: t("picker.saving"), saved: t("picker.saved"), error: t("picker.saveFailed") }[saveState];
 
   return (
     <main className="picker">
-      <h1 className="page-title">채널 선택</h1>
+      <h1 className="page-title">{t("mini.channels")}</h1>
       <p className="page-desc">
-        피드에 넣을 구독 채널을 체크하세요. 선택은 바로 저장됩니다. 구독하지 않은 채널은 아래에서 직접 추가할 수
-        있습니다.
+        {t("picker.desc")}
       </p>
       <form className="picker-bar add-channel" onSubmit={addChannel}>
         <input
           className="search"
-          placeholder="채널 ID / URL / @handle"
+          placeholder={t("picker.addPlaceholder")}
           value={addInput}
           onChange={(e) => setAddInput(e.target.value)}
-          aria-label="채널 ID, URL, @handle로 추가"
+          aria-label={t("picker.addLabel")}
+          title={t("picker.addLabel")}
         />
         <button className="pill-btn" type="submit" disabled={adding || !addInput.trim()}>
-          {adding ? "확인 중…" : "채널 추가"}
+          {adding ? t("picker.checking") : t("picker.add")}
         </button>
         {addMessage && (
           <span className="saved-hint" role="status" style={addMessage.ok ? undefined : { color: "var(--danger, #d33)" }}>
@@ -167,43 +174,43 @@ export default function ChannelPicker() {
       <div className="picker-bar">
         <input
           className="search"
-          placeholder="채널 검색"
+          placeholder={t("picker.search")}
           value={query}
           onChange={(e) => setQuery(e.target.value)}
-          aria-label="채널 검색"
+          aria-label={t("picker.search")}
         />
         <button className="chip" aria-pressed={onlySelected} onClick={() => setOnlySelected((v) => !v)}>
-          선택한 것만
+          {t("picker.onlySelected")}
         </button>
         <button className="pill-btn" onClick={() => setShown(true)} disabled={!shown.length}>
-          보이는 채널 모두 선택
+          {t("picker.selectShown")}
         </button>
         <button className="pill-btn" onClick={() => setShown(false)} disabled={!shown.length}>
-          모두 해제
+          {t("picker.clearAll")}
         </button>
-        <button className="pill-btn" onClick={() => load(true)} disabled={loading} title="YouTube에서 구독 목록을 다시 가져옵니다">
-          {loading ? "불러오는 중…" : <><RefreshIcon size={18} /> 구독 목록 다시 가져오기</>}
+        <button className="pill-btn" onClick={() => load(true)} disabled={loading} title={t("picker.refetch")}>
+          {loading ? t("picker.loading") : <><RefreshIcon size={18} /> {t("picker.refetch")}</>}
         </button>
         <span className="count">
-          {channels ? `${selected.size} / ${channels.length}개 선택` : ""} <span className="saved-hint">{saveText}</span>
+          {channels ? t("picker.count", { n: selected.size, total: channels.length }) : ""} <span className="saved-hint">{saveText}</span>
           {selected.size > 0 && (
             <>
               {" "}
-              · <Link href="/" style={{ color: "var(--accent)" }}>피드 보기 →</Link>
+              · <Link href="/" style={{ color: "var(--accent)" }}>{t("picker.viewFeed")} →</Link>
             </>
           )}
         </span>
       </div>
       {fetchedAt && (
         <p className="saved-hint" style={{ margin: "0 0 12px" }}>
-          구독 목록 기준 시각: {new Date(fetchedAt).toLocaleString("ko")}
+          {t("picker.fetchedAt", { time: formatDateTime(fetchedAt) })}
         </p>
       )}
 
       {!channels ? (
-        <div className="empty">구독 목록을 불러오는 중…</div>
+        <div className="empty">{t("picker.loading")}</div>
       ) : shown.length === 0 ? (
-        <div className="empty">조건에 맞는 채널이 없습니다.</div>
+        <div className="empty">{channels.length ? t("picker.noMatch") : t("picker.noSubs")}</div>
       ) : (
         <div className="channel-grid">
           {shown.map((c) => {
@@ -217,8 +224,8 @@ export default function ChannelPicker() {
                     {c.title}
                   </span>
                   {c.extra && (
-                    <span className="extra-badge" title="구독하지 않고 직접 추가한 채널">
-                      직접 추가
+                    <span className="extra-badge" title={t("picker.extraTitle")}>
+                      {t("picker.extra")}
                     </span>
                   )}
                 </span>
@@ -227,8 +234,8 @@ export default function ChannelPicker() {
                     <button
                       type="button"
                       className="extra-remove"
-                      aria-label={`${c.title} 직접 추가 삭제`}
-                      title="직접 추가 삭제"
+                      aria-label={t("picker.removeExtraNamed", { name: c.title })}
+                      title={t("picker.removeExtra")}
                       onClick={(e) => {
                         e.preventDefault();
                         removeExtra(c);

@@ -12,6 +12,7 @@ import {
   useState,
 } from "react";
 import { isAndroidApp, reportPlayback } from "@/lib/androidApp";
+import { t as tPlain, useT } from "@/lib/i18n";
 import { trackVideoPlay } from "@/lib/track";
 import { loadYouTubeApi, YT_STATE, type YTPlayer } from "@/lib/ytApi";
 import { embedUrl, IFRAME_ALLOW } from "./EmbedFrame";
@@ -196,6 +197,7 @@ function PlayerHost({
   onClose: () => void;
   apiRef: React.RefObject<HostApi | null>;
 }) {
+  const t = useT();
   const full = !!slot;
   const boxRef = useRef<HTMLDivElement>(null);
   const videoRef = useRef<HTMLDivElement>(null);
@@ -233,7 +235,7 @@ function PlayerHost({
     const host = frameRef.current!;
     const iframe = document.createElement("iframe");
     iframe.src = embedUrl(session.embedId, session.start, { api: true });
-    iframe.title = "YouTube 동영상 플레이어";
+    iframe.title = tPlain("player.title");
     iframe.allow = IFRAME_ALLOW;
     iframe.allowFullscreen = true;
     iframe.referrerPolicy = "strict-origin-when-cross-origin";
@@ -492,24 +494,24 @@ function PlayerHost({
       onPointerUp={onPointerUp}
       onPointerCancel={onPointerCancel}
       role={full ? undefined : "region"}
-      aria-label={full ? undefined : "미니 플레이어"}
+      aria-label={full ? undefined : t("player.mini")}
     >
       <div className="mp-video" ref={videoRef}>
         <div className="mp-frame" ref={frameRef} />
         {!full && (
           <div className="mp-scrim">
-            <button type="button" className="mp-btn mp-expand" onClick={onExpand} aria-label="펼치기" title="펼치기">
+            <button type="button" className="mp-btn mp-expand" onClick={onExpand} aria-label={t("player.expand")} title={t("player.expand")}>
               <ExpandIcon />
             </button>
-            <button type="button" className="mp-btn mp-close" onClick={() => dismiss(0)} aria-label="닫기" title="닫기">
+            <button type="button" className="mp-btn mp-close" onClick={() => dismiss(0)} aria-label={t("player.close")} title={t("player.close")}>
               <CloseIcon />
             </button>
             <button
               type="button"
               className="mp-btn mp-play"
               onClick={togglePlay}
-              aria-label={isPlaying ? "일시정지" : "재생"}
-              title={isPlaying ? "일시정지" : "재생"}
+              aria-label={isPlaying ? t("player.pause") : t("player.play")}
+              title={isPlaying ? t("player.pause") : t("player.play")}
             >
               {isPlaying ? <PauseIcon size={36} /> : <PlayIcon size={36} />}
             </button>
@@ -523,10 +525,10 @@ function PlayerHost({
             {meta?.channelTitle && <div className="mp-sub">{meta.channelTitle}</div>}
           </div>
           <div className="mp-actions">
-            <button type="button" className="icon-btn" onClick={togglePlay} aria-label={isPlaying ? "일시정지" : "재생"}>
+            <button type="button" className="icon-btn" onClick={togglePlay} aria-label={isPlaying ? t("player.pause") : t("player.play")}>
               {isPlaying ? <PauseIcon /> : <PlayIcon />}
             </button>
-            <button type="button" className="icon-btn" onClick={() => dismiss(0)} aria-label="닫기">
+            <button type="button" className="icon-btn" onClick={() => dismiss(0)} aria-label={t("player.close")}>
               <CloseIcon />
             </button>
           </div>

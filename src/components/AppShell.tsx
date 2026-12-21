@@ -6,6 +6,7 @@ import { usePathname, useRouter } from "next/navigation";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { getJson } from "@/lib/client";
 import { syncThemeToSession } from "@/lib/theme";
+import { t as tPlain, useT } from "@/lib/i18n";
 import { useData, useInlinePlayback } from "./DataProvider";
 import {
   ChecklistIcon,
@@ -26,6 +27,7 @@ import {
   MoreVertIcon,
 } from "./Icons";
 import { usePlayer } from "./MiniPlayer";
+import LanguagePicker from "./LanguagePicker";
 import ThemeToggle from "./ThemeToggle";
 
 type GuideMode = "full" | "mini";
@@ -35,6 +37,7 @@ export default function AppShell({ children }: { children: React.ReactNode }) {
   const isWatch = pathname === "/watch";
   const [pref, setPref] = useState<GuideMode>("full");
   const [drawer, setDrawer] = useState(false);
+  const t = useT();
 
   useEffect(() => {
     try {
@@ -79,10 +82,10 @@ export default function AppShell({ children }: { children: React.ReactNode }) {
       <Masthead onMenu={toggleGuide} />
       {!isWatch && (
         <>
-          <aside className="guide" aria-label="탐색">
+          <aside className="guide" aria-label={t("nav.label")}>
             <GuideContent />
           </aside>
-          <aside className="mini-guide" aria-label="탐색">
+          <aside className="mini-guide" aria-label={t("nav.label")}>
             <MiniGuide />
           </aside>
         </>
@@ -90,9 +93,9 @@ export default function AppShell({ children }: { children: React.ReactNode }) {
       {/* YouTube tp-yt-app-drawer: 항상 붙어 있고 열림 상태만 바뀐다(transitionDuration 200, scrim opacity). */}
       <div className={`drawer-layer${drawer ? " open" : ""}`} aria-hidden={!drawer} inert={!drawer}>
         <div className="drawer-scrim" onClick={() => setDrawer(false)} />
-          <aside className="drawer" aria-label="탐색">
+          <aside className="drawer" aria-label={t("nav.label")}>
             <div className="drawer-head">
-              <button className="icon-btn" onClick={() => setDrawer(false)} aria-label="메뉴 닫기">
+              <button className="icon-btn" onClick={() => setDrawer(false)} aria-label={t("shell.closeMenu")}>
                 <MenuIcon />
               </button>
               <Brand />
@@ -106,8 +109,9 @@ export default function AppShell({ children }: { children: React.ReactNode }) {
 }
 
 function Brand() {
+  const t = useT();
   return (
-    <Link href="/" className="brand" aria-label="SubTube 홈">
+    <Link href="/" className="brand" aria-label={t("shell.home")}>
       <Logo size={34} />
       <span className="brand-text">SubTube</span>
     </Link>
@@ -115,7 +119,7 @@ function Brand() {
 }
 
 function Masthead({ onMenu }: { onMenu: () => void }) {
-  const { query, setQuery, status } = useData();
+  const { query, setQuery } = useData();
   const router = useRouter();
   const pathname = usePathname();
   const [draft, setDraft] = useState(query);
@@ -124,6 +128,7 @@ function Masthead({ onMenu }: { onMenu: () => void }) {
   const { collapse } = usePlayer();
   const history = useSearchHistory();
   const inputRef = useRef<HTMLInputElement>(null);
+  const t = useT();
 
   // 검색어가 바뀌면(주소의 ?q= 복원, 다른 곳에서 지움) 입력칸도 맞춘다.
   useEffect(() => {
@@ -164,19 +169,18 @@ function Masthead({ onMenu }: { onMenu: () => void }) {
     <header className={`masthead${searching ? " searching" : ""}`}>
       <div className="mh-start">
         {pathname === "/watch" && (
-          <button className="icon-btn watch-collapse" onClick={collapse} aria-label="미니 플레이어로 접기" title="미니 플레이어로 접기">
+          <button className="icon-btn watch-collapse" onClick={collapse} aria-label={t("shell.collapseToMini")} title={t("shell.collapseToMini")}>
             <ChevronDownIcon />
           </button>
         )}
-        <button className="icon-btn" onClick={onMenu} aria-label="메뉴">
+        <button className="icon-btn" onClick={onMenu} aria-label={t("shell.menu")}>
           <MenuIcon />
         </button>
         <Brand />
-        {status?.mode === "mock" && <span className="mock-tag" title="Google OAuth 키가 없어 가상 데이터를 보여줍니다">MOCK</span>}
       </div>
       <div className="mh-center">
         {searching && (
-          <button className="icon-btn search-back" onClick={() => setQuery("")} aria-label="검색 닫기">
+          <button className="icon-btn search-back" onClick={() => setQuery("")} aria-label={t("search.close")}>
             <ArrowLeftIcon />
           </button>
         )}
@@ -208,8 +212,8 @@ function Masthead({ onMenu }: { onMenu: () => void }) {
               }}
               onBlur={() => setFocused(false)}
               onKeyDown={(e) => e.key === "Escape" && inputRef.current?.blur()}
-              placeholder="피드에서 검색"
-              aria-label="피드에서 검색"
+              placeholder={t("search.placeholder")}
+              aria-label={t("search.placeholder")}
               role="combobox"
               aria-expanded={focused}
               aria-controls="search-suggest"
@@ -222,13 +226,13 @@ function Masthead({ onMenu }: { onMenu: () => void }) {
                 className="search-clear"
                 onMouseDown={(e) => e.preventDefault()}
                 onClick={clear}
-                aria-label="검색어 지우기"
+                aria-label={t("search.clear")}
               >
                 <CloseIcon />
               </button>
             )}
           </div>
-          <button className="search-btn" type="submit" aria-label="검색">
+          <button className="search-btn" type="submit" aria-label={t("search.submit")}>
             <SearchIcon />
           </button>
           {focused && (
@@ -243,7 +247,7 @@ function Masthead({ onMenu }: { onMenu: () => void }) {
         </form>
       </div>
       <div className="mh-end">
-        <button className="icon-btn search-toggle" onClick={openOverlay} aria-label="검색">
+        <button className="icon-btn search-toggle" onClick={openOverlay} aria-label={t("search.submit")}>
           <SearchIcon />
         </button>
         <AccountButton />
@@ -319,9 +323,10 @@ function SuggestList({
   onDelete: (q: string) => void;
   onFill?: (q: string) => void;
 }) {
+  const t = useT();
   if (!items.length) return null;
   return (
-    <ul id={id} className={className} role="listbox" aria-label="최근 검색어">
+    <ul id={id} className={className} role="listbox" aria-label={t("search.recent")}>
       {items.map((q) => (
         <li key={q} role="option" aria-selected={false}>
           <button
@@ -339,7 +344,7 @@ function SuggestList({
               className="icon-btn suggest-fill"
               onMouseDown={(e) => e.preventDefault()}
               onClick={() => onFill(q)}
-              aria-label={`'${q}' 입력칸에 넣기`}
+              aria-label={t("search.fill", { q })}
             >
               <ArrowUpLeftIcon />
             </button>
@@ -349,9 +354,9 @@ function SuggestList({
             className="suggest-delete"
             onMouseDown={(e) => e.preventDefault()}
             onClick={() => onDelete(q)}
-            aria-label={`'${q}' 검색 기록에서 삭제`}
+            aria-label={t("search.deleteItem", { q })}
           >
-            {onFill ? <CloseIcon size={20} /> : "삭제"}
+            {onFill ? <CloseIcon size={20} /> : t("search.delete")}
           </button>
         </li>
       ))}
@@ -380,6 +385,7 @@ function MobileSearch({
   const [shown, setShown] = useState(false);
   const [draft, setDraft] = useState(initial);
   const inputRef = useRef<HTMLInputElement>(null);
+  const t = useT();
 
   useEffect(() => {
     if (open) {
@@ -408,7 +414,7 @@ function MobileSearch({
 
   if (!mounted) return null;
   return (
-    <div className={`m-search${shown ? " open" : ""}`} role="dialog" aria-label="검색">
+    <div className={`m-search${shown ? " open" : ""}`} role="dialog" aria-label={t("search.submit")}>
       <form
         className="m-search-bar"
         onSubmit={(e) => {
@@ -417,7 +423,7 @@ function MobileSearch({
         }}
         role="search"
       >
-        <button type="button" className="icon-btn" onClick={onClose} aria-label="뒤로">
+        <button type="button" className="icon-btn" onClick={onClose} aria-label={t("search.close")}>
           <ArrowLeftIcon />
         </button>
         <div className="m-search-input">
@@ -425,8 +431,8 @@ function MobileSearch({
             ref={inputRef}
             value={draft}
             onChange={(e) => setDraft(e.target.value)}
-            placeholder="피드에서 검색"
-            aria-label="피드에서 검색"
+            placeholder={t("search.placeholder")}
+            aria-label={t("search.placeholder")}
             autoComplete="off"
             enterKeyHint="search"
           />
@@ -439,13 +445,13 @@ function MobileSearch({
                 setDraft("");
                 inputRef.current?.focus();
               }}
-              aria-label="검색어 지우기"
+              aria-label={t("search.clear")}
             >
               <CloseIcon size={20} />
             </button>
           )}
         </div>
-        <button type="submit" className="icon-btn" aria-label="검색">
+        <button type="submit" className="icon-btn" aria-label={t("search.submit")}>
           <SearchIcon />
         </button>
       </form>
@@ -466,21 +472,25 @@ function MobileSearch({
 function AccountButton() {
   const { status } = useData();
   const [open, setOpen] = useState(false);
+  const t = useT();
+  // 언어 선택 창(<select>)이 열려 있으면 포인터가 메뉴 밖 목록으로 나가도 닫지 않는다.
+  const closeUnlessPicking = () => document.activeElement instanceof HTMLSelectElement || setOpen(false);
   if (!status) return <span className="avatar-btn" />;
   if (status.mode === "live" && !status.loggedIn) {
     // YouTube 처럼 로그인 전에는 로그인 버튼 옆 ⋮ 메뉴에서 테마를 고른다(기본은 기기 테마, lib/theme.ts).
     // 재생 설정은 계정에 저장되니 로그인 뒤 계정 메뉴에만 둔다.
     return (
       <div className="account">
-        <button className="icon-btn" onClick={() => setOpen((o) => !o)} aria-label="설정" aria-expanded={open}>
+        <button className="icon-btn" onClick={() => setOpen((o) => !o)} aria-label={t("guide.settings")} aria-expanded={open}>
           <MoreVertIcon />
         </button>
-        <a className="pill-outline" href="/api/auth/login" data-ga-placement="topbar">
-          <span className="g-circle">G</span> 로그인
+        <a className="pill-outline" href="/api/auth/login" data-ga-placement="topbar" aria-label={t("auth.signIn")}>
+          <span className="g-circle">G</span> {t("auth.signInShort")}
         </a>
         {open && (
-          <div className="menu" role="menu" onMouseLeave={() => setOpen(false)}>
+          <div className="menu" role="menu" onMouseLeave={closeUnlessPicking}>
             <ThemeToggle variant="menu" signedIn={false} />
+            <LanguagePicker />
           </div>
         )}
       </div>
@@ -495,14 +505,12 @@ function AccountButton() {
   }
   async function disconnect() {
     if (
-      !confirm(
-        "SubTube 연결을 해제할까요?\n\nGoogle 권한을 철회하고, 서버에 저장한 내 데이터(토큰, 구독 목록, 고른 채널, 설정, 검색어)를 모두 지웁니다. YouTube 계정의 좋아요·재생목록은 그대로 남습니다.",
-      )
+      !confirm(tPlain("account.disconnectConfirm"))
     )
       return;
     const res = await fetch("/api/account", { method: "DELETE" });
     if (!res.ok) {
-      alert("연결 해제에 실패했습니다. 잠시 뒤 다시 시도하세요.");
+      alert(tPlain("account.disconnectFailed"));
       return;
     }
     syncThemeToSession(false);
@@ -511,36 +519,33 @@ function AccountButton() {
   }
   return (
     <div className="account">
-      <button className="avatar-btn" onClick={() => setOpen((o) => !o)} aria-label="계정 메뉴" aria-expanded={open}>
+      <button className="avatar-btn" onClick={() => setOpen((o) => !o)} aria-label={t("account.menu")} aria-expanded={open}>
         {status.picture ? (
           <img className="avatar-img" src={status.picture} alt="" referrerPolicy="no-referrer" />
         ) : (
-          <span className="avatar-initial">{status.mode === "mock" ? "M" : (status.email?.[0] ?? "나").toUpperCase()}</span>
+          <span className="avatar-initial">{status.mode === "mock" ? "M" : (status.email?.[0] ?? "?").toUpperCase()}</span>
         )}
       </button>
       {open && (
-        <div className="menu" role="menu" onMouseLeave={() => setOpen(false)}>
+        <div className="menu" role="menu" onMouseLeave={closeUnlessPicking}>
           <div className="menu-head">
-            {status.mode === "mock" ? "목업 모드" : "Google 계정 연결됨"}
+            {status.mode === "mock" ? t("account.mockMode") : t("account.connected")}
             {status.email && <div className="menu-email">{status.email}</div>}
           </div>
           {status.mode === "live" ? (
             <button className="menu-item" role="menuitem" onClick={logout}>
-              <LogoutIcon /> 로그아웃
+              <LogoutIcon /> {t("account.signOut")}
             </button>
           ) : null}
           {status.mode === "live" ? (
             <button className="menu-item" role="menuitem" onClick={disconnect}>
-              <LogoutIcon /> 연결 해제 및 데이터 삭제
+              <LogoutIcon /> {t("account.disconnect")}
             </button>
-          ) : (
-            <div className="menu-note">
-              <code>.env.local</code>에 OAuth 키를 넣으면 실제 구독으로 전환됩니다.
-            </div>
-          )}
+          ) : null}
           <div className="menu-sep" role="separator" />
           <PlaybackSettings />
           <ThemeToggle variant="menu" signedIn />
+          <LanguagePicker />
         </div>
       )}
     </div>
@@ -551,6 +556,7 @@ function PlaybackSettings() {
   const { settings, updateSettings } = useData();
   const inlinePlayback = useInlinePlayback();
   const newTab = settings.playMode === "tab";
+  const t = useT();
   return (
     <>
       <button
@@ -559,7 +565,7 @@ function PlaybackSettings() {
         aria-checked={newTab}
         onClick={() => updateSettings({ playMode: newTab ? "embed" : "tab" })}
       >
-        <NewTabIcon /> <span className="menu-label">새 탭에서 재생</span>
+        <NewTabIcon /> <span className="menu-label">{t("settings.playInNewTab")}</span>
         <Switch on={newTab} />
       </button>
       <button
@@ -568,7 +574,7 @@ function PlaybackSettings() {
         aria-checked={inlinePlayback}
         onClick={() => updateSettings({ inlinePlayback: !inlinePlayback })}
       >
-        <PlayInlineIcon /> <span className="menu-label">피드에서 재생</span>
+        <PlayInlineIcon /> <span className="menu-label">{t("settings.inlinePlayback")}</span>
         <Switch on={inlinePlayback} />
       </button>
     </>
@@ -615,6 +621,7 @@ function GuideContent() {
   const subs = channels.filter((c) => selected.includes(c.id));
   const [expanded, setExpanded] = useState(false);
   const shown = expanded ? subs : subs.slice(0, 7);
+  const t = useT();
 
   return (
     <div className="guide-scroll">
@@ -623,7 +630,7 @@ function GuideContent() {
           href="/"
           active={pathname === "/" && !channelFilter}
           icon={<HomeIcon filled={pathname === "/"} />}
-          label="피드"
+          label={t("guide.feed")}
           onClick={() => setChannelFilter(null)}
         />
       </section>
@@ -632,10 +639,10 @@ function GuideContent() {
         <Link
           href="/channels"
           className={`guide-section-title${pathname === "/channels" ? " active" : ""}`}
-          title="채널 고르기 · ID로 추가"
+          title={t("guide.manage")}
         >
-          고른 채널 <ChevronRight size={20} />
-          <span className="guide-section-action">관리</span>
+          {t("guide.channels")} <ChevronRight size={20} />
+          <span className="guide-section-action">{t("guide.manage")}</span>
         </Link>
         {shown.map((c) => (
           <GuideEntry
@@ -651,18 +658,18 @@ function GuideContent() {
           <GuideEntry
             onClick={() => setExpanded((e) => !e)}
             icon={<span className={`chev${expanded ? " up" : ""}`}><ChevronRight /></span>}
-            label={expanded ? "간략히 보기" : `${subs.length - 7}개 더보기`}
+            label={expanded ? t("guide.showLess") : t("guide.showMore", { n: subs.length - 7 })}
           />
         )}
-        {subs.length === 0 && <p className="guide-note">아직 고른 채널이 없습니다.</p>}
+        {subs.length === 0 && <p className="guide-note">{t("guide.noChannels")}</p>}
       </section>
 
       <footer className="guide-footer">
-        SubTube · 구독을 끊지 않고 고른 채널만 보기
+        {t("footer.tagline")}
         <br />
-        Google 계정이면 누구나 무료로 쓸 수 있습니다
+        {t("footer.free")}
         <br />
-        <Link href="/privacy">개인정보처리방침</Link> · <Link href="/terms">이용약관</Link>
+        <Link href="/privacy">{t("footer.privacy")}</Link> · <Link href="/terms">{t("footer.terms")}</Link>
         <a
           className="guide-github"
           href="https://github.com/hseunghwan/subtube"
@@ -684,15 +691,16 @@ function Switch({ on }: { on: boolean }) {
 function MiniGuide() {
   const pathname = usePathname();
   const { setChannelFilter } = useData();
+  const t = useT();
   return (
     <>
       <Link href="/" className={`mini-entry${pathname === "/" ? " active" : ""}`} onClick={() => setChannelFilter(null)}>
         <HomeIcon filled={pathname === "/"} />
-        <span>피드</span>
+        <span>{t("guide.feed")}</span>
       </Link>
       <Link href="/channels" className={`mini-entry${pathname === "/channels" ? " active" : ""}`}>
         <ChecklistIcon />
-        <span>채널 선택</span>
+        <span>{t("mini.channels")}</span>
       </Link>
     </>
   );

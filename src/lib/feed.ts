@@ -3,7 +3,7 @@ import { config } from "./config";
 import { setBounded } from "./bounded";
 import { detailTtlMs } from "./cachePolicy";
 import { persistEntries, readEntries, type Entry } from "./diskCache";
-import { fetchUploadsPage, fetchVideoDetails, type UploadsPrefix, type VideoDetails } from "./google";
+import { fetchUploadsPage, fetchVideoDetails, QuotaError, type UploadsPrefix, type VideoDetails } from "./google";
 import { fetchChannelFeed, mapLimit } from "./rss";
 import type { StoreKey } from "./store";
 import type { FeedKind, Video } from "./types";
@@ -89,7 +89,8 @@ const sourcesChanged = persistEntries<SavedSource>(CACHE_DIR, "sources", 2_000, 
   }
 });
 
-export type FeedError = { channelId: string; message: string };
+/** 채널별 오류. message 는 운영 기록용이고 화면에는 채널 이름만 보인다. quota 는 YouTube 일일 할당량 초과. */
+export type FeedError = { channelId: string; message: string; quota?: boolean };
 export type FeedPage = { videos: Video[]; nextCursor: string | null; hasMore: boolean; errors: FeedError[] };
 export type FeedQuery = {
   cursor?: string | null;
@@ -265,7 +266,7 @@ async function extendOnce(key: StoreKey, id: string, p: Prefix, errors: FeedErro
     // 해당 종류 영상이 하나도 없는 채널의 플레이리스트는 404. 읽을 수 없으면 RSS 범위까지만 보여 준다.
     st.exhausted = true;
     if (!/ 404:/.test((e as Error).message)) {
-      errors.push({ channelId: id, message: `이전 영상 조회 실패: ${(e as Error).message}` });
+      errors.push({ channelId: id, message: `이전 영상 조회 실패: ${(e as Error).message}`, quota: e instanceof QuotaError });
     }
   }
 }
@@ -286,7 +287,7 @@ async function ensureDetails(key: StoreKey, videos: Video[], errors: FeedError[]
       for (const [id, d] of details) setBounded(detailCache, id, { at: now, d }, MAX_VIDEOS);
       detailsChanged();
     } catch (e) {
-      errors.push({ channelId: "*", message: `영상 상세 조회 실패: ${(e as Error).message}` });
+      errors.push({ channelId: "*", message: `영상 상세 조회 실패: ${(e as Error).message}`, quota: e instanceof QuotaError });
     }
   }
   for (const v of videos) {
@@ -312,7 +313,7 @@ export async function getFeedPage(key: StoreKey, channelIds: string[], q: FeedQu
     try {
       await syncRss(id, prefixes, q.force);
     } catch (e) {
-      errors.push({ channelId: id, message: (e as Error).message });
+      errors.push({ channelId: id, message: (e as Error).message, quota: e instanceof QuotaError });
     }
   });
 

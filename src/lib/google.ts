@@ -20,7 +20,7 @@ export const SCOPE = `openid email ${WRITE_SCOPE}`;
 /** 쓰기 범위가 없는 예전 토큰으로 쓰기/댓글 API 를 부른 경우 → 다시 동의 받아야 한다. */
 export class ScopeError extends Error {
   constructor() {
-    super("YouTube 권한을 다시 승인해야 합니다");
+    super("Google에서 YouTube 접근을 허용해 주세요.");
   }
 }
 
@@ -30,7 +30,7 @@ export function hasWriteScope(t?: Tokens): boolean {
 
 export class NotLoggedInError extends Error {
   constructor() {
-    super("로그인이 필요합니다");
+    super("Google 계정으로 다시 로그인해 주세요.");
   }
 }
 
@@ -141,6 +141,13 @@ async function getAccessToken(key: StoreKey, forceRefresh = false): Promise<stri
   return next.accessToken;
 }
 
+/** YouTube Data API 일일 할당량을 다 썼다. 화면에서 일반 오류와 따로 안내한다. */
+export class QuotaError extends Error {
+  constructor() {
+    super("YouTube API 일일 할당량 초과");
+  }
+}
+
 export class YouTubeApiError extends Error {
   constructor(
     readonly status: number,
@@ -156,6 +163,7 @@ type ApiErrorBody = { error?: { message?: string; errors?: { reason?: string }[]
 function parseError(pathname: string, status: number, body: ApiErrorBody): never {
   if (status === 403) {
     const text = JSON.stringify(body);
+    if (/"reason":"(quotaExceeded|dailyLimitExceeded)"/.test(text)) throw new QuotaError();
     if (/insufficient(Permissions| authentication scopes)|ACCESS_TOKEN_SCOPE_INSUFFICIENT/i.test(text)) throw new ScopeError();
     throw new Error(`YouTube API ${pathname} 403: ${text}`);
   }

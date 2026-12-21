@@ -1,0 +1,7 @@
+<resources>
+    <string name="action_play">Lire</string>
+    <string name="action_pause">Pause</string>
+    <string name="login_failed">Impossible de se connecter. Veuillez réessayer.</string>
+    <string name="login_cancelled">La connexion n\'a pas abouti. Veuillez réessayer.</string>
+    <string name="no_browser">Impossible d\'ouvrir le lien. Vérifiez qu\'un navigateur Web est disponible.</string>
+</resources>

@@ -3,6 +3,7 @@
 import { useRouter } from "next/navigation";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { formatDuration } from "@/lib/format";
+import { getLocale, useT } from "@/lib/i18n";
 import { trackVideoPlay } from "@/lib/track";
 import type { Video } from "@/lib/types";
 import { loadYouTubeApi as loadApi, type YTPlayer } from "@/lib/ytApi";
@@ -32,7 +33,8 @@ const STABILITY_PX = 5;
 const DWELL_MS = 500;
 const TOUCH_THRESHOLD = 0.8;
 const START_TIMEOUT_MS = 5000; // 자동재생이 막힌 기기(iOS 저전력 모드 등)에서 포기하는 시간
-const CC_LANGS = ["ko", "en"]; // 자막 언어 우선순위(없으면 YouTube 기본 트랙)
+// 자막 언어 우선순위: 화면 언어, 그다음 영어(없으면 YouTube 기본 트랙)
+const ccLangs = () => [...new Set([getLocale().split("-")[0], "en"])];
 
 type Box = { top: number; left: number; width: number; height: number };
 
@@ -47,6 +49,7 @@ export default function InlinePreview({
   enabled: boolean;
   openInTab: boolean;
 }) {
+  const t = useT();
   const router = useRouter();
   const hostRef = useRef<HTMLDivElement>(null); // YT.Player 가 iframe 으로 바꿔 끼우는 자리
   const overlayRef = useRef<HTMLDivElement>(null);
@@ -130,7 +133,7 @@ export default function InlinePreview({
                 iv_load_policy: 3,
                 modestbranding: 1,
                 cc_load_policy: 1,
-                cc_lang_pref: CC_LANGS[0],
+                cc_lang_pref: ccLangs()[0],
                 origin: location.origin,
               },
               events: {
@@ -395,7 +398,7 @@ export default function InlinePreview({
           <button
             type="button"
             className="inline-ctrl inline-mute"
-            aria-label={muted ? "소리 켜기" : "음소거"}
+            aria-label={muted ? t("preview.unmute") : t("preview.mute")}
             onClick={(e) => {
               e.stopPropagation();
               const p = player.current;
@@ -411,7 +414,7 @@ export default function InlinePreview({
             <button
               type="button"
               className="inline-ctrl inline-cc"
-              aria-label={captions.on ? "자막 끄기" : "자막 켜기"}
+              aria-label={captions.on ? t("preview.captionsOff") : t("preview.captionsOn")}
               aria-pressed={captions.on}
               onClick={(e) => {
                 e.stopPropagation();
@@ -432,7 +435,7 @@ export default function InlinePreview({
             </button>
           )}
           {video?.isLive ? (
-            <span className="badge badge-live inline-time">실시간</span>
+            <span className="badge badge-live inline-time">{t("badge.live")}</span>
           ) : (
             <span className="badge inline-time">{formatDuration(Math.round(remaining)) ?? ""}</span>
           )}
@@ -448,15 +451,16 @@ export default function InlinePreview({
 }
 
 /**
- * 자막 트랙 보정. 보통은 cc_lang_pref(한국어, 자동 생성 포함)로 YouTube 가 고르고, 한국어가 없을 때 YouTube 가
- * 목록 첫 트랙(예: 독일어)을 고르면 CC_LANGS 순서의 다른 트랙(영어)으로 바꾼다. 아직 트랙이 없으면 건드리지 않는다.
+ * 자막 트랙 보정. 보통은 cc_lang_pref(화면 언어, 자동 생성 포함)로 YouTube 가 고르고, 그 언어가 없을 때 YouTube 가
+ * 목록 첫 트랙(예: 독일어)을 고르면 ccLangs() 순서의 다른 트랙(영어)으로 바꾼다. 아직 트랙이 없으면 건드리지 않는다.
  */
 function pickCaptionTrack(p: YTPlayer) {
   try {
     const cur = (p.getOption("captions", "track") as { languageCode?: string } | undefined)?.languageCode;
-    if (!cur || CC_LANGS.includes(cur.split("-")[0])) return;
+    const langs = ccLangs();
+    if (!cur || langs.includes(cur.split("-")[0])) return;
     const list = (p.getOption("captions", "tracklist") as { languageCode: string }[] | undefined) ?? [];
-    for (const l of CC_LANGS) {
+    for (const l of langs) {
       const t = list.find((x) => x.languageCode.split("-")[0] === l);
       if (t) return p.setOption("captions", "track", { languageCode: t.languageCode });
     }
