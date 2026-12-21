@@ -996,6 +996,39 @@ html:has(.browse) {
   text-overflow: ellipsis;
 }
 
+/* YouTube 앱 카드 한 줄 메타 "채널 ▷ 13만 10시간 전": 칸 사이 8px, 아이콘과 숫자 사이 2px. 채널 이름만 줄어든다. */
+.video-meta {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.video-meta-channel {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.video-meta-views,
+.video-meta-time {
+  flex: none;
+}
+
+.video-meta-views {
+  display: inline-flex;
+  align-items: center;
+  gap: 2px;
+}
+
+.sr-only {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+
 .skeleton .thumb,
 .sk-line {
   background: var(--skeleton);

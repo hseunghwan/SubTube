@@ -1,9 +1,10 @@
 /* eslint-disable @next/next/no-img-element -- i.ytimg.com 썸네일을 그대로 쓴다 */
 import Link from "next/link";
-import { formatDuration, formatViews, timeAgo } from "@/lib/format";
+import { formatDuration } from "@/lib/format";
 import type { Video } from "@/lib/types";
 import Thumbnail from "./Thumbnail";
 import VideoMenu from "./VideoMenu";
+import VideoMeta from "./VideoMeta";
 
 // globals.css .rich-grid: 656px 이하는 한 줄 전체, 그 위는 310~400px 칸.
 const CARD_SIZES = "auto, (max-width: 656px) 100vw, 400px";
@@ -18,7 +19,6 @@ export function ThumbBadge({ video }: { video: Video }) {
 }
 
 export default function VideoCard({ video, avatar, onOpen }: Props) {
-  const sub = [formatViews(video.views), timeAgo(video.publishedAt)].filter(Boolean).join(" • ");
   const href = `/watch?v=${video.id}`;
   return (
     <div className="rich-item" data-vid={video.id}>
@@ -34,8 +34,7 @@ export default function VideoCard({ video, avatar, onOpen }: Props) {
               {video.title}
             </Link>
           </h3>
-          <div className="byline">{video.channelTitle}</div>
-          <div className="byline">{sub}</div>
+          <VideoMeta video={video} className="byline" />
         </div>
         <VideoMenu video={video} />
       </div>
