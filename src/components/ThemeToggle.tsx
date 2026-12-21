@@ -7,7 +7,7 @@ type Theme = "system" | "light" | "dark";
 const NEXT: Record<Theme, Theme> = { system: "dark", dark: "light", light: "system" };
 const LABEL: Record<Theme, string> = { system: "기기 테마 사용", dark: "어두운 테마", light: "밝은 테마" };
 
-export default function ThemeToggle({ variant = "icon" }: { variant?: "icon" | "guide" }) {
+export default function ThemeToggle({ variant = "icon" }: { variant?: "icon" | "menu" }) {
   const [theme, setTheme] = useState<Theme>("system");
 
   useEffect(() => {
@@ -31,14 +31,11 @@ export default function ThemeToggle({ variant = "icon" }: { variant?: "icon" | "
   }
 
   const Icon = theme === "dark" ? MoonIcon : theme === "light" ? SunIcon : AutoThemeIcon;
-  if (variant === "guide") {
-    // 가이드 하단 항목 모양(YouTube 가이드의 "모양: 기기 테마" 와 같은 자리)
+  if (variant === "menu") {
+    // 계정 메뉴 항목 모양(YouTube 계정 메뉴의 "모양: 기기 테마" 와 같은 자리)
     return (
-      <button className="guide-entry" onClick={cycle} title="클릭해서 변경">
-        <span className="ge-icon">
-          <Icon />
-        </span>
-        <span className="ge-title">테마: {LABEL[theme]}</span>
+      <button className="menu-item" role="menuitem" onClick={cycle} title="클릭해서 변경">
+        <Icon /> <span className="menu-label">테마: {LABEL[theme]}</span>
       </button>
     );
   }
