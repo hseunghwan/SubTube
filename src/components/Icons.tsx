@@ -29,8 +29,6 @@ export const ChecklistIcon = ({ size = 24 }: P) =>
   svg(size, <path d="M10 6h11M10 12h11M10 18h11M3 6l1.5 1.5L7 5M3 12l1.5 1.5L7 11M3 18l1.5 1.5L7 17" />, false);
 export const SearchIcon = ({ size = 24 }: P) =>
   svg(size, <><circle cx="10.5" cy="10.5" r="6.5" /><path d="m15.5 15.5 5 5" /></>, false);
-export const RefreshIcon = ({ size = 24 }: P) =>
-  svg(size, <><path d="M20 11a8 8 0 1 0-2.3 5.7" /><path d="M20 4v7h-7" /></>, false);
 export const SunIcon = ({ size = 24 }: P) =>
   svg(size, <><circle cx="12" cy="12" r="4" /><path d="M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4" /></>, false);
 export const MoonIcon = ({ size = 24 }: P) =>

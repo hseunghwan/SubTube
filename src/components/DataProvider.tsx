@@ -127,7 +127,7 @@ export default function DataProvider({ children }: { children: React.ReactNode }
     [channelFilter, kind],
   );
 
-  const reload = useCallback(async (force = false) => {
+  const load = useCallback(async (force: boolean) => {
     if (force) setRefreshing(true);
     try {
       const st = await getJson<StatusResponse>("/api/status");
@@ -153,8 +153,21 @@ export default function DataProvider({ children }: { children: React.ReactNode }
     }
   }, []);
 
+  // 당겨서 새로고침(force) 중에 또 당기면 진행 중인 것과 합쳐 요청을 다시 보내지 않는다.
+  const forceInFlight = useRef<Promise<void> | null>(null);
+  const reload = useCallback((force = false): Promise<void> => {
+    if (force && forceInFlight.current) return forceInFlight.current;
+    const run = load(force);
+    if (force) {
+      forceInFlight.current = run;
+      run.finally(() => {
+        if (forceInFlight.current === run) forceInFlight.current = null;
+      }).catch(() => undefined);
+    }
+    return run;
+  }, [load]);
+
   useEffect(() => {
-    // eslint-disable-next-line react-hooks/set-state-in-effect -- 앱 시작 시 1회 로드
     reload(false);
   }, [reload]);
 

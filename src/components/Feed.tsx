@@ -8,6 +8,7 @@ import { useData, useInlinePlayback } from "./DataProvider";
 import InlinePreview from "./InlinePreview";
 import KindTabs from "./KindTabs";
 import { usePlayer } from "./MiniPlayer";
+import PullToRefresh from "./PullToRefresh";
 import { useSwipeTabs } from "./useSwipeTabs";
 import VideoCard, { SkeletonCard } from "./VideoCard";
 
@@ -23,8 +24,22 @@ const KIND_ORDER = KIND_CHIPS.map((c) => c.kind);
 let savedScrollY = 0;
 
 export default function Feed() {
-  const { status, settings, channels, selected, feed, query, setQuery, channelFilter, setChannelFilter, kind, setKind, loadMore } =
-    useData();
+  const {
+    status,
+    settings,
+    channels,
+    selected,
+    feed,
+    refreshing,
+    query,
+    setQuery,
+    channelFilter,
+    setChannelFilter,
+    kind,
+    setKind,
+    loadMore,
+    reload,
+  } = useData();
   const [authError, setAuthError] = useState<string | null>(null);
   const sentinel = useRef<HTMLDivElement>(null);
   const gridRef = useRef<HTMLDivElement>(null);
@@ -105,6 +120,11 @@ export default function Feed() {
 
   return (
     <div className="browse" ref={rootRef}>
+      {/* 지금 고른 필터 탭으로 다시 받는다(reload 는 RSS 만 다시 읽어 API 할당량을 쓰지 않는다). */}
+      <PullToRefresh
+        onRefresh={() => reload(true)}
+        enabled={(feed.kind === "ready" || feed.kind === "error") && !refreshing}
+      />
       {authError && (
         <div className="notice">
           {authError === "not_allowed" ? (
