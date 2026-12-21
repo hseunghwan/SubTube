@@ -35,6 +35,36 @@ ssh subtube-oci sudo systemctl restart subtube
 Google OAuth 클라이언트의 승인된 리디렉션 URI 에는 `http://localhost:3417/api/auth/callback` 과
 `https://subtube.cycle1223.com/api/auth/callback` 이 들어 있다. 안드로이드 앱도 같은 콜백을 쓴다([android/README.md](../android/README.md)).
 
+## 서버 검색 백필
+
+검색 색인은 VM `/var/lib/subtube/cache/search.db`(SQLite)이고, 구조·예산 근거는 [self-hosting.md 의 Search](self-hosting.md#search)에 있다.
+누군가 피드를 열면 그 사용자의 채널이 색인 대상이 되고, 서버 안에서 5초마다 업로드 재생목록 한 페이지(1 unit)를 받는다.
+기본 예산은 하루(태평양 시간) 3,000 unit이고, 프로젝트 전체가 8,000 unit을 쓰면 멈춘다.
+
+```bash
+# 오늘 쓴 할당량. 백필은 "GET playlistItems" 에 들어간다(피드의 이전 영상 읽기도 같은 항목)
+ssh subtube-oci curl -s 127.0.0.1:3417/healthz
+# 백필 진행: 채널 수, 첫 백필이 남은 채널, 색인 영상 수, 오늘 백필이 쓴 unit(budget)
+ssh subtube-oci "sudo -u subtube node -e '
+const {DatabaseSync}=require(\"node:sqlite\");const d=new DatabaseSync(\"/var/lib/subtube/cache/search.db\");
+const q=s=>d.prepare(s).get();
+console.log({channels:q(\"select count(*) n from channels\").n,
+  pending:q(\"select count(distinct channel_id) n from sources where completed_at is null\").n,
+  videos:q(\"select count(*) n from videos\").n, budget:q(\"select v from meta where k=\x27budget\x27\")?.v})'"
+# 실패·정리 기록(성공한 페이지는 기록하지 않는다)
+ssh subtube-oci "sudo journalctl -u subtube --since today | grep -E '\[(backfill|search)\]'"
+```
+
+멈추기: 할당량이 예상보다 빨리 줄거나 오류가 이어지면 하루 예산을 1 unit으로 낮추고 다시 띄운다(0은 받지 않아 기본값이 된다).
+검색은 이미 받은 색인과 RSS 로 계속 동작한다. 다시 켤 때는 그 줄을 지우고 다시 띄운다.
+
+```bash
+ssh subtube-oci "echo SUBTUBE_SEARCH_BACKFILL_UNITS=1 | sudo tee -a /etc/subtube/subtube.env >/dev/null && sudo systemctl restart subtube"
+ssh subtube-oci "sudo sed -i '/^SUBTUBE_SEARCH_BACKFILL_UNITS=/d' /etc/subtube/subtube.env && sudo systemctl restart subtube"   # 다시 켜기
+```
+
+색인을 처음부터 다시 만들려면 서비스를 멈추고 `search.db*` 세 파일을 지운 뒤 띄운다(백업 대상이 아니다).
+
 ## 오류 모니터링 (Sentry)
 
 - 조직 `cycle1223` (https://cycle1223.sentry.io, 미국 리전, Developer 무료 요금제), 계정 hyunsh.cycle@gmail.com(Google 로그인).
