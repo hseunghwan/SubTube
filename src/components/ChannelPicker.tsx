@@ -7,6 +7,7 @@ import { getJson, putJson } from "@/lib/client";
 import { track } from "@/lib/track";
 import type { Channel } from "@/lib/types";
 import { useData } from "./DataProvider";
+import { CloseIcon, RefreshIcon } from "./Icons";
 
 type ChannelsResponse = { channels: Channel[]; selected: string[]; fetchedAt: number };
 
@@ -181,7 +182,7 @@ export default function ChannelPicker() {
           모두 해제
         </button>
         <button className="pill-btn" onClick={() => load(true)} disabled={loading} title="YouTube에서 구독 목록을 다시 가져옵니다">
-          {loading ? "불러오는 중…" : "↻ 구독 목록 다시 가져오기"}
+          {loading ? "불러오는 중…" : <><RefreshIcon size={18} /> 구독 목록 다시 가져오기</>}
         </button>
         <span className="count">
           {channels ? `${selected.size} / ${channels.length}개 선택` : ""} <span className="saved-hint">{saveText}</span>
@@ -233,7 +234,7 @@ export default function ChannelPicker() {
                         removeExtra(c);
                       }}
                     >
-                      ×
+                      <CloseIcon size={18} />
                     </button>
                   </>
                 )}

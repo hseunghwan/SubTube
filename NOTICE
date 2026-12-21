@@ -1,2 +1,8 @@
 SubTube
 Copyright 2026 Seunghwan Hyun
+
+This product includes icons from Material Symbols
+(https://fonts.google.com/icons, https://github.com/google/material-design-icons),
+Copyright Google LLC, licensed under the Apache License, Version 2.0.
+Files: src/components/icons/material/*.svg, src/components/icons/paths.ts,
+android/app/src/main/res/drawable/ic_play.xml, android/app/src/main/res/drawable/ic_pause.xml
