@@ -6,6 +6,7 @@ import { MOCK_PLAYBACK_VIDEO_ID } from "@/lib/mock";
 import type { FeedKind, Video } from "@/lib/types";
 import { useData, useInlinePlayback } from "./DataProvider";
 import InlinePreview from "./InlinePreview";
+import KindTabs from "./KindTabs";
 import { usePlayer } from "./MiniPlayer";
 import { useSwipeTabs } from "./useSwipeTabs";
 import VideoCard, { SkeletonCard } from "./VideoCard";
@@ -28,6 +29,7 @@ export default function Feed() {
   const sentinel = useRef<HTMLDivElement>(null);
   const gridRef = useRef<HTMLDivElement>(null);
   const rootRef = useRef<HTMLDivElement>(null);
+  const pillRef = useRef<HTMLSpanElement>(null);
   const inlinePlayback = useInlinePlayback();
   // 미니 플레이어가 재생 중이면 피드 미리 재생은 쉰다(소리·대역폭이 겹치지 않게).
   const { playing: miniPlaying } = usePlayer();
@@ -76,7 +78,13 @@ export default function Feed() {
   const avatars = useMemo(() => new Map(channels.map((c) => [c.id, c.thumbnail])), [channels]);
   const filterChannel = channelFilter ? channels.find((c) => c.id === channelFilter) : undefined;
   // 피드를 가로로 밀어 탭을 넘긴다(칩을 누른 것과 같다).
-  useSwipeTabs(rootRef, gridRef, KIND_ORDER, kind, setKind, selected.length > 0);
+  // 끄는 동안 선택 알약도 넘어갈 쪽으로 살짝 따라간다(피드와 반대 방향 = 다음 탭 쪽).
+  useSwipeTabs(rootRef, gridRef, KIND_ORDER, kind, setKind, selected.length > 0, (offset) => {
+    const pill = pillRef.current;
+    if (!pill) return;
+    pill.classList.toggle("dragging", offset !== 0);
+    pill.style.translate = offset ? `${-offset * 0.4}px 0` : "";
+  });
 
   const visible = useMemo(() => {
     if (feed.kind !== "ready") return [];
@@ -127,7 +135,7 @@ export default function Feed() {
 
       {selected.length > 0 && (
         <div className="chip-bar">
-          <div className="chips" role="toolbar" aria-label="영상 종류">
+          <div className="chips kind-tabs" role="toolbar" aria-label="영상 종류">
             {filterChannel && (
               <button
                 className="chip chip-channel"
@@ -138,11 +146,7 @@ export default function Feed() {
                 {filterChannel.title} <span aria-hidden>✕</span>
               </button>
             )}
-            {KIND_CHIPS.map((c) => (
-              <button key={c.kind} className="chip" aria-pressed={kind === c.kind} onClick={() => setKind(c.kind)}>
-                {c.label}
-              </button>
-            ))}
+            <KindTabs tabs={KIND_CHIPS} kind={kind} onSelect={setKind} pillRef={pillRef} />
           </div>
         </div>
       )}

@@ -43,7 +43,7 @@ function blocked(target: EventTarget | null, root: Element): boolean {
 
 /**
  * root 안에서 가로로 스와이프하면 tabs 순서대로 다음/이전 탭으로 onChange 를 부른다.
- * 끄는 동안 content 를 손가락을 따라 살짝 옮기고, 바뀌면 새 내용이 미는 쪽에서 들어온다.
+ * 끄는 동안 content 를 손가락을 따라 살짝 옮기고(onDrag 로 같은 거리를 알린다), 바뀌면 새 내용이 미는 쪽에서 들어온다.
  */
 export function useSwipeTabs<T>(
   rootRef: RefObject<HTMLElement | null>,
@@ -52,10 +52,11 @@ export function useSwipeTabs<T>(
   current: T,
   onChange: (t: T) => void,
   enabled: boolean,
+  onDrag?: (offset: number) => void,
 ) {
-  const state = useRef({ tabs, current, onChange });
+  const state = useRef({ tabs, current, onChange, onDrag });
   useEffect(() => {
-    state.current = { tabs, current, onChange };
+    state.current = { tabs, current, onChange, onDrag };
   });
 
   useEffect(() => {
@@ -81,6 +82,7 @@ export function useSwipeTabs<T>(
       settle = window.setTimeout(() => setStyle("", "", ""), SETTLE_MS + 20);
     };
     const snapBack = () => {
+      state.current.onDrag?.(0);
       setStyle("translateX(0)", "", `transform ${SETTLE_MS}ms ease-out`);
       clearSoon();
     };
@@ -119,8 +121,9 @@ export function useSwipeTabs<T>(
       // 가로로 잡힌 뒤에는 페이지가 위아래로 흔들리지 않게 막는다.
       if (e.cancelable) e.preventDefault();
       const { tabs, current } = state.current;
-      const can = stepTab(tabs, current, dx < 0 ? 1 : -1) !== null;
-      setStyle(`translateX(${dragOffset(dx, can)}px)`, "", "none");
+      const offset = dragOffset(dx, stepTab(tabs, current, dx < 0 ? 1 : -1) !== null);
+      setStyle(`translateX(${offset}px)`, "", "none");
+      state.current.onDrag?.(offset);
     };
 
     const onEnd = (e: TouchEvent) => {
@@ -132,6 +135,7 @@ export function useSwipeTabs<T>(
       const { tabs, current, onChange } = state.current;
       const next = dir === 0 ? null : stepTab(tabs, current, dir);
       if (next === null) return snapBack();
+      state.current.onDrag?.(0);
       onChange(next);
       // 새 탭 내용이 민 쪽에서 들어온다.
       setStyle(`translateX(${dir * 32}px)`, "0.4", "none");
