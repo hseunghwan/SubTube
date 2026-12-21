@@ -37,8 +37,6 @@ export const MoonIcon = ({ size = 24 }: P) =>
   svg(size, <path d="M20 14.5A8 8 0 0 1 9.5 4 8 8 0 1 0 20 14.5z" />, false);
 export const AutoThemeIcon = ({ size = 24 }: P) =>
   svg(size, <><circle cx="12" cy="12" r="8.5" /><path d="M12 3.5v17a8.5 8.5 0 0 0 0-17z" fill="currentColor" /></>, false);
-export const ShortsOffIcon = ({ size = 24 }: P) =>
-  svg(size, <><rect x="6" y="3" width="12" height="18" rx="3" /><path d="m10.5 9.5 4 2.5-4 2.5z" /><path d="M3 3l18 18" /></>, false);
 export const NewTabIcon = ({ size = 24 }: P) =>
   svg(size, <><path d="M14 4h6v6M20 4l-9 9" /><path d="M18 14v5a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1V7a1 1 0 0 1 1-1h5" /></>, false);
 export const ChevronRight = ({ size = 24 }: P) => svg(size, <path d="m9 6 6 6-6 6" />, false);

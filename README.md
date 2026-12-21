@@ -50,7 +50,7 @@ The UI language is Korean.
   "selected only", and select/clear all. You can also add channels you don't subscribe to by channel ID, URL, or `@handle`.
 - **A focused feed.** Latest videos from the picked channels in time order, with thumbnail, title, channel, upload time,
   length, and views. Infinite scroll, filter chips, per-channel view from the sidebar, search inside the feed,
-  live badges, and **Hide Shorts** (on by default).
+  and live badges. The default Videos tab leaves out Shorts; they have their own tab.
 - **YouTube-style watching.** A `/watch?v=` page with the official embedded player, description, pinned comment, and an
   up-next list. Muted inline preview in the feed, and a mini player that keeps playing when you go back.
   "Open in YouTube" and an option to always play in a new tab.
@@ -139,7 +139,7 @@ Node server (src/server, node:http, 127.0.0.1:3417)
 ```
 
 The feed reads each channel's RSS first and continues from the channel's uploads playlist when you scroll further.
-When Shorts are hidden it reads the channel's long-form uploads playlist instead of checking each video.
+The Videos tab reads the channel's long-form uploads playlist instead of checking each video for Shorts.
 
 ### Tech stack
 

@@ -27,7 +27,6 @@ export type Video = {
 export type PlayMode = "embed" | "tab";
 
 export type Settings = {
-  hideShorts: boolean;
   playMode: PlayMode;
   /** 피드에서 무음 미리 재생. 없으면 기기 기본값(움직임 줄이기·데이터 절약이면 끔) */
   inlinePlayback?: boolean;

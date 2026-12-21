@@ -72,18 +72,16 @@ export default function Feed() {
 
   const avatars = useMemo(() => new Map(channels.map((c) => [c.id, c.thumbnail])), [channels]);
   const filterChannel = channelFilter ? channels.find((c) => c.id === channelFilter) : undefined;
-  const kindChips = KIND_CHIPS.filter((c) => !(settings.hideShorts && c.kind === "short"));
 
   const visible = useMemo(() => {
     if (feed.kind !== "ready") return [];
     const q = query.toLowerCase();
     return feed.videos.filter(
       (v) =>
-        (!settings.hideShorts || !v.isShort) &&
         (!channelFilter || v.channelId === channelFilter) &&
         (!q || v.title.toLowerCase().includes(q) || v.channelTitle.toLowerCase().includes(q)),
     );
-  }, [feed, settings.hideShorts, channelFilter, query]);
+  }, [feed, channelFilter, query]);
 
   function open(v: Video, e: React.MouseEvent) {
     if (settings.playMode !== "tab") return; // 기본: /watch 로 이동
@@ -135,7 +133,7 @@ export default function Feed() {
                 {filterChannel.title} <span aria-hidden>✕</span>
               </button>
             )}
-            {kindChips.map((c) => (
+            {KIND_CHIPS.map((c) => (
               <button key={c.kind} className="chip" aria-pressed={kind === c.kind} onClick={() => setKind(c.kind)}>
                 {c.label}
               </button>
@@ -205,7 +203,7 @@ export default function Feed() {
       )}
       {feed.kind === "ready" && selected.length > 0 && visible.length === 0 && (!feed.hasMore || query) && (
         <Empty title="표시할 영상이 없습니다">
-          {query ? "검색어를 바꿔 보세요." : settings.hideShorts ? "Shorts 숨기기를 끄면 더 보일 수 있습니다." : null}
+          {query ? "검색어를 바꿔 보세요." : null}
         </Empty>
       )}
       {feed.kind === "ready" && feed.errors.length > 0 && (

@@ -64,7 +64,7 @@ export function useData(): Ctx {
 
 export default function DataProvider({ children }: { children: React.ReactNode }) {
   const [status, setStatus] = useState<StatusResponse | null>(null);
-  const [settings, setSettings] = useState<Settings>({ hideShorts: true, playMode: "embed" });
+  const [settings, setSettings] = useState<Settings>({ playMode: "embed" });
   const [channels, setChannels] = useState<Channel[]>([]);
   const [selected, setSelected] = useState<string[]>([]);
   const [feed, setFeed] = useState<FeedState>({ kind: "loading" });
@@ -101,9 +101,7 @@ export default function DataProvider({ children }: { children: React.ReactNode }
     }
   }, []);
   const [channelFilter, setChannelFilter] = useState<string | null>(null);
-  const [kindState, setKind] = useState<FeedKind>("video");
-  // Shorts 숨기기를 켜면 Shorts 칩이 사라지므로 기본 탭(동영상)으로 돌아간다.
-  const kind: FeedKind = settings.hideShorts && kindState === "short" ? "video" : kindState;
+  const [kind, setKind] = useState<FeedKind>("video");
 
   // 첫 페이지 요청 번호. 필터가 바뀌거나 새로고침하면 이전 요청의 응답은 버린다.
   const seq = useRef(0);
@@ -120,13 +118,13 @@ export default function DataProvider({ children }: { children: React.ReactNode }
 
   const feedUrl = useCallback(
     (cursor: string | null, force: boolean) => {
-      const p = new URLSearchParams({ kind, shorts: settings.hideShorts ? "0" : "1" });
+      const p = new URLSearchParams({ kind });
       if (cursor) p.set("cursor", cursor);
       if (channelFilter) p.set("channel", channelFilter);
       if (force) p.set("refresh", "1");
       return `/api/feed?${p}`;
     },
-    [settings.hideShorts, channelFilter, kind],
+    [channelFilter, kind],
   );
 
   const reload = useCallback(async (force = false) => {
@@ -160,7 +158,7 @@ export default function DataProvider({ children }: { children: React.ReactNode }
     reload(false);
   }, [reload]);
 
-  // 첫 페이지: 새로고침(nonce) 또는 Shorts 숨기기·채널 필터가 바뀔 때.
+  // 첫 페이지: 새로고침(nonce) 또는 탭·채널 필터가 바뀔 때.
   useEffect(() => {
     if (!nonce || !loggedIn) return;
     const my = ++seq.current;

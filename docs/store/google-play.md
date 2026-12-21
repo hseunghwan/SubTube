@@ -174,7 +174,7 @@ SubTube 가 '웹사이트만 감싼 앱' 이 아니라는 근거(프로덕션 �
 
 ```
 subtube 는 내 YouTube 구독 채널 가운데 직접 고른 채널의 새 영상만 시간순으로 보여 주는 피드입니다.
-추천 알고리즘이나 인기 급상승 없이 보고 싶은 채널만 차분하게 따라갈 수 있어요. 쇼츠는 기본으로 숨깁니다.
+추천 알고리즘이나 인기 급상승 없이 보고 싶은 채널만 차분하게 따라갈 수 있어요. 기본 화면인 동영상 탭에는 쇼츠가 섞이지 않아요.
 
 주요 기능
 • 구독 채널 고르기: 구독 목록에서 피드에 넣을 채널만 켜고 끕니다. 구독하지 않은 채널도 직접 추가할 수 있어요.
@@ -202,7 +202,7 @@ subtube 는 YouTube 나 Google 이 만들거나 보증한 앱이 아닌 개인�
 
 ```
 subtube shows a chronological feed of new videos from only the YouTube subscriptions you choose.
-No recommendation algorithm and no trending page, just the channels you actually want to follow. Shorts are hidden by default.
+No recommendation algorithm and no trending page, just the channels you actually want to follow. Shorts stay out of the default Videos tab.
 
 Features
 • Pick channels: toggle which of your subscriptions appear in the feed, or add a channel without subscribing.

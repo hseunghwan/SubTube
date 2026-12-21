@@ -17,7 +17,7 @@ for (let u = 0; u < +N; u++) {
     tokens: { accessToken: "fake", refreshToken: "fake", expiresAt: Date.now() + 365 * 86400e3, scope: "https://www.googleapis.com/auth/youtube.readonly" },
     channels: { fetchedAt: Date.now(), items: sel.map((id, i) => ({ id, title: `Channel ${i}`, thumbnail: "https://yt3.ggpht.com/x" })) },
     profile: { picture: "https://yt3.ggpht.com/me", fetchedAt: Date.now() },
-    extraChannels: [], selected: sel, settings: { hideShorts: true, playMode: "embed" }, searchHistory: [],
+    extraChannels: [], selected: sel, settings: { playMode: "embed" }, searchHistory: [],
   };
   writeFileSync(path.join(dir, "users", sub + ".json"), JSON.stringify(data), { mode: 0o600 });
   const payload = Buffer.from(JSON.stringify({ sub, email: data.email, exp: Date.now() + 86400e3 * 30 })).toString("base64url");
