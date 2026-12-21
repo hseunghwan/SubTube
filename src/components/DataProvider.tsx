@@ -153,7 +153,7 @@ export default function DataProvider({ children }: { children: React.ReactNode }
     }
   }, []);
 
-  // 새로고침(force) 중에 버튼·당겨서 새로고침이 또 오면 진행 중인 것과 합쳐 요청을 다시 보내지 않는다.
+  // 당겨서 새로고침(force) 중에 또 당기면 진행 중인 것과 합쳐 요청을 다시 보내지 않는다.
   const forceInFlight = useRef<Promise<void> | null>(null);
   const reload = useCallback((force = false): Promise<void> => {
     if (force && forceInFlight.current) return forceInFlight.current;

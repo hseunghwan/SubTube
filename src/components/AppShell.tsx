@@ -16,7 +16,6 @@ import {
   MenuIcon,
   NewTabIcon,
   PlayInlineIcon,
-  RefreshIcon,
   SearchIcon,
   ArrowLeftIcon,
   ArrowUpLeftIcon,
@@ -114,7 +113,7 @@ function Brand() {
 }
 
 function Masthead({ onMenu }: { onMenu: () => void }) {
-  const { query, setQuery, reload, refreshing, status } = useData();
+  const { query, setQuery, status } = useData();
   const router = useRouter();
   const pathname = usePathname();
   const [draft, setDraft] = useState(query);
@@ -240,17 +239,6 @@ function Masthead({ onMenu }: { onMenu: () => void }) {
             />
           )}
         </form>
-        <button
-          className="circle-btn"
-          onClick={() => reload(true)}
-          disabled={refreshing}
-          aria-label="피드 새로고침"
-          title="피드 새로고침"
-        >
-          <span className={refreshing ? "spin" : undefined}>
-            <RefreshIcon />
-          </span>
-        </button>
       </div>
       <div className="mh-end">
         <button className="icon-btn search-toggle" onClick={openOverlay} aria-label="검색">
@@ -671,7 +659,7 @@ function Switch({ on }: { on: boolean }) {
 
 function MiniGuide() {
   const pathname = usePathname();
-  const { setChannelFilter, reload } = useData();
+  const { setChannelFilter } = useData();
   return (
     <>
       <Link href="/" className={`mini-entry${pathname === "/" ? " active" : ""}`} onClick={() => setChannelFilter(null)}>
@@ -682,10 +670,6 @@ function MiniGuide() {
         <ChecklistIcon />
         <span>채널 선택</span>
       </Link>
-      <button className="mini-entry" onClick={() => reload(true)}>
-        <RefreshIcon />
-        <span>새로고침</span>
-      </button>
     </>
   );
 }
