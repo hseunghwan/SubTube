@@ -13,9 +13,14 @@ export function timeAgo(iso: string, now = Date.now()): string {
   return rtf.format(Math.round(sec / (86400 * 365)), "year");
 }
 
+/** 1.2천, 13만, 1.2억 처럼 짧게 줄인 숫자(YouTube 앱 카드의 조회수 표기) */
+export function compactNumber(n: number): string {
+  return compact.format(n);
+}
+
 export function formatViews(n?: number): string | null {
   if (n == null) return null;
-  return `조회수 ${compact.format(n)}회`;
+  return `조회수 ${compactNumber(n)}회`;
 }
 
 export function formatDuration(sec?: number): string | null {

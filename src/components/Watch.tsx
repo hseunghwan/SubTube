@@ -10,6 +10,7 @@ import { NewTabIcon } from "./Icons";
 import { usePlayer, usePullToCollapse } from "./MiniPlayer";
 import Thumbnail from "./Thumbnail";
 import { ThumbBadge } from "./VideoCard";
+import VideoMeta from "./VideoMeta";
 import WatchActions, { PinnedComment, WatchMeta, useRating } from "./WatchActions";
 
 // globals.css .compact-thumb: 1016px 이하 168px, 그 위 248px.
@@ -125,8 +126,7 @@ export default function Watch({ id, start }: { id: string | null; start?: number
             </div>
             <div className="compact-meta">
               <h3>{v.title}</h3>
-              <div className="compact-sub">{v.channelTitle}</div>
-              <div className="compact-sub">{[formatViews(v.views), timeAgo(v.publishedAt)].filter(Boolean).join(" • ")}</div>
+              <VideoMeta video={v} className="compact-sub" />
             </div>
           </Link>
         ))}

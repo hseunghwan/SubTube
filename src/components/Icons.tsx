@@ -103,3 +103,9 @@ export const ChevronDownIcon = ({ size = 24 }: P) => svg(size, <path d="m6 9 6 6
 /** 미니 플레이어 → 시청 화면으로 펼치기(왼쪽 위 화살표가 있는 창). */
 export const ExpandIcon = ({ size = 24 }: P) =>
   svg(size, <><rect x="3" y="5" width="18" height="14" rx="2" /><path d="M14 9h-4v4M10 9l5 5" /></>, false);
+// 카드 조회수 앞의 재생 표시. Material Symbols Outlined "play_arrow"(Apache-2.0) 모양. 아이콘 통일 작업이 들어오면 그 세트로 바꾼다.
+export const PlayOutlineIcon = ({ size = 24 }: P) => (
+  <svg width={size} height={size} viewBox="0 -960 960 960" fill="currentColor" aria-hidden focusable="false">
+    <path d="M320-200v-560l440 280-440 280Zm80-146 210-134-210-134v268Z" />
+  </svg>
+);
