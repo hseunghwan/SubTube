@@ -1,13 +1,14 @@
 "use client";
 
 import { useEffect, useState } from "react";
+import { saveTheme, type Theme } from "@/lib/theme";
 import { AutoThemeIcon, MoonIcon, SunIcon } from "./Icons";
 
-type Theme = "system" | "light" | "dark";
 const NEXT: Record<Theme, Theme> = { system: "dark", dark: "light", light: "system" };
 const LABEL: Record<Theme, string> = { system: "기기 테마 사용", dark: "어두운 테마", light: "밝은 테마" };
 
-export default function ThemeToggle({ variant = "icon" }: { variant?: "icon" | "guide" }) {
+/** signedIn: 로그인했으면 계정 메뉴 테마, 아니면 로그인 전(⋮ 메뉴) 테마를 바꾼다. */
+export default function ThemeToggle({ variant = "icon", signedIn }: { variant?: "icon" | "menu"; signedIn: boolean }) {
   const [theme, setTheme] = useState<Theme>("system");
 
   useEffect(() => {
@@ -19,26 +20,15 @@ export default function ThemeToggle({ variant = "icon" }: { variant?: "icon" | "
   function cycle() {
     const next = NEXT[theme];
     setTheme(next);
-    try {
-      if (next === "system") {
-        delete document.documentElement.dataset.theme;
-        localStorage.removeItem("theme");
-      } else {
-        document.documentElement.dataset.theme = next;
-        localStorage.setItem("theme", next);
-      }
-    } catch {}
+    saveTheme(next, signedIn);
   }
 
   const Icon = theme === "dark" ? MoonIcon : theme === "light" ? SunIcon : AutoThemeIcon;
-  if (variant === "guide") {
-    // 가이드 하단 항목 모양(YouTube 가이드의 "모양: 기기 테마" 와 같은 자리)
+  if (variant === "menu") {
+    // 계정 메뉴 항목 모양(YouTube 계정 메뉴의 "모양: 기기 테마" 와 같은 자리)
     return (
-      <button className="guide-entry" onClick={cycle} title="클릭해서 변경">
-        <span className="ge-icon">
-          <Icon />
-        </span>
-        <span className="ge-title">테마: {LABEL[theme]}</span>
+      <button className="menu-item" role="menuitem" onClick={cycle} title="클릭해서 변경">
+        <Icon /> <span className="menu-label">테마: {LABEL[theme]}</span>
       </button>
     );
   }

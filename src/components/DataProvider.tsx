@@ -2,6 +2,7 @@
 
 import { createContext, useCallback, useContext, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import { getJson, putJson, type StatusResponse } from "@/lib/client";
+import { syncThemeToSession } from "@/lib/theme";
 import type { Channel, FeedKind, Settings, Video } from "@/lib/types";
 
 type FeedError = { channelId: string; message: string };
@@ -133,6 +134,7 @@ export default function DataProvider({ children }: { children: React.ReactNode }
       const st = await getJson<StatusResponse>("/api/status");
       if (!st.ok) return setFeed({ kind: "error", message: st.message });
       setStatus(st.data);
+      syncThemeToSession(st.data.loggedIn);
       setSettings(st.data.settings);
       if (!st.data.loggedIn) return setFeed({ kind: "login" });
 

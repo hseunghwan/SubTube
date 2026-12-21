@@ -5,6 +5,7 @@ import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { getJson } from "@/lib/client";
+import { syncThemeToSession } from "@/lib/theme";
 import { useData, useInlinePlayback } from "./DataProvider";
 import {
   ChecklistIcon,
@@ -22,6 +23,7 @@ import {
   HistoryIcon,
   GitHubIcon,
   ChevronDownIcon,
+  MoreVertIcon,
 } from "./Icons";
 import { usePlayer } from "./MiniPlayer";
 import ThemeToggle from "./ThemeToggle";
@@ -466,14 +468,27 @@ function AccountButton() {
   const [open, setOpen] = useState(false);
   if (!status) return <span className="avatar-btn" />;
   if (status.mode === "live" && !status.loggedIn) {
+    // YouTube 처럼 로그인 전에는 로그인 버튼 옆 ⋮ 메뉴에서 테마를 고른다(기본은 기기 테마, lib/theme.ts).
+    // 재생 설정은 계정에 저장되니 로그인 뒤 계정 메뉴에만 둔다.
     return (
-      <a className="pill-outline" href="/api/auth/login" data-ga-placement="topbar">
-        <span className="g-circle">G</span> 로그인
-      </a>
+      <div className="account">
+        <button className="icon-btn" onClick={() => setOpen((o) => !o)} aria-label="설정" aria-expanded={open}>
+          <MoreVertIcon />
+        </button>
+        <a className="pill-outline" href="/api/auth/login" data-ga-placement="topbar">
+          <span className="g-circle">G</span> 로그인
+        </a>
+        {open && (
+          <div className="menu" role="menu" onMouseLeave={() => setOpen(false)}>
+            <ThemeToggle variant="menu" signedIn={false} />
+          </div>
+        )}
+      </div>
     );
   }
   async function logout() {
     await fetch("/api/auth/logout", { method: "POST" });
+    syncThemeToSession(false);
     // 화면 상태를 모두 초기화하려고 전체 새로고침한다.
     // eslint-disable-next-line @next/next/no-location-assign-relative-destination
     location.href = "/";
@@ -490,6 +505,7 @@ function AccountButton() {
       alert("연결 해제에 실패했습니다. 잠시 뒤 다시 시도하세요.");
       return;
     }
+    syncThemeToSession(false);
     // eslint-disable-next-line @next/next/no-location-assign-relative-destination
     location.href = "/";
   }
@@ -522,9 +538,40 @@ function AccountButton() {
               <code>.env.local</code>에 OAuth 키를 넣으면 실제 구독으로 전환됩니다.
             </div>
           )}
+          <div className="menu-sep" role="separator" />
+          <PlaybackSettings />
+          <ThemeToggle variant="menu" signedIn />
         </div>
       )}
     </div>
+  );
+}
+
+function PlaybackSettings() {
+  const { settings, updateSettings } = useData();
+  const inlinePlayback = useInlinePlayback();
+  const newTab = settings.playMode === "tab";
+  return (
+    <>
+      <button
+        className="menu-item"
+        role="menuitemcheckbox"
+        aria-checked={newTab}
+        onClick={() => updateSettings({ playMode: newTab ? "embed" : "tab" })}
+      >
+        <NewTabIcon /> <span className="menu-label">새 탭에서 재생</span>
+        <Switch on={newTab} />
+      </button>
+      <button
+        className="menu-item"
+        role="menuitemcheckbox"
+        aria-checked={inlinePlayback}
+        onClick={() => updateSettings({ inlinePlayback: !inlinePlayback })}
+      >
+        <PlayInlineIcon /> <span className="menu-label">피드에서 재생</span>
+        <Switch on={inlinePlayback} />
+      </button>
+    </>
   );
 }
 
@@ -564,8 +611,7 @@ function GuideEntry({
 
 function GuideContent() {
   const pathname = usePathname();
-  const { channels, selected, channelFilter, setChannelFilter, settings, updateSettings } = useData();
-  const inlinePlayback = useInlinePlayback();
+  const { channels, selected, channelFilter, setChannelFilter } = useData();
   const subs = channels.filter((c) => selected.includes(c.id));
   const [expanded, setExpanded] = useState(false);
   const shown = expanded ? subs : subs.slice(0, 7);
@@ -609,28 +655,6 @@ function GuideContent() {
           />
         )}
         {subs.length === 0 && <p className="guide-note">아직 고른 채널이 없습니다.</p>}
-      </section>
-
-      <section className="guide-section">
-        <h3 className="guide-section-title static">설정</h3>
-        <GuideEntry
-          icon={<NewTabIcon />}
-          label="새 탭에서 재생"
-          active={settings.playMode === "tab"}
-          onClick={() => updateSettings({ playMode: settings.playMode === "tab" ? "embed" : "tab" })}
-          trailing={<Switch on={settings.playMode === "tab"} />}
-        />
-      </section>
-
-      <section className="guide-section">
-        <GuideEntry
-          icon={<PlayInlineIcon />}
-          label="피드에서 재생"
-          active={inlinePlayback}
-          onClick={() => updateSettings({ inlinePlayback: !inlinePlayback })}
-          trailing={<Switch on={inlinePlayback} />}
-        />
-        <ThemeToggle variant="guide" />
       </section>
 
       <footer className="guide-footer">
