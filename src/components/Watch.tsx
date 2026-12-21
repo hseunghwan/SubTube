@@ -8,8 +8,12 @@ import { MOCK_PLAYBACK_VIDEO_ID } from "@/lib/mock";
 import { useData } from "./DataProvider";
 import { NewTabIcon } from "./Icons";
 import { usePlayer, usePullToCollapse } from "./MiniPlayer";
+import Thumbnail from "./Thumbnail";
 import { ThumbBadge } from "./VideoCard";
 import WatchActions, { PinnedComment, WatchMeta, useRating } from "./WatchActions";
+
+// globals.css .compact-thumb: 1016px 이하 168px, 그 위 248px.
+const COMPACT_SIZES = "auto, (max-width: 1016px) 168px, 248px";
 
 export default function Watch({ id, start }: { id: string | null; start?: number }) {
   const { feed, channels, status, settings } = useData();
@@ -117,7 +121,7 @@ export default function Watch({ id, start }: { id: string | null; start?: number
         {upNext.slice(0, 40).map((v) => (
           <Link key={v.id} href={`/watch?v=${v.id}`} className="compact">
             <div className="compact-thumb">
-              <img src={v.thumbnail} alt="" loading="lazy" />
+              <Thumbnail src={v.thumbnail} sizes={COMPACT_SIZES} />
               <ThumbBadge video={v} />
             </div>
             <div className="compact-meta">
