@@ -58,6 +58,8 @@
   "format.views.one": "{n} lượt xem",
   "format.views.other": "{n} lượt xem",
   "guide.channels": "Kênh đã chọn",
+  "guide.collapseChannels": "Thu gọn kênh đã chọn",
+  "guide.expandChannels": "Mở rộng kênh đã chọn",
   "guide.feed": "Nguồn cấp dữ liệu",
   "guide.manage": "Quản lý",
   "guide.noChannels": "Hãy chọn các kênh sẽ hiển thị trong nguồn cấp dữ liệu.",

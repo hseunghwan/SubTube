@@ -3,7 +3,7 @@
 /* eslint-disable @next/next/no-img-element -- 채널 아바타는 원본 URL을 그대로 쓴다 */
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
-import { useEffect, useMemo, useRef, useState } from "react";
+import { useEffect, useId, useMemo, useRef, useState } from "react";
 import { getJson } from "@/lib/client";
 import { syncThemeToSession } from "@/lib/theme";
 import { t as tPlain, useT } from "@/lib/i18n";
@@ -620,6 +620,9 @@ function GuideContent() {
   const { channels, selected, channelFilter, setChannelFilter } = useData();
   const subs = channels.filter((c) => selected.includes(c.id));
   const [expanded, setExpanded] = useState(false);
+  // 데스크톱 사이드바에서 YouTube '구독' 묶음처럼 채널 목록을 접고 펼친다(모바일 드로어에서는 접기 버튼을 숨긴다).
+  const [open, setOpen] = useState(true);
+  const treeId = useId();
   const shown = expanded ? subs : subs.slice(0, 7);
   const t = useT();
 
@@ -636,31 +639,52 @@ function GuideContent() {
       </section>
 
       <section className="guide-section">
-        <Link
-          href="/channels"
-          className={`guide-section-title${pathname === "/channels" ? " active" : ""}`}
-          title={t("guide.manage")}
-        >
-          {t("guide.channels")} <ChevronRight size={20} />
-          <span className="guide-section-action">{t("guide.manage")}</span>
-        </Link>
-        {shown.map((c) => (
-          <GuideEntry
-            key={c.id}
-            href="/"
-            active={pathname === "/" && channelFilter === c.id}
-            onClick={() => setChannelFilter(c.id)}
-            icon={c.thumbnail ? <img className="ge-avatar" src={c.thumbnail} alt="" /> : <span className="ge-avatar" />}
-            label={c.title}
-          />
-        ))}
-        {subs.length > 7 && (
-          <GuideEntry
-            onClick={() => setExpanded((e) => !e)}
-            icon={<span className={`chev${expanded ? " up" : ""}`}><ChevronRight /></span>}
-            label={expanded ? t("guide.showLess") : t("guide.showMore", { n: subs.length - 7 })}
-          />
-        )}
+        <div className="guide-section-head">
+          <Link
+            href="/channels"
+            className={`guide-section-title${pathname === "/channels" ? " active" : ""}`}
+            title={t("guide.manage")}
+          >
+            <span className="ge-icon gst-icon" aria-hidden>
+              <ChecklistIcon />
+            </span>
+            <span className="gst-label">{t("guide.channels")}</span>
+            <span className="gst-chev" aria-hidden>
+              <ChevronRight size={20} />
+            </span>
+            <span className="guide-section-action">{t("guide.manage")}</span>
+          </Link>
+          <button
+            className="guide-collapse"
+            onClick={() => setOpen((o) => !o)}
+            aria-expanded={open}
+            aria-controls={treeId}
+            aria-label={open ? t("guide.collapseChannels") : t("guide.expandChannels")}
+          >
+            <ChevronDownIcon />
+          </button>
+        </div>
+        <div id={treeId} className={`guide-tree${open ? "" : " collapsed"}`}>
+          <div className="guide-tree-items">
+            {shown.map((c) => (
+              <GuideEntry
+                key={c.id}
+                href="/"
+                active={pathname === "/" && channelFilter === c.id}
+                onClick={() => setChannelFilter(c.id)}
+                icon={c.thumbnail ? <img className="ge-avatar" src={c.thumbnail} alt="" /> : <span className="ge-avatar" />}
+                label={c.title}
+              />
+            ))}
+            {subs.length > 7 && (
+              <GuideEntry
+                onClick={() => setExpanded((e) => !e)}
+                icon={<span className={`chev${expanded ? " up" : ""}`}><ChevronRight /></span>}
+                label={expanded ? t("guide.showLess") : t("guide.showMore", { n: subs.length - 7 })}
+              />
+            )}
+          </div>
+        </div>
         {subs.length === 0 && <p className="guide-note">{t("guide.noChannels")}</p>}
       </section>
 
@@ -694,11 +718,16 @@ function MiniGuide() {
   const t = useT();
   return (
     <>
-      <Link href="/" className={`mini-entry${pathname === "/" ? " active" : ""}`} onClick={() => setChannelFilter(null)}>
+      <Link
+        href="/"
+        className={`mini-entry${pathname === "/" ? " active" : ""}`}
+        onClick={() => setChannelFilter(null)}
+        title={t("guide.feed")}
+      >
         <HomeIcon filled={pathname === "/"} />
         <span>{t("guide.feed")}</span>
       </Link>
-      <Link href="/channels" className={`mini-entry${pathname === "/channels" ? " active" : ""}`}>
+      <Link href="/channels" className={`mini-entry${pathname === "/channels" ? " active" : ""}`} title={t("mini.channels")}>
         <ChecklistIcon />
         <span>{t("mini.channels")}</span>
       </Link>

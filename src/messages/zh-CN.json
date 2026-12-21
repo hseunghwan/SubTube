@@ -58,6 +58,8 @@
   "format.views.one": "{n}次观看",
   "format.views.other": "{n}次观看",
   "guide.channels": "已选频道",
+  "guide.collapseChannels": "收起已选频道",
+  "guide.expandChannels": "展开已选频道",
   "guide.feed": "动态",
   "guide.manage": "管理",
   "guide.noChannels": "请选择要在动态中显示的频道。",

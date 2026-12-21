@@ -58,6 +58,8 @@
   "format.views.one": "{n} Aufruf",
   "format.views.other": "{n} Aufrufe",
   "guide.channels": "Ausgewählte Kanäle",
+  "guide.collapseChannels": "Ausgewählte Kanäle einklappen",
+  "guide.expandChannels": "Ausgewählte Kanäle ausklappen",
   "guide.feed": "Feed",
   "guide.manage": "Verwalten",
   "guide.noChannels": "Wähle die Kanäle aus, die in deinem Feed erscheinen sollen.",
