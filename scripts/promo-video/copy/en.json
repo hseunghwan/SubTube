@@ -1,0 +1,11 @@
+{
+  "lang": "en",
+  "font": "\"SF Pro Display\", \"Helvetica Neue\", sans-serif",
+  "problem": ["Tired of an algorithm", "picking what you watch?"],
+  "noise": ["Recommended", "Trending", "Shorts", "For you", "Autoplay", "Popular now"],
+  "solution": ["Only the channels you pick.", "Newest first."],
+  "pick": { "title": ["Pick channels from", "your subscriptions."], "sub": "Keep your subscriptions. No second account." },
+  "feed": { "title": ["A feed with", "no recommendations."], "sub": "Shorts hidden by default. Muted previews play inline." },
+  "watch": { "title": ["Tap to play.", "Keep watching small."], "sub": "Go back and the mini player keeps playing." },
+  "end": { "tagline": "New videos from only the subscriptions you pick. No recommendations.", "cta": "Coming to Google Play", "note": "Open source · Apache 2.0" }
+}

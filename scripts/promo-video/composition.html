@@ -1,0 +1,94 @@
+<!doctype html>
+<!-- SubTube 홍보 영상 한 프레임을 그리는 페이지. render.mjs 가 window.setup() 후 window.seek(t) 를 프레임마다 부른다.
+     애니메이션은 CSS transition 없이 t(초)로만 계산해서 같은 t 는 언제나 같은 그림이 된다. -->
+<html>
+<head>
+<meta charset="utf-8">
+<style>
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  html, body { width: var(--w); height: var(--h); overflow: hidden; background: #0a0a0a; }
+  body { font-family: var(--font); color: #fff; -webkit-font-smoothing: antialiased; }
+  #stage { position: relative; width: var(--w); height: var(--h); overflow: hidden;
+    background: radial-gradient(1200px 900px at 0% 100%, rgba(255,0,51,.16), transparent 60%),
+                radial-gradient(900px 700px at 100% 0%, rgba(255,255,255,.05), transparent 60%), #0a0a0a; }
+  .abs { position: absolute; }
+
+  /* 위쪽 작은 로고와 앱 이름 */
+  #brand { display: flex; align-items: center; gap: 18px; font-weight: 800; font-size: 44px; letter-spacing: -.5px;
+    font-family: "SF Pro Display", "Helvetica Neue", sans-serif; }
+  #brand img { height: 46px; }
+
+  /* 장면마다 헤드라인 한 벌 */
+  .copy { will-change: transform, opacity; }
+  .copy .l1, .copy .l2 { display: block; font-weight: 800; white-space: nowrap; line-height: 1.12; letter-spacing: -0.02em; }
+  .copy .l2 { color: #8d8d93; }
+  .copy .sub { text-wrap: balance; word-break: keep-all; margin-top: 34px; font-size: 34px; line-height: 1.4; color: #c7c7cc; font-weight: 500; }
+
+  /* 알고리즘 잡음 카드 */
+  #noise { inset: 0; }
+  .nc { position: absolute; width: 300px; border-radius: 18px; overflow: hidden; background: #181818; }
+  .nc .th { height: 168px; position: relative; }
+  .nc .th::after { content: "▶"; position: absolute; left: 50%; top: 50%; transform: translate(-50%, -50%); font-size: 38px; color: rgba(255,255,255,.55); }
+  .nc .bar { height: 14px; border-radius: 7px; background: #2c2c2e; margin: 14px 16px 0; }
+  .nc .bar.s { width: 55%; height: 11px; margin-bottom: 16px; background: #242426; }
+  .nc .tag { position: absolute; left: 12px; top: 12px; z-index: 1; padding: 7px 14px; border-radius: 999px; font-size: 22px; font-weight: 700; white-space: nowrap; }
+  #veil { inset: 0; }
+  /* 해결 장면: 고른 채널만 가지런히 */
+  .cl { position: absolute; display: flex; align-items: center; gap: 26px; padding: 22px 28px; border-radius: 26px; background: #161618; box-shadow: 0 0 0 1px #262628; }
+  .cl .av { width: 76px; height: 76px; border-radius: 50%; flex: none; }
+  .cl .tx { flex: 1; }
+  .cl .tx i { display: block; height: 18px; border-radius: 9px; background: #3a3a3c; }
+  .cl .tx i + i { margin-top: 14px; width: 45%; height: 14px; background: #2a2a2c; }
+  .cl .ck { width: 52px; height: 52px; border-radius: 14px; background: #FF0033; flex: none; display: grid; place-items: center; }
+  .cl .ck svg { width: 34px; }
+
+  /* 휴대폰 */
+  #phone { border-radius: 70px; background: #111; padding: 14px;
+    box-shadow: 0 0 0 2px #3a3a3c, 0 0 0 7px #1b1b1d, 0 0 0 9px #2c2c2e, 0 40px 120px rgba(0,0,0,.7); }
+  #screen { position: relative; overflow: hidden; border-radius: 56px; background: #0f0f0f; }
+  #status { height: var(--sb); display: flex; align-items: center; justify-content: space-between; padding: 0 34px 0 40px;
+    font: 600 calc(var(--sb) * .42) "SF Pro Text", "Helvetica Neue", sans-serif; color: #fff; background: #0f0f0f; }
+  #status .r { display: flex; gap: 8px; align-items: center; }
+  #status .bat { width: 30px; height: 14px; border: 2px solid #fff; border-radius: 4px; position: relative; }
+  #status .bat::after { content: ""; position: absolute; inset: 2px; right: 6px; background: #fff; border-radius: 1px; }
+  #status .sig { display: flex; gap: 3px; align-items: flex-end; height: 14px; }
+  #status .sig i { width: 4px; background: #fff; border-radius: 1px; }
+  #cam { left: 50%; top: calc(var(--sb) * .5); width: 26px; height: 26px; margin: -13px 0 0 -13px; border-radius: 50%; background: #050505; box-shadow: 0 0 0 2px #1a1a1a; }
+  #app { position: relative; }
+  #app img { position: absolute; left: 0; top: 0; width: 100%; height: 100%; object-fit: cover; object-position: top; }
+
+  /* 끝 화면 */
+  #end { inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; text-align: center; }
+  #end .logo { display: flex; align-items: center; gap: 30px; font: 800 120px "SF Pro Display", "Helvetica Neue", sans-serif; letter-spacing: -2px; }
+  #end .logo img { height: 118px; }
+  #end .tagline { text-wrap: balance; word-break: keep-all; margin-top: 40px; font-size: 44px; font-weight: 700; color: #e5e5ea; max-width: 82%; line-height: 1.35; }
+  #end .cta { margin-top: 56px; display: inline-flex; align-items: center; gap: 18px; padding: 22px 44px; border-radius: 999px;
+    background: #FF0033; font-size: 40px; font-weight: 800; }
+  #end .cta svg { height: 38px; }
+  #end .note { margin-top: 34px; font-size: 28px; color: #8d8d93; font-weight: 500; }
+</style>
+</head>
+<body>
+<div id="stage">
+  <div id="noise" class="abs"></div>
+  <div id="veil" class="abs"></div>
+  <div id="clean" class="abs"></div>
+  <div id="brand" class="abs"><img src="../../public/icons/logo-mark.svg" alt=""><span>SubTube</span></div>
+  <div id="copies"></div>
+  <div id="phone" class="abs">
+    <div id="screen">
+      <div id="status"><span>9:41</span><span class="r"><span class="sig"><i style="height:5px"></i><i style="height:8px"></i><i style="height:11px"></i><i style="height:14px"></i></span><span class="bat"></span></span></div>
+      <div id="cam" class="abs"></div>
+      <div id="app"><img id="imgA" alt=""><img id="imgB" alt=""></div>
+    </div>
+  </div>
+  <div id="end" class="abs">
+    <div class="logo"><img src="../../public/icons/logo-mark.svg" alt=""><span>SubTube</span></div>
+    <div class="tagline"></div>
+    <div class="cta"><svg viewBox="0 0 24 24"><path fill="#fff" d="M8 5v14l11-7z"/></svg><span></span></div>
+    <div class="note"></div>
+  </div>
+</div>
+<script src="timeline.js"></script>
+</body>
+</html>
