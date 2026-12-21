@@ -394,8 +394,6 @@ code {
 
 .account {
   position: relative;
-  display: flex;
-  align-items: center;
 }
 
 .avatar-btn {

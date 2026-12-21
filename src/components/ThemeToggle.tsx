@@ -1,9 +1,9 @@
 "use client";
 
 import { useEffect, useState } from "react";
+import { saveTheme, type Theme } from "@/lib/theme";
 import { AutoThemeIcon, MoonIcon, SunIcon } from "./Icons";
 
-type Theme = "system" | "light" | "dark";
 const NEXT: Record<Theme, Theme> = { system: "dark", dark: "light", light: "system" };
 const LABEL: Record<Theme, string> = { system: "기기 테마 사용", dark: "어두운 테마", light: "밝은 테마" };
 
@@ -19,15 +19,7 @@ export default function ThemeToggle({ variant = "icon" }: { variant?: "icon" | "
   function cycle() {
     const next = NEXT[theme];
     setTheme(next);
-    try {
-      if (next === "system") {
-        delete document.documentElement.dataset.theme;
-        localStorage.removeItem("theme");
-      } else {
-        document.documentElement.dataset.theme = next;
-        localStorage.setItem("theme", next);
-      }
-    } catch {}
+    saveTheme(next);
   }
 
   const Icon = theme === "dark" ? MoonIcon : theme === "light" ? SunIcon : AutoThemeIcon;

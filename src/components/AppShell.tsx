@@ -5,6 +5,7 @@ import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { getJson } from "@/lib/client";
+import { syncThemeToSession } from "@/lib/theme";
 import { useData, useInlinePlayback } from "./DataProvider";
 import {
   ChecklistIcon,
@@ -22,7 +23,6 @@ import {
   HistoryIcon,
   GitHubIcon,
   ChevronDownIcon,
-  MoreVertIcon,
 } from "./Icons";
 import { usePlayer } from "./MiniPlayer";
 import ThemeToggle from "./ThemeToggle";
@@ -467,25 +467,16 @@ function AccountButton() {
   const [open, setOpen] = useState(false);
   if (!status) return <span className="avatar-btn" />;
   if (status.mode === "live" && !status.loggedIn) {
-    // YouTube 처럼 로그인 전에는 로그인 버튼 옆 ⋮ 메뉴에서 테마를 고른다. 재생 설정은 계정에 저장되니 로그인 뒤에만 보인다.
+    // 로그인 전에는 테마를 고를 수 없고 기기 테마를 따른다(lib/theme.ts).
     return (
-      <div className="account">
-        <button className="icon-btn" onClick={() => setOpen((o) => !o)} aria-label="설정" aria-expanded={open}>
-          <MoreVertIcon />
-        </button>
-        <a className="pill-outline" href="/api/auth/login" data-ga-placement="topbar">
-          <span className="g-circle">G</span> 로그인
-        </a>
-        {open && (
-          <div className="menu" role="menu" onMouseLeave={() => setOpen(false)}>
-            <ThemeToggle variant="menu" />
-          </div>
-        )}
-      </div>
+      <a className="pill-outline" href="/api/auth/login" data-ga-placement="topbar">
+        <span className="g-circle">G</span> 로그인
+      </a>
     );
   }
   async function logout() {
     await fetch("/api/auth/logout", { method: "POST" });
+    syncThemeToSession(false);
     // 화면 상태를 모두 초기화하려고 전체 새로고침한다.
     // eslint-disable-next-line @next/next/no-location-assign-relative-destination
     location.href = "/";
@@ -502,6 +493,7 @@ function AccountButton() {
       alert("연결 해제에 실패했습니다. 잠시 뒤 다시 시도하세요.");
       return;
     }
+    syncThemeToSession(false);
     // eslint-disable-next-line @next/next/no-location-assign-relative-destination
     location.href = "/";
   }
