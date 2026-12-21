@@ -3,7 +3,7 @@
     <string name="app_name" translatable="false">SubTube</string>
     <string name="action_play">Play</string>
     <string name="action_pause">Pause</string>
-    <string name="login_failed">Couldn\'t sign in (%1$s)</string>
-    <string name="login_cancelled">Sign-in wasn\'t completed. Please try again</string>
-    <string name="no_browser">No app can open this link</string>
+    <string name="login_failed">Couldn\'t sign in. Please try again.</string>
+    <string name="login_cancelled">Sign-in wasn\'t completed. Please try again.</string>
+    <string name="no_browser">Can\'t open the link. Check that you have a web browser you can use.</string>
 </resources>

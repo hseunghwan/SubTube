@@ -1,7 +1,7 @@
 <resources>
     <string name="action_play">Assistir</string>
     <string name="action_pause">Pausar</string>
-    <string name="login_failed">Não foi possível fazer login (%1$s)</string>
-    <string name="login_cancelled">O login não foi concluído. Tente novamente</string>
-    <string name="no_browser">Nenhum app pode abrir este link</string>
+    <string name="login_failed">Não foi possível fazer login. Tente novamente.</string>
+    <string name="login_cancelled">O login não foi concluído. Tente novamente.</string>
+    <string name="no_browser">Não é possível abrir o link. Verifique se há um navegador da Web disponível.</string>
 </resources>

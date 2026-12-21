@@ -1,7 +1,7 @@
 <resources>
     <string name="action_play">Phát</string>
     <string name="action_pause">Tạm dừng</string>
-    <string name="login_failed">Không thể đăng nhập (%1$s)</string>
-    <string name="login_cancelled">Chưa đăng nhập xong. Vui lòng thử lại</string>
-    <string name="no_browser">Không có ứng dụng nào mở được đường liên kết này</string>
+    <string name="login_failed">Không thể đăng nhập. Vui lòng thử lại.</string>
+    <string name="login_cancelled">Chưa đăng nhập xong. Vui lòng thử lại.</string>
+    <string name="no_browser">Không thể mở đường liên kết. Hãy kiểm tra xem thiết bị có trình duyệt web dùng được không.</string>
 </resources>
