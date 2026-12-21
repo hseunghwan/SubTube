@@ -39,7 +39,7 @@ export type StoreData = {
   milestones?: Milestone[];
 };
 
-const DEFAULTS: StoreData = { extraChannels: [], selected: [], settings: { hideShorts: true, playMode: "embed" } };
+const DEFAULTS: StoreData = { extraChannels: [], selected: [], settings: { playMode: "embed" } };
 
 /** 저장소 키: 목업은 "mock", 실제 모드는 Google 계정 sub. 사용자마다 파일을 나눈다. */
 export type StoreKey = string;
@@ -70,13 +70,16 @@ async function readFile(file: string, aad: StoreKey): Promise<{ data: StoreData;
     return null;
   }
   const { data: parsed, plaintext } = decodeRecord<Partial<StoreData>>(raw, vaultKey(), aad);
+  const settings: Settings & { hideShorts?: unknown } = { ...DEFAULTS.settings, ...parsed.settings };
+  // 없앤 'Shorts 숨기기' 설정. 읽을 때 버리므로 다음에 저장할 때 파일에서도 빠진다.
+  delete settings.hideShorts;
   return {
     plaintext,
     data: {
       ...DEFAULTS,
       ...parsed,
       extraChannels: Array.isArray(parsed.extraChannels) ? parsed.extraChannels : [],
-      settings: { ...DEFAULTS.settings, ...parsed.settings },
+      settings,
     },
   };
 }

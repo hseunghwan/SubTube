@@ -95,20 +95,18 @@ export type FeedQuery = {
   cursor?: string | null;
   limit?: number;
   kind: FeedKind;
-  hideShorts: boolean;
   force: boolean;
 };
 
-function prefixesFor(kind: FeedKind, hideShorts: boolean): Prefix[] {
+function prefixesFor(kind: FeedKind): Prefix[] {
   if (kind === "video") return ["UULF"];
   if (kind === "short") return ["UUSH"];
   if (kind === "live") return ["UULV"];
-  return hideShorts ? ["UULF", "UULV"] : ALL_PREFIXES;
+  return ALL_PREFIXES;
 }
 
-function matches(v: Video, kind: FeedKind, hideShorts: boolean): boolean {
+function matches(v: Video, kind: FeedKind): boolean {
   if (kind === "short") return v.isShort;
-  if (hideShorts && v.isShort) return false;
   if (kind === "video") return !v.isShort && !v.isLiveContent;
   if (kind === "live") return !!v.isLiveContent;
   return true;
@@ -308,7 +306,7 @@ export async function getFeedPage(key: StoreKey, channelIds: string[], q: FeedQu
   const errors: FeedError[] = [];
   const limit = Math.min(Math.max(q.limit ?? PAGE_SIZE, 1), 60);
   const cursor = q.cursor || null;
-  const prefixes = prefixesFor(q.kind, q.hideShorts);
+  const prefixes = prefixesFor(q.kind);
 
   await mapLimit(channelIds, 8, async (id) => {
     try {
@@ -345,7 +343,7 @@ export async function getFeedPage(key: StoreKey, channelIds: string[], q: FeedQu
       if (!chunk.length) break;
       await ensureDetails(key, chunk, errors, usage);
       for (const v of chunk) {
-        if (!matches(v, q.kind, q.hideShorts)) continue;
+        if (!matches(v, q.kind)) continue;
         page.push(v);
         if (page.length === limit) break;
       }
@@ -356,7 +354,7 @@ export async function getFeedPage(key: StoreKey, channelIds: string[], q: FeedQu
       const last = page.at(-1);
       usage.uploads = calls;
       console.log(
-        `[feed] channels=${channelIds.length} kind=${q.kind} hideShorts=${q.hideShorts} ` +
+        `[feed] channels=${channelIds.length} kind=${q.kind} ` +
           `cursor=${cursor ? cursor.slice(0, 10) : "-"} videos=${page.length} last=${last?.publishedAt.slice(0, 10) ?? "-"} ` +
           `quota=playlistItems:${usage.uploads}+videos:${usage.details} ${Date.now() - t0}ms`,
       );

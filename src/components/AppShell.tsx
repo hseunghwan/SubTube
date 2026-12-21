@@ -18,7 +18,6 @@ import {
   PlayInlineIcon,
   RefreshIcon,
   SearchIcon,
-  ShortsOffIcon,
   ArrowLeftIcon,
   ArrowUpLeftIcon,
   HistoryIcon,
@@ -626,13 +625,6 @@ function GuideContent() {
 
       <section className="guide-section">
         <h3 className="guide-section-title static">설정</h3>
-        <GuideEntry
-          icon={<ShortsOffIcon />}
-          label="Shorts 숨기기"
-          active={settings.hideShorts}
-          onClick={() => updateSettings({ hideShorts: !settings.hideShorts })}
-          trailing={<Switch on={settings.hideShorts} />}
-        />
         <GuideEntry
           icon={<NewTabIcon />}
           label="새 탭에서 재생"

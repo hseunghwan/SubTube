@@ -4,7 +4,7 @@ import { getSession } from "@/lib/session";
 import { MOCK_KEY, loadStore, updateStore, type StoreKey } from "@/lib/store";
 import type { AuthStatus, Settings } from "@/lib/types";
 
-const DEFAULT_SETTINGS: Settings = { hideShorts: true, playMode: "embed" };
+const DEFAULT_SETTINGS: Settings = { playMode: "embed" };
 const PICTURE_TTL_MS = 7 * 24 * 60 * 60 * 1000;
 
 /** 아바타는 사용자 파일에 캐시하고 7일마다 새로 받는다. 실패해도 상태 응답은 막지 않는다. */

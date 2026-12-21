@@ -16,7 +16,7 @@ import WatchActions, { PinnedComment, WatchMeta, useRating } from "./WatchAction
 const COMPACT_SIZES = "auto, (max-width: 1016px) 168px, 248px";
 
 export default function Watch({ id, start }: { id: string | null; start?: number }) {
-  const { feed, channels, status, settings } = useData();
+  const { feed, channels, status } = useData();
   const [expanded, setExpanded] = useState(false);
   const [onlyChannel, setOnlyChannel] = useState(false);
   const videos = useMemo(() => (feed.kind === "ready" ? feed.videos : []), [feed]);
@@ -39,10 +39,9 @@ export default function Watch({ id, start }: { id: string | null; start?: number
       videos.filter(
         (v) =>
           v.id !== id &&
-          (!settings.hideShorts || !v.isShort) &&
           (!onlyChannel || v.channelId === video?.channelId),
       ),
-    [videos, id, settings.hideShorts, onlyChannel, video?.channelId],
+    [videos, id, onlyChannel, video?.channelId],
   );
 
   const metaTitle = video?.title ?? (feed.kind === "loading" ? "" : "피드에 없는 영상");
