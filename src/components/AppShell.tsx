@@ -131,7 +131,7 @@ function Masthead({ onMenu }: { onMenu: () => void }) {
   const inputRef = useRef<HTMLInputElement>(null);
   const t = useT();
 
-  // 검색어가 바뀌면(주소의 ?q= 복원, 다른 곳에서 지움) 입력칸도 맞춘다.
+  // 검색어가 바뀌면(탭 저장소에서 복원, 다른 곳에서 지움) 입력칸도 맞춘다.
   useEffect(() => {
     // eslint-disable-next-line react-hooks/set-state-in-effect -- 외부 검색어와 입력칸 동기화
     setDraft(query);
@@ -147,7 +147,8 @@ function Masthead({ onMenu }: { onMenu: () => void }) {
     inputRef.current?.blur();
     setFocused(false);
     setOverlay(false);
-    if (pathname !== "/") router.push(q ? `/?q=${encodeURIComponent(q)}` : "/");
+    // 검색어는 주소에 싣지 않는다(DataProvider 의 setQuery 참고). 결과는 피드 자리에 보인다.
+    if (pathname !== "/") router.push("/");
   }
 
   function openOverlay() {

@@ -26,6 +26,26 @@ export const config = {
   ) as ReadonlySet<QuotaOption>,
 };
 
+const num = (name: string, fallback: number) => {
+  const n = Number(process.env[name]);
+  return Number.isFinite(n) && n > 0 ? n : fallback;
+};
+
+/**
+ * 서버 검색 색인 백필(lib/backfill.ts). 값의 근거는 docs/self-hosting.md 의 "Search".
+ * - quotaDailyLimit: Google Cloud 프로젝트의 YouTube Data API 하루 한도(기본 10,000).
+ * - dailyUnits: 하루 백필 예산. 기본은 한도의 30%(3,000 unit = 영상 15만 개 분량).
+ * - stopAtTotal: 프로젝트 전체 사용량이 한도의 80%에 닿으면 백필을 멈춰 사용자 요청 몫을 남긴다.
+ * - channelCap: 채널·종류(일반·Shorts·라이브)마다 받는 최근 영상 수(기본 2,000 = 40 unit).
+ */
+const quotaDailyLimit = num("SUBTUBE_QUOTA_DAILY_LIMIT", 10_000);
+export const searchConfig = {
+  quotaDailyLimit,
+  dailyUnits: num("SUBTUBE_SEARCH_BACKFILL_UNITS", Math.round(quotaDailyLimit * 0.3)),
+  stopAtTotal: Math.round(quotaDailyLimit * 0.8),
+  channelCap: num("SUBTUBE_SEARCH_CHANNEL_CAP", 2_000),
+};
+
 export const redirectUri = `${config.baseUrl}/api/auth/callback`;
 
 export function isMockMode(): boolean {

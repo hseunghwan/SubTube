@@ -70,3 +70,53 @@ export function mockVideos(channelIds: string[]): Video[] {
   });
   return out;
 }
+
+/** 목업 백필용 '옛 영상' 수(채널마다). 채널 상한·하루 예산 동작을 보려고 50개 단위 몇 쪽이 되게 한다. */
+const MOCK_OLD_VIDEOS = 130;
+const MOCK_OLD_SHORTS = 20;
+
+export class MockNotFoundError extends Error {}
+
+/**
+ * 목업 업로드 재생목록(백필 시뮬레이션). 최근 영상(mockVideos)에 이어 몇 달~몇 년 전 영상을 50개씩 준다.
+ * 옛 영상 설명에만 '부록'(일부)과 '강의 노트'가 들어 있어 설명 검색을 확인할 수 있다. 라이브는 없어서 404 와 같게 던진다.
+ */
+export function mockUploadsPage(channelId: string, kind: "video" | "short" | "live", pageToken?: string): { videos: Video[]; nextPageToken?: string } {
+  const ci = CHANNELS.findIndex(([id]) => id === channelId);
+  if (ci < 0 || kind === "live") throw new MockNotFoundError();
+  const [, title] = CHANNELS[ci];
+  const recent = mockVideos([channelId]).filter((v) => (kind === "short") === v.isShort);
+  const n = kind === "short" ? MOCK_OLD_SHORTS : MOCK_OLD_VIDEOS;
+  const now = Date.now();
+  const old = Array.from({ length: n }, (_, i): Video => {
+    const at = new Date(now - (40 + i * 11 + ci) * 86_400_000);
+    const seed = ci * 11 + i * 5;
+    const year = at.getUTCFullYear();
+    return {
+      id: `${channelId}-${kind}-old-${i}`,
+      channelId,
+      channelTitle: title,
+      title:
+        kind === "short"
+          ? `${SUBJECTS[seed % SUBJECTS.length]} 한 컷 #shorts`
+          : `[${year}] ${TOPICS[seed % TOPICS.length]} ${SUBJECTS[(seed + 2) % SUBJECTS.length]} ${i + 1}편`,
+      publishedAt: at.toISOString(),
+      thumbnail: thumb(CHANNELS[ci][2], i),
+      isShort: kind === "short",
+      description: `${title} 채널의 ${year}년 강의 노트입니다.${i % 10 === 0 ? " 부록 자료는 고정 댓글에 있어요." : ""}`,
+    };
+  });
+  const all = [...recent, ...old];
+  const start = Number(pageToken ?? 0) || 0;
+  return { videos: all.slice(start, start + 50), nextPageToken: start + 50 < all.length ? String(start + 50) : undefined };
+}
+
+/** 목업 영상의 조회수·길이·썸네일(영상 ID 로 정한다). 최근 영상은 mockVideos 와 같은 값이다. */
+export function mockDetails(id: string, channelId: string, isShort: boolean): Pick<Video, "views" | "durationSec" | "thumbnail"> {
+  const recent = mockVideos([channelId]).find((v) => v.id === id);
+  if (recent) return { views: recent.views, durationSec: recent.durationSec, thumbnail: recent.thumbnail };
+  let h = 0;
+  for (const c of id) h = (h * 31 + c.charCodeAt(0)) >>> 0;
+  const hue = CHANNELS.find(([cid]) => cid === channelId)?.[2] ?? 0;
+  return { views: (h % 900_000) + 1200, durationSec: isShort ? 20 + (h % 40) : 180 + (h % 3000), thumbnail: thumb(hue, h % 17) };
+}

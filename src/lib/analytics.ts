@@ -43,6 +43,9 @@ export function gtagInit(): string {
     `var s=navigator.userAgent.indexOf(${JSON.stringify(ANDROID_UA_MARKER)})>=0?"android_app":`,
     `(matchMedia("(display-mode: standalone)").matches||navigator.standalone===true)?"pwa":"browser";`,
     'gtag("set","user_properties",{app_surface:s})})();',
+    // 예전 검색 주소(/?q=)로 들어오면 첫 page_view 전에 검색어를 주소에서 빼서 탭 저장소로 옮긴다(DataProvider 가 읽는다).
+    'try{var u=new URL(location.href),q=u.searchParams.get("q");if(q!==null){sessionStorage.setItem("q",q);' +
+      'u.searchParams.delete("q");history.replaceState(history.state,"",u)}}catch(e){}',
     `gtag("config",${JSON.stringify(GA_ID)});`,
   ].join("");
 }
