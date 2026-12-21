@@ -12,6 +12,8 @@ const eslintConfig = defineConfig([
     "out/**",
     "build/**",
     "next-env.d.ts",
+    // npm run build 가 묶은 서버 파일(scripts/build-server.mjs)
+    "dist/**",
   ]),
 ]);
 

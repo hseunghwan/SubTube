@@ -117,6 +117,9 @@ backup timer; [deploy/linux/README.md](../deploy/linux/README.md) walks through 
 | `SUBTUBE_SESSION_SECRET` | (empty) | Key for signing session cookies. If empty, a random key is generated in `<data dir>/.session-secret`. |
 | `SUBTUBE_TOKEN_KEY` | (empty) | 32-byte key (base64 or hex, e.g. `openssl rand -base64 32`) that encrypts OAuth tokens in user files with AES-256-GCM. If empty, a random key is generated in `<data dir>/.token-key`. Losing the key signs every user out. |
 | `SUBTUBE_MOCK` | (unset) | `1` forces mock mode. |
+| `SUBTUBE_QUOTA_DAILY_LIMIT` | `10000` | Daily YouTube Data API quota of your Google Cloud project. Search backfill stops when the whole project has used 80% of it. |
+| `SUBTUBE_SEARCH_BACKFILL_UNITS` | 30% of the daily limit | Units per day that the search backfill may spend. See [Search](#search). |
+| `SUBTUBE_SEARCH_CHANNEL_CAP` | `2000` | Newest videos kept per channel and kind (videos, Shorts, live) in the search index. |
 | `NEXT_PUBLIC_SENTRY_DSN` | (empty: off) | Sentry DSN for error reports from the browser and the server. Read at build time. Always off in `npm run dev`. |
 | `SENTRY_AUTH_TOKEN` | (empty) | Build only: Sentry org auth token for uploading source maps. Keep it in `.env*.local`; without it the build skips the upload. Client source maps are deleted from `.next/static` after upload. |
 | `SENTRY_ORG` / `SENTRY_PROJECT` | `cycle1223` / `subtube-web` | Build only: where source maps are uploaded. |
@@ -136,6 +139,31 @@ meets later is rewritten encrypted on first read. Set `SUBTUBE_TOKEN_KEY` in the
 the data folder, so a copy or backup of `data/` alone does not expose the tokens.
 
 Keep the folder private (for example `chmod 700 data` and `600` for the files). Back it up if you care about the picks.
+
+## Search
+
+The search box searches every upload of the picked channels by title, channel name and description, not only the loaded feed.
+The server keeps an index in `<data dir>/cache/search.db` (SQLite through Node's built-in `node:sqlite`, no extra dependency):
+
+- **Backfill.** When a user opens the feed, their channels are added to the index. A background job reads each channel's
+  upload playlists (`playlistItems.list`, 50 videos per unit; the automatic UULF/UUSH/UULV playlists, so the index knows
+  videos, Shorts and live streams apart) one page every 5 seconds. A channel is read once no matter how many users picked it.
+  New videos come in from RSS (no quota) when someone searches.
+- **Quota.** The backfill spends at most `SUBTUBE_SEARCH_BACKFILL_UNITS` per Pacific-time day (3,000 by default, enough
+  for 150,000 videos) and pauses when the project has used 80% of `SUBTUBE_QUOTA_DAILY_LIMIT`, keeping the rest for
+  users. It keeps only the newest `SUBTUBE_SEARCH_CHANNEL_CAP` videos per channel and kind (2,000 = 40 units), so a news
+  channel with tens of thousands of uploads cannot eat the budget. Whatever is left continues the next day from the saved page.
+  Views and duration are filled with `videos.list` only for the results on screen (at most 1 unit per page, cached).
+- **Retention.** YouTube API data may not be kept for more than 30 days, so every channel is read again from the start
+  every 25 days. Videos that did not show up again (deleted, made private, pushed past the cap) are removed when that pass
+  ends, and anything not refreshed within 30 days is dropped. Channels nobody has used for 30 days are removed.
+- **Cost.** A typical channel (500 videos, 200 Shorts, a few streams) costs about 15 units to backfill and the same every
+  25 days to refresh. 300 such channels take about 4,500 units the first time (two days at the default budget) and about
+  180 units a day after that.
+- **Privacy.** Search terms are not written to logs, and the browser no longer puts them in the page address (which GA and
+  Sentry would record). Sentry also filters `q=` from URLs.
+
+`node scripts/search-bench.mjs` builds a synthetic index and prints its size, memory use and search times.
 
 ## Security model
 

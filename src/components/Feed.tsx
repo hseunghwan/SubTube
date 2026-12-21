@@ -67,9 +67,9 @@ export default function Feed() {
   const canLoadMore = ready && feed.hasMore && !feed.loadingMore && !feed.moreError;
   const loadedCount = ready ? feed.videos.length : 0;
   useEffect(() => {
-    // 검색 중에는 자동으로 끝까지 불러오지 않는다(쿼터 보호). 아래 버튼으로만 더 불러온다.
-    if (nearBottom && canLoadMore && !query) loadMore();
-  }, [nearBottom, canLoadMore, loadMore, query, loadedCount]);
+    // 검색 결과도 서버 색인에서 오므로 피드처럼 이어서 불러온다(페이지마다 많아야 영상 정보 1 unit).
+    if (nearBottom && canLoadMore) loadMore();
+  }, [nearBottom, canLoadMore, loadMore, loadedCount]);
 
   useEffect(() => {
     if (!ready || restored.current) return;
@@ -107,15 +107,11 @@ export default function Feed() {
     pill.style.translate = offset ? `${-offset * 0.4}px 0` : "";
   });
 
+  // 검색어·칩·채널 필터는 서버가 건다(/api/search, /api/feed). 채널 필터를 바꾼 직후 이전 목록이 잠깐 보이지 않게만 거른다.
   const visible = useMemo(() => {
     if (feed.kind !== "ready") return [];
-    const q = query.toLowerCase();
-    return feed.videos.filter(
-      (v) =>
-        (!channelFilter || v.channelId === channelFilter) &&
-        (!q || v.title.toLowerCase().includes(q) || v.channelTitle.toLowerCase().includes(q)),
-    );
-  }, [feed, channelFilter, query]);
+    return feed.videos.filter((v) => !channelFilter || v.channelId === channelFilter);
+  }, [feed, channelFilter]);
 
   function open(v: Video, e: React.MouseEvent) {
     if (settings.playMode !== "tab") return; // 기본: /watch 로 이동
@@ -170,12 +166,13 @@ export default function Feed() {
 
       {query && (
         <div className="query-row">
-          {tCount("feed.results", visible.length, { q: query })}
+          {tCount("feed.results", ready ? (feed.total ?? visible.length) : 0, { q: query })}
           <button className="pill-btn" onClick={() => setQuery("")}>
             {t("feed.clearSearch")}
           </button>
         </div>
       )}
+      {query && ready && feed.pending && <div className="notice">{t("feed.searchPreparing")}</div>}
 
       <div className="rich-grid" ref={gridRef}>
         {feed.kind === "loading" && (
@@ -203,13 +200,6 @@ export default function Feed() {
           {feed.moreError === "quota_exceeded" ? t("apiError.quota_exceeded") : t("feed.moreFailed")}{" "}
           <button className="pill-btn" onClick={() => loadMore()}>
             {t("common.retry")}
-          </button>
-        </div>
-      )}
-      {feed.kind === "ready" && query && canLoadMore && (
-        <div className="feed-more">
-          <button className="pill-btn" onClick={() => loadMore()}>
-            {t("feed.searchOlder")}
           </button>
         </div>
       )}

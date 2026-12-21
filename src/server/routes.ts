@@ -14,6 +14,7 @@ import * as r_api_playlists_item from "./api/playlists/item/route";
 import * as r_api_playlists from "./api/playlists/route";
 import * as r_api_rating from "./api/rating/route";
 import * as r_api_search_history from "./api/search-history/route";
+import * as r_api_search from "./api/search/route";
 import * as r_api_selection from "./api/selection/route";
 import * as r_api_settings from "./api/settings/route";
 import * as r_api_status from "./api/status/route";
@@ -37,6 +38,7 @@ export const routes: ReadonlyMap<string, Route> = new Map<string, Route>([
   ["/api/playlists", r_api_playlists],
   ["/api/rating", r_api_rating],
   ["/api/search-history", r_api_search_history],
+  ["/api/search", r_api_search],
   ["/api/selection", r_api_selection],
   ["/api/settings", r_api_settings],
   ["/api/status", r_api_status],

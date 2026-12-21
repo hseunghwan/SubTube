@@ -18,9 +18,14 @@ type FeedState =
       hasMore: boolean;
       loadingMore: boolean;
       moreError?: string; // 위와 같은 오류 코드
+      /** 검색: 맞는 영상 전체 개수(첫 페이지 기준) */
+      total?: number;
+      /** 검색: 옛 영상을 아직 받는 중인 채널이 있다 */
+      pending?: boolean;
     };
 
-type FeedPage = { videos: Video[]; errors: FeedError[]; nextCursor: string | null; hasMore: boolean };
+/** /api/feed 와 /api/search 가 같은 모양으로 준다. total·pending 은 검색에만 있다. */
+type FeedPage = { videos: Video[]; errors: FeedError[]; nextCursor: string | null; hasMore: boolean; total?: number; pending?: boolean };
 
 type Ctx = {
   status: StatusResponse | null;
@@ -72,10 +77,16 @@ export default function DataProvider({ children }: { children: React.ReactNode }
   const [refreshing, setRefreshing] = useState(false);
   const [query, setQueryState] = useState("");
 
-  // 검색어는 YouTube 처럼 주소(/?q=)에 남겨 새로고침·뒤로 가기에도 유지하고, 다른 페이지로 가도 상단바에 남게 한다.
+  // 검색어는 탭의 sessionStorage 에 두어 새로고침에도 유지하고, 다른 페이지로 가도 상단바에 남게 한다.
+  // 주소(?q=)에는 남기지 않는다: 페이지 주소는 GA 페이지 조회와 Sentry 기록에 실리므로 검색어가 함께 나간다.
+  // 예전 주소(/?q=)로 들어오면 검색어만 옮기고 주소에서는 지운다.
   useEffect(() => {
-    let q = new URLSearchParams(location.search).get("q");
-    if (q === null) {
+    const url = new URL(location.href);
+    let q = url.searchParams.get("q");
+    if (q !== null) {
+      url.searchParams.delete("q");
+      history.replaceState(history.state, "", url);
+    } else {
       try {
         q = sessionStorage.getItem("q");
       } catch {}
@@ -94,12 +105,6 @@ export default function DataProvider({ children }: { children: React.ReactNode }
       if (q) sessionStorage.setItem("q", q);
       else sessionStorage.removeItem("q");
     } catch {}
-    if (location.pathname === "/") {
-      const url = new URL(location.href);
-      if (q) url.searchParams.set("q", q);
-      else url.searchParams.delete("q");
-      history.replaceState(history.state, "", url);
-    }
   }, []);
   const [channelFilter, setChannelFilter] = useState<string | null>(null);
   const [kind, setKind] = useState<FeedKind>("video");
@@ -117,15 +122,17 @@ export default function DataProvider({ children }: { children: React.ReactNode }
   const settled = useRef<(() => void) | null>(null);
   const loggedIn = status?.loggedIn ?? false;
 
+  // 검색어가 있으면 같은 칩·채널 필터로 서버 검색(/api/search)을, 없으면 피드를 부른다.
   const feedUrl = useCallback(
     (cursor: string | null, force: boolean) => {
       const p = new URLSearchParams({ kind });
+      if (query) p.set("q", query);
       if (cursor) p.set("cursor", cursor);
       if (channelFilter) p.set("channel", channelFilter);
-      if (force) p.set("refresh", "1");
-      return `/api/feed?${p}`;
+      if (force && !query) p.set("refresh", "1");
+      return query ? `/api/search?${p}` : `/api/feed?${p}`;
     },
-    [channelFilter, kind],
+    [channelFilter, kind, query],
   );
 
   const load = useCallback(async (force: boolean) => {
@@ -214,6 +221,8 @@ export default function DataProvider({ children }: { children: React.ReactNode }
           nextCursor: fd.data.nextCursor,
           hasMore: fd.data.hasMore,
           loadingMore: false,
+          total: prev.total,
+          pending: prev.pending,
         };
       });
     }, () => {

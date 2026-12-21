@@ -9,7 +9,7 @@ Oracle Cloud Always Free VM(`VM.Standard.E2.1.Micro`, 도쿄, 메모리 1 GB)에
 | 서버 | VM `subtube-oci`(맥 `~/.ssh/config`, 키 `~/.ssh/oci_subtube`). systemd `subtube.service`, `node /opt/subtube/current/dist/server.mjs`, 127.0.0.1:3417, `MemoryMax=550M` |
 | 릴리스 | `/opt/subtube/releases/<시각>-<커밋>`, `current` 가 지금 것. 맥에서 `deploy/linux/release.sh` 가 빌드해서 올린다(VM 에서는 빌드하지 않는다) |
 | 운영 env | VM `/etc/subtube/subtube.env`(root:subtube 640). 빌드용 원본은 맥 `~/workspace/subtube/.env.production.local`(커밋 금지): `GOOGLE_CLIENT_ID/SECRET`, `SUBTUBE_BASE_URL`, `SUBTUBE_ALLOWED_EMAILS`(`*`), `SUBTUBE_TOKEN_KEY`(사본은 데이터 폴더 밖에 보관), `NEXT_PUBLIC_SENTRY_DSN`, `NEXT_PUBLIC_GA_ID`, `SENTRY_AUTH_TOKEN`(빌드 때만, VM 에는 두지 않음). VM 에만 `SUBTUBE_YOUTUBE_API_KEY`(공개 데이터 읽기용, YouTube Data API v3·VM IP 로 제한, 맥 사본 `~/.subtube-secrets/youtube-api-key`)와 `SUBTUBE_QUOTA_OPTIONS=pinned-on-tap,local-rating,lazy-membership` |
-| 데이터 | VM `/var/lib/subtube`(`users/<google-sub>.json`, `.session-secret`, `cache/`), 권한 700/600. 토큰은 `tokensEnc`(AES-256-GCM). 매일 03:30 `/var/backups/subtube` 에 백업(14일) |
+| 데이터 | VM `/var/lib/subtube`(`users/<google-sub>.json`, `.session-secret`, `cache/`(공개 데이터 캐시·검색 색인 `search.db`, 백업 제외)), 권한 700/600. 토큰은 `tokensEnc`(AES-256-GCM). 매일 03:30 `/var/backups/subtube` 에 백업(14일) |
 | 로그 | `journalctl -u subtube`, `journalctl -u cloudflared-subtube` |
 | 터널 | 터널 `subtube`(ID `d89465a7-…`), VM `/etc/cloudflared/subtube.yml`. 자격 증명 사본 맥 `~/.subtube-secrets/cloudflared-subtube.json`. cycle1223.com·블로그는 맥의 터널 `cycle1223` 그대로 |
 | 되돌리기용 | 맥 `~/workspace/subtube`(예전 Next 버전, 그대로 둔다), LaunchAgent `com.cycle.subtube`(꺼 두고 plist 는 남김), 맥 `data/`(전환 시점 사본) |

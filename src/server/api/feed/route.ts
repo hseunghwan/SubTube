@@ -2,6 +2,7 @@ import { cursorOf, getFeedPage, PAGE_SIZE } from "@/lib/feed";
 import { NotLoggedInError } from "@/lib/google";
 import { errorResponse } from "@/lib/http";
 import { mockVideos } from "@/lib/mock";
+import { wantChannels } from "@/lib/search";
 import { requireUser } from "@/lib/session";
 import { MOCK_KEY, loadStore } from "@/lib/store";
 import type { FeedKind } from "@/lib/types";
@@ -27,6 +28,8 @@ export async function GET(req: Request) {
     const { key } = await requireUser(req);
     const store = await loadStore(key);
     const ids = channel ? store.selected.filter((id) => id === channel) : store.selected;
+    // 검색 색인이 이 사용자의 채널을 미리 받아 두게 한다(백필은 서버 안에서 따로 돈다).
+    wantChannels(key, store.selected);
     if (key === MOCK_KEY) {
       const all = mockVideos(ids)
         // 목업 영상에는 라이브가 없다.

@@ -303,6 +303,13 @@ async function ensureDetails(key: StoreKey, videos: Video[], errors: FeedError[]
   }
 }
 
+/** 검색 결과처럼 피드 밖에서 모은 영상에 조회수·길이·라이브 여부를 채운다(캐시에 없는 50개당 1 unit). 쓴 unit 을 돌려준다. */
+export async function fillDetails(key: StoreKey, videos: Video[], errors: FeedError[]): Promise<number> {
+  const usage: Usage = { uploads: 0, details: 0 };
+  await ensureDetails(key, videos, errors, usage);
+  return usage.details;
+}
+
 export async function getFeedPage(key: StoreKey, channelIds: string[], q: FeedQuery): Promise<FeedPage> {
   const errors: FeedError[] = [];
   const limit = Math.min(Math.max(q.limit ?? PAGE_SIZE, 1), 60);

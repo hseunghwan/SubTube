@@ -8,11 +8,11 @@ export const SENTRY_DSN = process.env.NEXT_PUBLIC_SENTRY_DSN || "";
 export const SENTRY_ENABLED = process.env.NODE_ENV === "production" && SENTRY_DSN !== "";
 
 const EMAIL = /[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\.[A-Za-z]{2,}/g;
-// Google OAuth 토큰(ya29.…, 1//…), Bearer 헤더 값, 그리고 민감한 쿼리 파라미터 값.
+// Google OAuth 토큰(ya29.…, 1//…), Bearer 헤더 값, 그리고 민감한 쿼리 파라미터 값. q 는 검색어(/api/search, /api/search-history).
 const GOOGLE_TOKEN = /\b(?:ya29\.[\w.-]+|1\/\/[\w.-]{20,})/g;
 const BEARER = /\b(Bearer)\s+[\w.~+/-]+=*/gi;
 const SECRET_PARAM =
-  /\b(code|state|token|access_token|refresh_token|id_token|client_secret|session|ticket|key|auth|password)=([^&#\s"']+)/gi;
+  /\b(q|code|state|token|access_token|refresh_token|id_token|client_secret|session|ticket|key|auth|password)=([^&#\s"']+)/gi;
 const SECRET_KEY = /cookie|authorization|token|secret|password|session|email|code|state/i;
 
 export function scrubString(s: string): string {
