@@ -8,9 +8,9 @@ const SCENES = [
   { id: "solution", from: 5, to: 9 },
   { id: "pick", from: 9, to: 16, clip: "channels", at: 0.4 },
   { id: "feed", from: 16, to: 23, clip: "feed", at: 1.2 },
-  { id: "watch", from: 23, to: 29, clip: "watch", at: 0.8 },
-  // 재생 화면에서 뒤로 가 미니 플레이어가 뜨는 부분. 문구는 watch 를 그대로 둔다.
-  { id: "watch2", from: 29, to: 32, clip: "watch", at: 10.0, copyOf: "watch" },
+  { id: "watch", from: 23, to: 28.3, clip: "watch", at: 0.8 },
+  // 재생 화면의 제목 영역을 쓸어내려 미니 플레이어로 가는 부분(녹화 9초 안팎). 문구는 watch 를 그대로 둔다.
+  { id: "watch2", from: 28.3, to: 32, clip: "watch", at: 8.7, copyOf: "watch" },
   { id: "end", from: 32, to: 36 },
 ];
 const DURATION = SCENES[SCENES.length - 1].to;

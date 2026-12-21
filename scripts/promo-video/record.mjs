@@ -59,31 +59,6 @@ function startCast(dir) {
   };
 }
 
-// 스크린샷을 쉬지 않고 찍는다(초당 15장 안팎). 글자 입력처럼 screencast 프레임이 끊기는 장면에 쓴다.
-function startShots(dir) {
-  fs.rmSync(dir, { recursive: true, force: true });
-  fs.mkdirSync(dir, { recursive: true });
-  let on = true;
-  const log = [];
-  const t0 = Date.now();
-  const loop = (async () => {
-    await mobile();
-    while (on) {
-      const t = Date.now() - t0;
-      const r = await page.cdp("Page.captureScreenshot", { format: "jpeg", quality: 88 });
-      const f = `f${String(log.length).padStart(5, "0")}.jpg`;
-      fs.writeFileSync(path.join(dir, f), Buffer.from(r.data, "base64"));
-      log.push([f, t]);
-    }
-  })();
-  return async () => {
-    on = false;
-    await loop;
-    fs.writeFileSync(path.join(dir, "frames.json"), JSON.stringify(log));
-    return log.length;
-  };
-}
-
 // 누른 자리에 흰 원을 잠깐 띄운다.
 async function ripple(x, y) {
   await page.evaluate(({ x, y }) => {
@@ -96,6 +71,37 @@ async function ripple(x, y) {
   }, { x, y });
   await page.waitForTimeout(200);
 }
+// 손가락 자국: 터치하는 동안 흰 원이 손가락을 따라간다.
+async function showTouches() {
+  await page.evaluate(() => {
+    if (window.__promoTouch) return;
+    window.__promoTouch = true;
+    const d = document.createElement("div");
+    d.style.cssText = "position:fixed;width:56px;height:56px;margin:-28px 0 0 -28px;border-radius:50%;background:rgba(255,255,255,.45);border:2px solid rgba(255,255,255,.9);z-index:2147483647;pointer-events:none;opacity:0;transition:opacity .25s";
+    document.body.appendChild(d);
+    const at = (e) => { const t = e.touches[0]; if (t) { d.style.left = t.clientX + "px"; d.style.top = t.clientY + "px"; } };
+    addEventListener("touchstart", (e) => { at(e); d.style.opacity = "1"; }, { capture: true, passive: true });
+    addEventListener("touchmove", at, { capture: true, passive: true });
+    addEventListener("touchend", () => { d.style.opacity = "0"; }, { capture: true, passive: true });
+  });
+}
+
+// CDP 터치로 sel 가운데에서 아래로 dy 만큼 ms 동안 끈다.
+async function swipeDown(sel, dy, ms) {
+  await showTouches();
+  const c = await center(sel);
+  const steps = 24;
+  const pt = (y) => [{ x: c.x, y, radiusX: 8, radiusY: 8, force: 1, id: 1 }];
+  await page.cdp("Input.dispatchTouchEvent", { type: "touchStart", touchPoints: pt(c.y) });
+  await page.waitForTimeout(120);
+  for (let i = 1; i <= steps; i++) {
+    const e = 1 - Math.pow(1 - i / steps, 2);
+    await page.cdp("Input.dispatchTouchEvent", { type: "touchMove", touchPoints: pt(c.y + dy * e) });
+    await page.waitForTimeout(ms / steps);
+  }
+  await page.cdp("Input.dispatchTouchEvent", { type: "touchEnd", touchPoints: [] });
+}
+
 const center = (sel, i = 0) => page.evaluate(({ sel, i }) => {
   const r = document.querySelectorAll(sel)[i].getClientRects()[0];
   return { x: r.x + r.width / 2, y: r.y + r.height / 2 };
@@ -130,7 +136,7 @@ try {
 
     // 1. 채널 고르기: 검색창에 글자를 쳐서 목록을 좁혔다가 지운다(선택은 바꾸지 않는다)
     await open("/channels", () => document.querySelectorAll(".channel-item").length > 3 && !("i18nPending" in document.documentElement.dataset));
-    let stop = startShots(dir("channels"));
+    let stop = startCast(dir("channels"));
     await page.waitForTimeout(1200);
     const s = await center(".picker-bar:not(.add-channel) input.search");
     await ripple(s.x, s.y);
@@ -150,7 +156,7 @@ try {
     await page.waitForTimeout(8500);
     counts.push(await stop());
 
-    // 3. 재생 화면 → 뒤로 가기 → 미니 플레이어
+    // 3. 재생 화면 → 제목 영역 쓸어내리기 → 미니 플레이어
     await open("/", feedReady);
     stop = startCast(dir("watch"));
     await page.waitForTimeout(1500);
@@ -158,8 +164,8 @@ try {
     const c = await center(sel);
     await ripple(c.x, c.y);
     await page.click(`loc=css:${sel}`);
-    await page.waitForTimeout(8000);
-    await page.evaluate(() => history.back());
+    await page.waitForTimeout(7000);
+    await swipeDown(".wm-title", 400, 520); // 제목 영역을 쓸어내려 미니 플레이어로
     await page.waitForTimeout(5000);
     counts.push(await stop());
     console.log(lang, counts.join(" "));
