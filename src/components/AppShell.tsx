@@ -23,6 +23,7 @@ import {
   HistoryIcon,
   GitHubIcon,
   ChevronDownIcon,
+  MoreVertIcon,
 } from "./Icons";
 import { usePlayer } from "./MiniPlayer";
 import ThemeToggle from "./ThemeToggle";
@@ -467,11 +468,22 @@ function AccountButton() {
   const [open, setOpen] = useState(false);
   if (!status) return <span className="avatar-btn" />;
   if (status.mode === "live" && !status.loggedIn) {
-    // 로그인 전에는 테마를 고를 수 없고 기기 테마를 따른다(lib/theme.ts).
+    // YouTube 처럼 로그인 전에는 로그인 버튼 옆 ⋮ 메뉴에서 테마를 고른다(기본은 기기 테마, lib/theme.ts).
+    // 재생 설정은 계정에 저장되니 로그인 뒤 계정 메뉴에만 둔다.
     return (
-      <a className="pill-outline" href="/api/auth/login" data-ga-placement="topbar">
-        <span className="g-circle">G</span> 로그인
-      </a>
+      <div className="account">
+        <button className="icon-btn" onClick={() => setOpen((o) => !o)} aria-label="설정" aria-expanded={open}>
+          <MoreVertIcon />
+        </button>
+        <a className="pill-outline" href="/api/auth/login" data-ga-placement="topbar">
+          <span className="g-circle">G</span> 로그인
+        </a>
+        {open && (
+          <div className="menu" role="menu" onMouseLeave={() => setOpen(false)}>
+            <ThemeToggle variant="menu" signedIn={false} />
+          </div>
+        )}
+      </div>
     );
   }
   async function logout() {
@@ -528,7 +540,7 @@ function AccountButton() {
           )}
           <div className="menu-sep" role="separator" />
           <PlaybackSettings />
-          <ThemeToggle variant="menu" />
+          <ThemeToggle variant="menu" signedIn />
         </div>
       )}
     </div>

@@ -11,13 +11,19 @@ function run(session: string | undefined, store: Record<string, string>) {
   return dataset.theme;
 }
 
-test("로그인 전에는 저장된 테마를 무시하고 기기 테마를 따른다", () => {
+test("로그인 전 기본값은 기기 테마이고, 로그인 때 고른 테마는 쓰지 않는다", () => {
+  assert.equal(run("0", {}), undefined);
   assert.equal(run("0", { theme: "dark", signedIn: "1" }), undefined);
   assert.equal(run(undefined, { theme: "dark" }), undefined);
 });
 
-test("로그인했으면 저장된 테마를 쓴다", () => {
-  assert.equal(run("1", { theme: "light" }), "light");
+test("로그인 전에 ⋮ 에서 고른 테마를 쓴다", () => {
+  assert.equal(run("0", { themeGuest: "light", theme: "dark" }), "light");
+  assert.equal(run(undefined, { themeGuest: "dark" }), "dark");
+});
+
+test("로그인했으면 계정 메뉴에서 고른 테마를 쓴다", () => {
+  assert.equal(run("1", { theme: "light", themeGuest: "dark" }), "light");
   assert.equal(run(undefined, { theme: "dark", signedIn: "1" }), "dark");
-  assert.equal(run("1", {}), undefined);
+  assert.equal(run("1", { themeGuest: "dark" }), undefined);
 });

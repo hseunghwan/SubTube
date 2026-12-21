@@ -7,7 +7,8 @@ import { AutoThemeIcon, MoonIcon, SunIcon } from "./Icons";
 const NEXT: Record<Theme, Theme> = { system: "dark", dark: "light", light: "system" };
 const LABEL: Record<Theme, string> = { system: "기기 테마 사용", dark: "어두운 테마", light: "밝은 테마" };
 
-export default function ThemeToggle({ variant = "icon" }: { variant?: "icon" | "menu" }) {
+/** signedIn: 로그인했으면 계정 메뉴 테마, 아니면 로그인 전(⋮ 메뉴) 테마를 바꾼다. */
+export default function ThemeToggle({ variant = "icon", signedIn }: { variant?: "icon" | "menu"; signedIn: boolean }) {
   const [theme, setTheme] = useState<Theme>("system");
 
   useEffect(() => {
@@ -19,7 +20,7 @@ export default function ThemeToggle({ variant = "icon" }: { variant?: "icon" | "
   function cycle() {
     const next = NEXT[theme];
     setTheme(next);
-    saveTheme(next);
+    saveTheme(next, signedIn);
   }
 
   const Icon = theme === "dark" ? MoonIcon : theme === "light" ? SunIcon : AutoThemeIcon;
