@@ -2,7 +2,7 @@
 //   docs/store/assets/feature-graphic-1024x500.png  Google Play 피처 그래픽(24비트 PNG, 알파 없음)
 // YouTube 아이콘 판 모양을 쓰지 않는 글자 위주 초안이다(docs/store/README.md '로고' 참고). 로고를 바꾸면 다시 만든다.
 import sharp from "sharp";
-import { mkdir } from "node:fs/promises";
+import { mkdir, readFile } from "node:fs/promises";
 
 const file = (p) => new URL(`../${p}`, import.meta.url).pathname;
 await mkdir(file("docs/store/assets"), { recursive: true });
@@ -10,6 +10,12 @@ await mkdir(file("docs/store/assets"), { recursive: true });
 const W = 1024;
 const H = 500;
 const font = "'Apple SD Gothic Neo', 'Helvetica Neue', sans-serif";
+
+// 워드마크는 assets/brand/wordmark/gen-wordmark.mjs 가 만든 path 를 쓴다(폰트에 의존하지 않는다). path 의 y=0 이 글자 기준선이다.
+const wordmark = await readFile(file("assets/brand/wordmark/subtube-wordmark.svg"), "utf8");
+const [vx] = wordmark.match(/viewBox="([^"]+)"/)[1].split(" ").map(Number);
+const wordmarkPath = wordmark.match(/ d="([^"]+)"/)[1];
+const WORDMARK_SCALE = 5.4; // 글자 높이 약 75px
 
 // 오른쪽에 피드 카드 모양을 추상적으로 그린다(실제 영상·썸네일은 넣지 않는다).
 const cards = [];
@@ -28,7 +34,7 @@ for (let r = 0; r < 3; r++) {
 const svg = `<svg xmlns="http://www.w3.org/2000/svg" width="${W}" height="${H}" viewBox="0 0 ${W} ${H}">
   <rect width="${W}" height="${H}" fill="#0f0f0f"/>
   ${cards.join("\n  ")}
-  <text x="64" y="215" font-family="${font}" font-size="96" font-weight="800" fill="#ffffff" letter-spacing="-3">subtube</text>
+  <path transform="translate(${64 - vx * WORDMARK_SCALE} 215) scale(${WORDMARK_SCALE})" fill="#ffffff" d="${wordmarkPath}"/>
   <text x="68" y="285" font-family="${font}" font-size="34" font-weight="600" fill="#f1f1f1">고른 구독 채널만 모아 보는 피드</text>
   <text x="68" y="330" font-family="${font}" font-size="24" fill="#aaaaaa">Only the subscriptions you pick, in one quiet feed</text>
 </svg>`;

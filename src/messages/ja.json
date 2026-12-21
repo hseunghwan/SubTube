@@ -20,6 +20,7 @@
   "auth.signInShort": "ログイン",
   "auth.signInTitle": "Google アカウントでログイン",
   "badge.live": "ライブ",
+  "brand.name": "SubTube",
   "common.retry": "再試行",
   "feed.allLoaded": "これ以上読み込む動画はありません",
   "feed.clearChannelFilter": "選択したチャンネルをすべて表示",
