@@ -121,9 +121,11 @@ export function useSwipeTabs<T>(
       // 가로로 잡힌 뒤에는 페이지가 위아래로 흔들리지 않게 막는다.
       if (e.cancelable) e.preventDefault();
       const { tabs, current } = state.current;
-      const offset = dragOffset(dx, stepTab(tabs, current, dx < 0 ? 1 : -1) !== null);
+      const can = stepTab(tabs, current, dx < 0 ? 1 : -1) !== null;
+      const offset = dragOffset(dx, can);
       setStyle(`translateX(${offset}px)`, "", "none");
-      state.current.onDrag?.(offset);
+      // 더 갈 탭이 없으면 피드만 버티고 선택 표시는 그대로 둔다.
+      state.current.onDrag?.(can ? offset : 0);
     };
 
     const onEnd = (e: TouchEvent) => {
