@@ -58,6 +58,8 @@
   "format.views.one": "{n} 回視聴",
   "format.views.other": "{n} 回視聴",
   "guide.channels": "選んだチャンネル",
+  "guide.collapseChannels": "選んだチャンネルを折りたたむ",
+  "guide.expandChannels": "選んだチャンネルを展開",
   "guide.feed": "フィード",
   "guide.manage": "管理",
   "guide.noChannels": "フィードに表示するチャンネルを選んでください。",

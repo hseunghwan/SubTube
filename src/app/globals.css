@@ -5,6 +5,10 @@
 :root {
   --bg: #ffffff;
   --masthead-bg: rgba(255, 255, 255, 0.95);
+  --guide-hover: rgba(0, 0, 0, 0.05);
+  --guide-active: rgba(0, 0, 0, 0.05); /* --ytd-guide-brand-fill */
+  --guide-rim: rgba(9, 9, 10, 0.05); /* --ytd-guide-brand-tonal-rim */
+  --guide-line: rgba(0, 0, 0, 0.1);
   --raised: #ffffff;
   --menu-bg: #ffffff;
   --text: #0f0f0f;
@@ -40,6 +44,10 @@
   :root:not([data-theme="light"]) {
     --bg: #0f0f0f;
     --masthead-bg: rgba(15, 15, 15, 0.95);
+    --guide-hover: rgba(255, 255, 255, 0.1);
+    --guide-active: rgba(225, 225, 229, 0.1);
+    --guide-rim: rgba(248, 248, 250, 0.05);
+    --guide-line: rgba(255, 255, 255, 0.2);
     --raised: #212121;
     --menu-bg: #282828;
     --text: #f1f1f1;
@@ -73,6 +81,10 @@
 :root[data-theme="dark"] {
   --bg: #0f0f0f;
   --masthead-bg: rgba(15, 15, 15, 0.95);
+  --guide-hover: rgba(255, 255, 255, 0.1);
+  --guide-active: rgba(225, 225, 229, 0.1);
+  --guide-rim: rgba(248, 248, 250, 0.05);
+  --guide-line: rgba(255, 255, 255, 0.2);
   --raised: #212121;
   --menu-bg: #282828;
   --text: #f1f1f1;
@@ -2827,4 +2839,263 @@ html.pip .mp-info,
 html.pip .mp-actions,
 html.pip .mp-progress {
   display: none !important;
+}
+
+/* ---------- 데스크톱(1017px+) YouTube 웹 맞춤: 사이드바 ----------
+   youtube.com(2026-12, 다크·라이트)에서 계산된 스타일로 읽은 값:
+   - ytd-guide-entry-renderer[brand-style][hover-grow]: 높이 40px, 아래 2px, 둥글기 9999px.
+     올리면 scale 1.03(.15s), 아이콘·아바타 scale 1.06(.15s), 내려갈 때 .1s, 곡선 cubic-bezier(.4,0,0,1),
+     원점은 아이콘 중심(왼쪽 24px). 누르는 동안(:active) scale 1.
+   - 호버 배경(#interaction-layers::before): opacity 0→1, .4s cubic-bezier(.25,1,.8,1), 흰 .1(다크)/검정 .05(라이트).
+     같은 때 배경층을 calc((24px - 50%) * .02913) 만큼 옮겨 배경이 가운데서 커지는 듯 보이게 한다.
+   - 선택 항목: --ytd-guide-brand-fill 채움 + .5px 테두리(--ytd-guide-brand-tonal-rim).
+   - 접는 묶음: 아래 항목을 15px 들이고 왼쪽 위에서 내려오는 1px 선(아래 모서리 6px 12px). 화살표 .2s/.3s.
+   - 미니 가이드(레일): 48x40 알약, 글자 없음. */
+.gst-chev {
+  display: grid;
+}
+
+.gst-icon,
+.guide-collapse {
+  display: none;
+}
+
+@media (min-width: 1017px) {
+  /* 사이드바 */
+  .guide .guide-section,
+  .drawer .guide-section {
+    padding: 0 24px 0 12px;
+    border-bottom: none;
+  }
+
+  .guide .guide-section:first-child,
+  .drawer .guide-section:first-child {
+    padding-top: 12px;
+  }
+
+  .guide-section-head {
+    display: grid;
+    margin-bottom: 2px;
+  }
+
+  .guide-section-head > * {
+    grid-area: 1 / 1;
+  }
+
+  .guide-entry,
+  .guide-section-title {
+    height: 40px;
+    margin-bottom: 2px;
+    padding: 0 12px;
+    border-radius: 9999px;
+    transform-origin: 24px 50%;
+    transition: scale 0.1s cubic-bezier(0.4, 0, 0, 1);
+  }
+
+  .guide-section-title {
+    position: relative;
+    isolation: isolate;
+    gap: 0;
+    margin-bottom: 0;
+    font-size: 14px;
+    line-height: 20px;
+    font-weight: 400;
+  }
+
+  .gst-icon {
+    display: grid;
+  }
+
+  .gst-label {
+    flex: 1;
+    min-width: 0;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+
+  .gst-chev,
+  .guide-section-action {
+    display: none;
+  }
+
+  .guide-collapse {
+    position: relative;
+    display: grid;
+    place-items: center;
+    justify-self: end;
+    align-self: center;
+    width: 24px;
+    height: 24px;
+    margin-inline-end: 8px;
+    border-radius: 50%;
+    box-shadow: 0 0 0 4px transparent;
+    transition:
+      background-color 0.1s cubic-bezier(0.2, 0, 0, 1),
+      box-shadow 0.1s cubic-bezier(0.2, 0, 0, 1);
+  }
+
+  .guide-collapse svg {
+    transform: rotate(180deg);
+    transition: transform 0.3s cubic-bezier(0.5, 0, 0.5, 1);
+  }
+
+  .guide-collapse[aria-expanded="false"] svg {
+    transform: none;
+    transition-duration: 0.2s;
+  }
+
+  .guide-tree {
+    display: grid;
+    grid-template-rows: 1fr;
+    transition:
+      grid-template-rows 0.3s cubic-bezier(0.5, 0, 0.5, 1),
+      visibility 0.3s;
+  }
+
+  .guide-tree.collapsed {
+    grid-template-rows: 0fr;
+    visibility: hidden;
+    transition-duration: 0.2s;
+  }
+
+  .guide-tree-items {
+    position: relative;
+    min-height: 0;
+    margin-left: 15px;
+    padding-left: 2px;
+    overflow: hidden;
+  }
+
+  /* 올렸을 때 커지는 항목이 잘리지 않게 펼친 동안엔 넘침을 보인다(YouTube 도 :hover 때 overflow: visible). */
+  .guide-tree:not(.collapsed) .guide-tree-items:hover {
+    overflow: visible;
+  }
+
+  .guide-tree-items::before {
+    content: "";
+    position: absolute;
+    top: 0;
+    bottom: 22px;
+    left: 0;
+    width: 7px;
+    border-left: 1px solid var(--guide-line);
+    border-bottom: 1px solid var(--guide-line);
+    border-bottom-left-radius: 6px 12px;
+    pointer-events: none;
+  }
+
+  .guide-entry:hover,
+  a.guide-section-title:hover,
+  a.guide-section-title.active {
+    background: transparent;
+  }
+
+  .guide-entry.active,
+  .guide-entry.active:hover,
+  a.guide-section-title.active,
+  .mini-entry.active {
+    background: var(--guide-active);
+    box-shadow: inset 0 0 0 0.5px var(--guide-rim);
+  }
+
+  .guide-entry::before,
+  .guide-section-title::before {
+    content: "";
+    position: absolute;
+    inset: 0;
+    z-index: -1;
+    border-radius: inherit;
+    background: var(--guide-hover);
+    opacity: 0;
+    pointer-events: none;
+    transition:
+      opacity 0.4s cubic-bezier(0.25, 1, 0.8, 1),
+      translate 0.1s cubic-bezier(0.4, 0, 0, 1);
+  }
+
+  .ge-icon {
+    transition: scale 0.1s cubic-bezier(0.4, 0, 0, 1);
+  }
+
+  /* 미니 가이드: YouTube 레일(ytd-mini-guide-entry-renderer[brand-style][no-labels][rail])처럼
+     글자 없이 48x40 알약, 좌우 12px, 아래 2px. 글자는 화면 읽기용으로만 남긴다. */
+  .mini-guide {
+    padding: 12px;
+  }
+
+  .mini-entry {
+    width: 48px;
+    height: 40px;
+    margin-bottom: 2px;
+    padding: 0;
+    justify-content: center;
+    gap: 0;
+    border-radius: 9999px;
+    transition: background-color 0.4s cubic-bezier(0.25, 1, 0.8, 1);
+  }
+
+  .mini-entry span {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+    white-space: nowrap;
+  }
+}
+
+@media (min-width: 1017px) and (hover: hover) {
+  .guide-collapse:hover {
+    background: var(--tonal-hover);
+    box-shadow: 0 0 0 4px var(--tonal-hover);
+  }
+
+  .guide-entry:hover::before,
+  .guide-section-head:not(:has(.guide-collapse:hover)) .guide-section-title:hover::before {
+    opacity: 1;
+  }
+
+  .guide-entry:not(.active):hover,
+  .guide-section-head:not(:has(.guide-collapse:hover)) a.guide-section-title:not(.active):hover {
+    scale: 1.03;
+    transition-duration: 0.15s;
+  }
+
+  .guide-entry:not(.active):hover:not(:active)::before,
+  .guide-section-head:not(:has(.guide-collapse:hover)) a.guide-section-title:not(.active):hover:not(:active)::before {
+    translate: calc((24px - 50%) * 0.02913) 0;
+    transition-duration: 0.4s, 0.15s;
+  }
+
+  .guide-entry:hover .ge-icon,
+  .guide-section-head:not(:has(.guide-collapse:hover)) .guide-section-title:hover .ge-icon {
+    scale: 1.06;
+    transition-duration: 0.15s;
+  }
+
+  .guide-entry:not(.active):hover:active,
+  a.guide-section-title:not(.active):hover:active {
+    scale: 1;
+    transition-duration: 0.1s;
+  }
+
+  .mini-entry:hover {
+    background: var(--guide-hover);
+  }
+
+  .mini-entry.active:hover {
+    background: var(--guide-active);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .guide-entry,
+  .guide-section-title,
+  .ge-icon,
+  .guide-entry::before,
+  .guide-section-title::before {
+    scale: none !important;
+    translate: none !important;
+  }
 }

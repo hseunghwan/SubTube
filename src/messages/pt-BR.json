@@ -58,6 +58,8 @@
   "format.views.one": "{n} visualização",
   "format.views.other": "{n} visualizações",
   "guide.channels": "Canais selecionados",
+  "guide.collapseChannels": "Recolher canais selecionados",
+  "guide.expandChannels": "Expandir canais selecionados",
   "guide.feed": "Feed",
   "guide.manage": "Gerenciar",
   "guide.noChannels": "Escolha os canais que aparecem no seu feed.",

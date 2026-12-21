@@ -58,6 +58,8 @@
   "format.views.one": "조회수 {n}회",
   "format.views.other": "조회수 {n}회",
   "guide.channels": "선택한 채널",
+  "guide.collapseChannels": "선택한 채널 접기",
+  "guide.expandChannels": "선택한 채널 펼치기",
   "guide.feed": "피드",
   "guide.manage": "채널 관리",
   "guide.noChannels": "피드에 표시할 채널을 선택해 주세요.",

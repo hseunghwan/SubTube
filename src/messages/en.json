@@ -58,6 +58,8 @@
   "format.views.one": "{n} view",
   "format.views.other": "{n} views",
   "guide.channels": "Selected channels",
+  "guide.collapseChannels": "Collapse selected channels",
+  "guide.expandChannels": "Expand selected channels",
   "guide.feed": "Feed",
   "guide.manage": "Manage",
   "guide.noChannels": "Choose channels to show in your feed.",

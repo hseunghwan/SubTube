@@ -58,6 +58,8 @@
   "format.views.one": "觀看次數：{n}次",
   "format.views.other": "觀看次數：{n}次",
   "guide.channels": "選擇的頻道",
+  "guide.collapseChannels": "收合選擇的頻道",
+  "guide.expandChannels": "展開選擇的頻道",
   "guide.feed": "動態",
   "guide.manage": "管理",
   "guide.noChannels": "請選擇要顯示在動態中的頻道。",

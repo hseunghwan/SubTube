@@ -58,6 +58,8 @@
   "format.views.one": "{n} vue",
   "format.views.other": "{n} vues",
   "guide.channels": "Chaînes sélectionnées",
+  "guide.collapseChannels": "Réduire les chaînes sélectionnées",
+  "guide.expandChannels": "Développer les chaînes sélectionnées",
   "guide.feed": "Flux",
   "guide.manage": "Gérer",
   "guide.noChannels": "Choisissez les chaînes à afficher dans votre flux.",

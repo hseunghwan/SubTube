@@ -58,6 +58,8 @@
   "format.views.one": "{n} x ditonton",
   "format.views.other": "{n} x ditonton",
   "guide.channels": "Channel pilihan",
+  "guide.collapseChannels": "Ciutkan channel pilihan",
+  "guide.expandChannels": "Luaskan channel pilihan",
   "guide.feed": "Feed",
   "guide.manage": "Kelola",
   "guide.noChannels": "Pilih channel yang ditampilkan di feed.",

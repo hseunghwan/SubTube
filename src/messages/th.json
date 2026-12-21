@@ -58,6 +58,8 @@
   "format.views.one": "การดู {n} ครั้ง",
   "format.views.other": "การดู {n} ครั้ง",
   "guide.channels": "ช่องที่เลือก",
+  "guide.collapseChannels": "ยุบช่องที่เลือก",
+  "guide.expandChannels": "ขยายช่องที่เลือก",
   "guide.feed": "ฟีด",
   "guide.manage": "จัดการ",
   "guide.noChannels": "โปรดเลือกช่องที่จะแสดงในฟีด",
