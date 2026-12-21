@@ -1,0 +1,46 @@
+{
+  "lang": "fr",
+  "font": "\"SF Pro Display\", \"Helvetica Neue\", sans-serif",
+  "problem": [
+    "Marre qu’un algorithme",
+    "choisisse vos vidéos ?"
+  ],
+  "noise": [
+    "Recommandé",
+    "Tendances",
+    "Shorts",
+    "Pour vous",
+    "Lecture auto",
+    "Populaire"
+  ],
+  "solution": [
+    "Seulement les chaînes choisies.",
+    "Les plus récentes d’abord."
+  ],
+  "pick": {
+    "title": [
+      "Choisissez parmi",
+      "vos abonnements."
+    ],
+    "sub": "Vos abonnements restent inchangés. Pas de second compte."
+  },
+  "feed": {
+    "title": [
+      "Un flux sans",
+      "recommandations."
+    ],
+    "sub": "Balayez entre Vidéos, Shorts et En direct. Les aperçus se lancent sans le son."
+  },
+  "watch": {
+    "title": [
+      "Touchez pour lire.",
+      "Continuez en mini-lecteur."
+    ],
+    "sub": "En revenant en arrière, le mini-lecteur continue."
+  },
+  "end": {
+    "tagline": "Les nouvelles vidéos des chaînes que vous choisissez, sans recommandations.",
+    "cta": "Bientôt sur Google Play",
+    "note": "Open source · Apache 2.0"
+  }
+}

@@ -17,10 +17,15 @@
   #brand { display: flex; align-items: center; gap: 18px; font-weight: 800; font-size: 44px; letter-spacing: -.5px;
     font-family: "SF Pro Display", "Helvetica Neue", sans-serif; }
   #brand img { height: 46px; }
+  /* 워드마크(assets/brand/wordmark/subtube-wordmark.svg, currentColor) */
+  .wm { display: flex; color: #fff; }
+  .wm svg { display: block; width: auto; }
+  #brand .wm svg { height: 40px; }
+  #end .wm svg { height: 104px; }
 
   /* 장면마다 헤드라인 한 벌 */
   .copy { will-change: transform, opacity; }
-  .copy .l1, .copy .l2 { display: block; font-weight: 800; white-space: nowrap; line-height: 1.12; letter-spacing: -0.02em; }
+  .copy .l1, .copy .l2 { display: block; font-weight: 800; white-space: nowrap; line-height: var(--lh, 1.12); letter-spacing: -0.02em; }
   .copy .l2 { color: #8d8d93; }
   .copy .sub { text-wrap: balance; word-break: keep-all; margin-top: 34px; font-size: 34px; line-height: 1.4; color: #c7c7cc; font-weight: 500; }
 
@@ -73,7 +78,7 @@
   <div id="noise" class="abs"></div>
   <div id="veil" class="abs"></div>
   <div id="clean" class="abs"></div>
-  <div id="brand" class="abs"><img src="../../public/icons/logo-mark.svg" alt=""><span>SubTube</span></div>
+  <div id="brand" class="abs"><img src="../../public/icons/logo-mark.svg" alt=""><span class="wm"></span></div>
   <div id="copies"></div>
   <div id="phone" class="abs">
     <div id="screen">
@@ -83,7 +88,7 @@
     </div>
   </div>
   <div id="end" class="abs">
-    <div class="logo"><img src="../../public/icons/logo-mark.svg" alt=""><span>SubTube</span></div>
+    <div class="logo"><img src="../../public/icons/logo-mark.svg" alt=""><span class="wm"></span></div>
     <div class="tagline"></div>
     <div class="cta"><svg viewBox="0 0 24 24"><path fill="#fff" d="M8 5v14l11-7z"/></svg><span></span></div>
     <div class="note"></div>

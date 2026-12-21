@@ -1,0 +1,46 @@
+{
+  "lang": "id",
+  "font": "\"SF Pro Display\", \"Helvetica Neue\", sans-serif",
+  "problem": [
+    "Lelah dengan algoritma",
+    "yang memilihkan tontonan?"
+  ],
+  "noise": [
+    "Rekomendasi",
+    "Trending",
+    "Shorts",
+    "Untuk Anda",
+    "Putar otomatis",
+    "Populer"
+  ],
+  "solution": [
+    "Hanya channel pilihan Anda.",
+    "Terbaru lebih dulu."
+  ],
+  "pick": {
+    "title": [
+      "Pilih channel dari",
+      "subscription Anda."
+    ],
+    "sub": "Subscription tetap seperti semula. Tanpa akun kedua."
+  },
+  "feed": {
+    "title": [
+      "Feed tanpa",
+      "rekomendasi."
+    ],
+    "sub": "Geser untuk pindah antara Video, Shorts, dan Live. Pratinjau diputar otomatis tanpa suara."
+  },
+  "watch": {
+    "title": [
+      "Ketuk untuk memutar.",
+      "Lanjut di layar kecil."
+    ],
+    "sub": "Saat kembali, pemutar mini tetap memutar."
+  },
+  "end": {
+    "tagline": "Video baru hanya dari channel pilihan Anda. Tanpa rekomendasi.",
+    "cta": "Segera hadir di Google Play",
+    "note": "Open source · Apache 2.0"
+  }
+}

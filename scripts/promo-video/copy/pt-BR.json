@@ -1,0 +1,46 @@
+{
+  "lang": "pt-BR",
+  "font": "\"SF Pro Display\", \"Helvetica Neue\", sans-serif",
+  "problem": [
+    "Cansado de o algoritmo",
+    "escolher o que você assiste?"
+  ],
+  "noise": [
+    "Recomendados",
+    "Em alta",
+    "Shorts",
+    "Para você",
+    "Reprodução automática",
+    "Populares"
+  ],
+  "solution": [
+    "Só os canais que você escolhe.",
+    "Mais recentes primeiro."
+  ],
+  "pick": {
+    "title": [
+      "Escolha canais entre",
+      "suas inscrições."
+    ],
+    "sub": "Suas inscrições continuam iguais. Sem segunda conta."
+  },
+  "feed": {
+    "title": [
+      "Um feed sem",
+      "recomendações."
+    ],
+    "sub": "Deslize entre Vídeos, Shorts e Ao vivo. Prévias sem som tocam no feed."
+  },
+  "watch": {
+    "title": [
+      "Toque para assistir.",
+      "Continue numa janela menor."
+    ],
+    "sub": "Ao voltar, o miniplayer continua tocando."
+  },
+  "end": {
+    "tagline": "Vídeos novos só dos canais que você escolhe. Sem recomendações.",
+    "cta": "Em breve no Google Play",
+    "note": "Código aberto · Apache 2.0"
+  }
+}

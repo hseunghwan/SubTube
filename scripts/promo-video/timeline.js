@@ -103,12 +103,14 @@ function makeClean() {
   });
 }
 
-window.setup = ({ copy, format, clips }) => {
+window.setup = ({ copy, format, clips, wordmark }) => {
+  for (const el of document.querySelectorAll(".wm")) el.innerHTML = wordmark;
   COPY = copy; CLIPS = clips; L = LAYOUTS[format];
   const root = document.documentElement;
   root.style.setProperty("--w", L.w + "px");
   root.style.setProperty("--h", L.h + "px");
   root.style.setProperty("--font", copy.font);
+  if (copy.lineHeight) root.style.setProperty("--lh", copy.lineHeight); // 태국어처럼 위아래 기호가 있는 글자
   root.style.setProperty("--sb", L.phone.statusH + "px");
   document.documentElement.lang = copy.lang;
 
