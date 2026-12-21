@@ -3,6 +3,7 @@
 // 규칙: 크기는 size(px), 색은 currentColor, 선택·켜짐 상태는 fill(FILL 1)로 바꾼다.
 import Image from "next/image";
 import { paths } from "./icons/paths";
+import { WORDMARK_HEIGHT, WORDMARK_PATH, WORDMARK_VIEWBOX, WORDMARK_WIDTH } from "./wordmarkPath";
 
 type Path = keyof typeof paths;
 type Base<T> = T extends `${infer B}-fill` ? B : T;
@@ -73,6 +74,19 @@ export const ExpandIcon = icon("pip_exit");
 /** subtube 로고 (public/icons/logo-mark.svg, YouTube 아이콘과 같은 29:20 판). size 는 가로 폭. */
 export function Logo({ size = 29 }: P) {
   return <Image src="/icons/logo-mark.svg" width={size} height={Math.round((size * 20) / 29)} alt="" unoptimized priority />;
+}
+/**
+ * "SubTube" 워드마크(assets/brand/wordmark). 색은 currentColor 라 다크·라이트를 따라간다. height 는 px.
+ * label 이 있으면 그 이름의 이미지로, 없으면 장식으로(감싼 링크·제목이 이름을 가질 때) 그린다.
+ */
+export function Wordmark({ height = WORDMARK_HEIGHT, label }: { height?: number; label?: string }) {
+  const width = +((height * WORDMARK_WIDTH) / WORDMARK_HEIGHT).toFixed(2);
+  const a11y = label ? { role: "img", "aria-label": label } : { "aria-hidden": true };
+  return (
+    <svg className="wordmark" width={width} height={height} viewBox={WORDMARK_VIEWBOX} fill="currentColor" focusable="false" {...a11y}>
+      <path d={WORDMARK_PATH} />
+    </svg>
+  );
 }
 /** GitHub 마크(GitHub 브랜드 자산) */
 export const GitHubIcon = ({ size = 24 }: P) => (

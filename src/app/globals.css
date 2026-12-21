@@ -215,10 +215,9 @@ code {
   color: var(--text);
 }
 
-.brand-text {
-  font-size: 20px;
-  font-weight: 700;
-  letter-spacing: -0.6px;
+.brand .wordmark {
+  display: block;
+  flex: none;
 }
 
 .mh-center {
@@ -1690,9 +1689,9 @@ html[data-session="1"] .landing {
 }
 
 .landing-hero h1 {
-  font-size: 40px;
-  line-height: 48px;
-  letter-spacing: -1px;
+  display: flex;
+  height: 48px;
+  align-items: center;
 }
 
 .landing-lead {

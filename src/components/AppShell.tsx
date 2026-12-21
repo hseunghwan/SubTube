@@ -25,6 +25,7 @@ import {
   GitHubIcon,
   ChevronDownIcon,
   MoreVertIcon,
+  Wordmark,
 } from "./Icons";
 import { usePlayer } from "./MiniPlayer";
 import LanguagePicker from "./LanguagePicker";
@@ -113,7 +114,7 @@ function Brand() {
   return (
     <Link href="/" className="brand" aria-label={t("shell.home")}>
       <Logo size={34} />
-      <span className="brand-text">SubTube</span>
+      <Wordmark />
     </Link>
   );
 }

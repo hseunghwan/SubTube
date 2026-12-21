@@ -6,3 +6,10 @@ This product includes icons from Material Symbols
 Copyright Google LLC, licensed under the Apache License, Version 2.0.
 Files: src/components/icons/material/*.svg, src/components/icons/paths.ts,
 android/app/src/main/res/drawable/ic_play.xml, android/app/src/main/res/drawable/ic_pause.xml
+
+The SubTube wordmark (assets/brand/wordmark/subtube-wordmark.svg, src/components/wordmarkPath.ts,
+and images made from it) is drawn from outlines of the Fredoka typeface
+(https://github.com/hafontia/Fredoka-One), Copyright 2016 The Fredoka Project Authors,
+licensed under the SIL Open Font License, Version 1.1 (assets/brand/wordmark/OFL-Fredoka.txt).
+The glyphs were modified (rotated, spaced, expanded and slanted) by assets/brand/wordmark/gen-wordmark.mjs.
+No font file is distributed.

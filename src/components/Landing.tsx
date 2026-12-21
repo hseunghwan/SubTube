@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { useT } from "@/lib/i18n";
-import { Logo } from "./Icons";
+import { Logo, Wordmark } from "./Icons";
 
 const STEPS = ["landing.how1", "landing.how2", "landing.how3", "landing.how4"] as const;
 
@@ -14,7 +14,9 @@ export default function Landing({ authError }: { authError?: string }) {
       {authError === "not_allowed" && <div className="notice">{t("feed.notAllowed")}</div>}
       <div className="landing-hero">
         <Logo size={104} />
-        <h1>SubTube</h1>
+        <h1>
+          <Wordmark height={40} label={t("brand.name")} />
+        </h1>
         <p className="landing-lead">{t("landing.lead")}</p>
         <a className="pill-outline" href="/api/auth/login" data-ga-placement="landing">
           <span className="g-circle">G</span> {t("auth.signIn")}
