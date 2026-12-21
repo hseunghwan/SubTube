@@ -4,7 +4,7 @@ import { useEffect } from "react";
 
 /** 누름 효과를 받는 요소. CSS 의 .tf-host 규칙과 짝을 이룬다. */
 const HOSTS =
-  ".icon-btn, .circle-btn, .chip, .pill-btn, .guide-entry, .mini-entry, .search-btn, .search-clear, a.guide-section-title";
+  ".icon-btn, .circle-btn, .chip, .ktab, .pill-btn, .guide-entry, .mini-entry, .search-btn, .search-clear, a.guide-section-title";
 
 /*
  * YouTube yt-touch-feedback-shape 동작(kevlar_base 번들):
