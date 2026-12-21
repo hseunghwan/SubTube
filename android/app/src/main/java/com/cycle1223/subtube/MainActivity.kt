@@ -393,9 +393,8 @@ class MainActivity : ComponentActivity() {
         val code = data.getQueryParameter("code")
         val fresh = System.currentTimeMillis() - started in 0..LOGIN_TTL_MS
         if (code == null || verifier == null || !fresh) {
-            // 이 앱이 시작한 로그인이 아니거나 오래됐다: 코드를 쓰지 않는다.
-            val reason = data.getQueryParameter("error") ?: "expired"
-            Toast.makeText(this, getString(R.string.login_failed, reason), Toast.LENGTH_LONG).show()
+            // 이 앱이 시작한 로그인이 아니거나 오래됐다: 코드를 쓰지 않는다. 오류 코드(?error=)는 화면에 보이지 않는다.
+            Toast.makeText(this, R.string.login_failed, Toast.LENGTH_LONG).show()
             if (webView.url == null) webView.loadUrl(BuildConfig.BASE_URL)
             return true
         }

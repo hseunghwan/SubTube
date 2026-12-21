@@ -53,7 +53,14 @@ export default function Watch({ id, start }: { id: string | null; start?: number
   }, [id, metaTitle, video?.channelTitle, setMeta]);
 
   if (!id || !embedId) {
-    return <div className="empty"><h2>{t("watch.noId")}</h2></div>;
+    return (
+      <div className="empty">
+        <h2>{t("watch.noId")}</h2>
+        <Link className="pill-btn dark" href="/">
+          {t("watch.backToFeed")}
+        </Link>
+      </div>
+    );
   }
 
   const title = metaTitle;
@@ -83,25 +90,29 @@ export default function Watch({ id, start }: { id: string | null; start?: number
           </div>
           {video && (
             <div
-              className={`description${expanded ? " expanded" : ""}`}
+              className={`description${expanded || !video.description ? " expanded" : ""}`}
               onClick={() => setExpanded(true)}
-              role={expanded ? undefined : "button"}
+              role={expanded || !video.description ? undefined : "button"}
             >
               <div className="desc-info">
                 {[formatViews(video.views), timeAgo(video.publishedAt), formatDate(video.publishedAt)]
                   .filter(Boolean)
                   .join("  ")}
               </div>
-              <div className="desc-text">{video.description || t("watch.noDescription")}</div>
-              <button
-                className="desc-more"
-                onClick={(e) => {
-                  e.stopPropagation();
-                  setExpanded((x) => !x);
-                }}
-              >
-                {expanded ? t("watch.showLess") : t("watch.more")}
-              </button>
+              {video.description && (
+                <>
+                  <div className="desc-text">{video.description}</div>
+                  <button
+                    className="desc-more"
+                    onClick={(e) => {
+                      e.stopPropagation();
+                      setExpanded((x) => !x);
+                    }}
+                  >
+                    {expanded ? t("watch.showLess") : t("watch.more")}
+                  </button>
+                </>
+              )}
             </div>
           )}
           {video && status?.mode !== "mock" && (
@@ -116,7 +127,7 @@ export default function Watch({ id, start }: { id: string | null; start?: number
           </button>
           {video && (
             <button className="chip" aria-pressed={onlyChannel} onClick={() => setOnlyChannel(true)}>
-              {t("watch.fromChannel", { name: video.channelTitle })}
+              {t("watch.fromChannel")}
             </button>
           )}
         </div>

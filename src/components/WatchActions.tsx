@@ -3,7 +3,7 @@
 /* eslint-disable @next/next/no-img-element -- 댓글 작성자 아바타 원본 URL */
 import { useCallback, useEffect, useState } from "react";
 import { getJson } from "@/lib/client";
-import { compactNumber, formatViews, timeAgo } from "@/lib/format";
+import { compactCount, compactNumber, formatViews, timeAgo } from "@/lib/format";
 import { tCount, useT } from "@/lib/i18n";
 import { shareVideo, writeJson } from "@/lib/toast";
 import type { Video } from "@/lib/types";
@@ -37,7 +37,7 @@ export function WatchMeta({ video, likeCount }: { video: Video; likeCount?: numb
   useT();
   return (
     <div className="watch-meta-line">
-      {[video.channelTitle, likeCount !== undefined ? tCount("watch.likes", likeCount, { n: fmtCount(likeCount) }) : "", formatViews(video.views), timeAgo(video.publishedAt)]
+      {[video.channelTitle, likeCount !== undefined ? tCount("watch.likes", likeCount, { n: compactCount(likeCount) }) : "", formatViews(video.views), timeAgo(video.publishedAt)]
         .filter(Boolean)
         .join("  ")}
     </div>
@@ -76,7 +76,7 @@ export default function WatchActions({
     }));
     if (target !== "none") setPop(target);
     setBusy(true);
-    const r = await writeJson<{ rating: Rating }>("/api/rating", "POST", { id: video.id, rating: target });
+    const r = await writeJson<{ rating: Rating }>("/api/rating", "POST", { id: video.id, rating: target }, "toast.rateFailed");
     setBusy(false);
     if (!r) setRating(() => prev);
   }
@@ -112,7 +112,7 @@ export default function WatchActions({
         <ShareIcon size={20} /> {t("menu.share")}
       </button>
       <button type="button" className="pill-btn" onClick={() => setSheet(true)}>
-        <BookmarkIcon size={20} /> {t("watch.save")}
+        <BookmarkIcon size={20} /> {t("menu.saveToPlaylist")}
       </button>
       {sheet && <PlaylistSheet video={video} onClose={() => setSheet(false)} />}
     </>
@@ -134,25 +134,36 @@ type Pinned = {
  * pinned-on-tap 옵션이면 재생할 때마다 할당량을 쓰지 않도록 '고정 댓글 보기'를 누를 때만 불러온다.
  */
 export function PinnedComment({ video, onTap }: { video: Video; onTap: boolean }) {
-  const [state, setState] = useState<"idle" | "loading" | "none" | Pinned>("idle");
+  const [state, setState] = useState<"idle" | "loading" | "none" | "error" | Pinned>("idle");
   const [expanded, setExpanded] = useState(false);
   const t = useT();
   const load = useCallback(async () => {
     setState("loading");
     const r = await getJson<{ comment: Pinned | null }>(`/api/pinned?video=${video.id}&channel=${video.channelId}`);
-    setState(r.ok && r.data.comment ? r.data.comment : "none");
+    setState(!r.ok ? "error" : r.data.comment ? r.data.comment : "none");
   }, [video.id, video.channelId]);
   useEffect(() => {
     // eslint-disable-next-line react-hooks/set-state-in-effect -- 다른 영상으로 바뀌면 처음 상태로
     if (onTap) setState("idle");
     else load();
   }, [onTap, load]);
+  // 없음·실패·로딩을 구분한다. 자동으로 불러올 때는 로딩과 없음은 조용히 두고 실패만 알린다.
   if (state === "none") return onTap ? <div className="pinned-none">{t("watch.noPinned")}</div> : null;
+  if (state === "error") {
+    return (
+      <div className="pinned-none">
+        {t("watch.pinnedFailed")}{" "}
+        <button type="button" className="pill-btn" onClick={load}>
+          {t("common.retry")}
+        </button>
+      </div>
+    );
+  }
   if (state === "idle" || state === "loading") {
     if (!onTap) return null;
     return (
       <button type="button" className="pill-btn pinned-load" onClick={load} disabled={state === "loading"}>
-        <PinIcon size={16} /> {t("watch.showPinned")}
+        <PinIcon size={16} /> {state === "loading" ? t("watch.pinnedLoading") : t("watch.showPinned")}
       </button>
     );
   }
@@ -174,7 +185,7 @@ export function PinnedComment({ video, onTap }: { video: Video; onTap: boolean }
         <div className={`pinned-text${expanded || !long ? " expanded" : ""}`}>{c.text}</div>
         {long && (
           <button type="button" className="pinned-more" onClick={() => setExpanded((x) => !x)}>
-            {expanded ? t("watch.showLess") : t("watch.readMore")}
+            {expanded ? t("watch.showLess") : t("watch.more")}
           </button>
         )}
         <div className="pinned-foot">

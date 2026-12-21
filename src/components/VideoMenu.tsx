@@ -1,10 +1,11 @@
 "use client";
 
-import { useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import { getJson } from "@/lib/client";
 import { t as tPlain, useT } from "@/lib/i18n";
 import { shareVideo, toast, writeJson } from "@/lib/toast";
 import type { Video } from "@/lib/types";
+import { useData } from "./DataProvider";
 import { BookmarkIcon, CheckIcon, ClockIcon, GlobeIcon, LinkIcon, LockIcon, MoreVertIcon, PlusIcon, ShareIcon } from "./Icons";
 
 /**
@@ -44,7 +45,7 @@ export default function VideoMenu({ video }: { video: Video }) {
     const r = await writeJson<{ title: string; already: boolean }>("/api/watch-later", "POST", { videoId: video.id });
     setSaving(false);
     // YouTube WL 은 API 로 넣을 수 없어 내 비공개 재생목록 '나중에 볼'에 저장한다.
-    if (r) toast(tPlain(r.already ? "menu.alreadyIn" : "menu.savedToPlaylist", { name: r.title }));
+    if (r) toast(tPlain(r.already ? "menu.alreadyIn" : "menu.savedTo", { name: r.title }));
   }
 
   return (
@@ -117,13 +118,21 @@ export function PlaylistSheet({ video, onClose }: { video: Video; onClose: () =>
   const [title, setTitle] = useState("");
   const [privacy, setPrivacy] = useState("private");
   const t = useT();
+  const mock = useData().status?.mode === "mock";
 
-  useEffect(() => {
+  // error 는 오류 코드만 둔다(need_scope, quota_exceeded, 그 밖). 화면에는 HTTP·API 원문을 보이지 않는다.
+  const load = useCallback(() => {
+    setError(null);
     getJson<{ items: Item[] }>(`/api/playlists?video=${video.id}`).then((r) => {
       if (r.ok) setItems(r.data.items);
-      else setError(r.status === 403 ? "need_scope" : r.message);
+      else setError(r.status === 403 ? "need_scope" : r.code);
     });
   }, [video.id]);
+
+  useEffect(() => {
+    // eslint-disable-next-line react-hooks/set-state-in-effect -- 시트를 열 때 1회 로드
+    if (!mock) load();
+  }, [load, mock]);
 
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => e.key === "Escape" && onClose();
@@ -134,10 +143,12 @@ export function PlaylistSheet({ video, onClose }: { video: Video; onClose: () =>
   async function toggle(p: Item) {
     if (busy) return;
     setBusy(p.id);
-    const r = await writeJson<{ contains: boolean; already?: boolean }>("/api/playlists/item", p.contains ? "DELETE" : "POST", {
-      playlistId: p.id,
-      videoId: video.id,
-    });
+    const r = await writeJson<{ contains: boolean; already?: boolean }>(
+      "/api/playlists/item",
+      p.contains ? "DELETE" : "POST",
+      { playlistId: p.id, videoId: video.id },
+      p.contains ? "toast.removeFailed" : "toast.saveFailed",
+    );
     setBusy(null);
     if (!r) return;
     const delta = r.already ? 0 : r.contains ? 1 : -1;
@@ -163,7 +174,9 @@ export function PlaylistSheet({ video, onClose }: { video: Video; onClose: () =>
     <div className="sheet-layer" onClick={onClose}>
       <div className="sheet" role="dialog" aria-label={t("menu.saveToPlaylist")} onClick={(e) => e.stopPropagation()}>
         <div className="sheet-title">{t("menu.saveToPlaylist")}</div>
-        {error === "need_scope" ? (
+        {mock ? (
+          <div className="sheet-note">{t("menu.mockUnavailable")}</div>
+        ) : error === "need_scope" ? (
           <div className="sheet-note">
             {t("menu.needScope")}{" "}
             <a className="pill-btn" href="/api/auth/login">
@@ -171,11 +184,18 @@ export function PlaylistSheet({ video, onClose }: { video: Video; onClose: () =>
             </a>
           </div>
         ) : error ? (
-          <div className="sheet-note">{t("menu.loadFailed", { error })}</div>
-        ) : !items ? (
           <div className="sheet-note">
-            <span className="spinner" />
+            {error === "quota_exceeded" ? t("apiError.quota_exceeded") : t("menu.loadFailed")}{" "}
+            <button type="button" className="pill-btn" onClick={load}>
+              {t("common.retry")}
+            </button>
           </div>
+        ) : !items ? (
+          <div className="sheet-note" role="status">
+            <span className="spinner" /> {t("menu.loading")}
+          </div>
+        ) : items.length === 0 ? (
+          <div className="sheet-note">{t("menu.empty")}</div>
         ) : (
           <ul className="sheet-list">
             {items.map((p) => (
@@ -183,7 +203,7 @@ export function PlaylistSheet({ video, onClose }: { video: Video; onClose: () =>
                 <button type="button" className="sheet-row" onClick={() => toggle(p)} aria-pressed={p.contains} disabled={busy === p.id}>
                   <span className={`sheet-check${p.contains ? " on" : ""}`}>{p.contains && <CheckIcon size={18} />}</span>
                   <span className="sheet-row-title">{p.title}</span>
-                  <span className="sheet-row-privacy" title={p.privacy}>
+                  <span className="sheet-row-privacy" title={t(p.privacy === "public" ? "menu.public" : p.privacy === "unlisted" ? "menu.unlisted" : "menu.private")}>
                     {p.privacy === "public" ? <GlobeIcon size={20} /> : p.privacy === "unlisted" ? <LinkIcon size={20} /> : <LockIcon size={20} />}
                   </span>
                 </button>
@@ -211,7 +231,7 @@ export function PlaylistSheet({ video, onClose }: { video: Video; onClose: () =>
             </button>
           </form>
         ) : (
-          <button type="button" className="sheet-new" onClick={() => setCreating(true)} disabled={!items}>
+          <button type="button" className="sheet-new" onClick={() => setCreating(true)} disabled={!items || mock}>
             <PlusIcon /> {t("menu.newPlaylist")}
           </button>
         )}

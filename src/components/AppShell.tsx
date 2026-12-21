@@ -6,7 +6,7 @@ import { usePathname, useRouter } from "next/navigation";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { getJson } from "@/lib/client";
 import { syncThemeToSession } from "@/lib/theme";
-import { t as tPlain, tNode, useT } from "@/lib/i18n";
+import { t as tPlain, useT } from "@/lib/i18n";
 import { useData, useInlinePlayback } from "./DataProvider";
 import {
   ChecklistIcon,
@@ -119,7 +119,7 @@ function Brand() {
 }
 
 function Masthead({ onMenu }: { onMenu: () => void }) {
-  const { query, setQuery, status } = useData();
+  const { query, setQuery } = useData();
   const router = useRouter();
   const pathname = usePathname();
   const [draft, setDraft] = useState(query);
@@ -177,7 +177,6 @@ function Masthead({ onMenu }: { onMenu: () => void }) {
           <MenuIcon />
         </button>
         <Brand />
-        {status?.mode === "mock" && <span className="mock-tag" title={t("shell.mockTitle")}>MOCK</span>}
       </div>
       <div className="mh-center">
         {searching && (
@@ -424,7 +423,7 @@ function MobileSearch({
         }}
         role="search"
       >
-        <button type="button" className="icon-btn" onClick={onClose} aria-label={t("common.back")}>
+        <button type="button" className="icon-btn" onClick={onClose} aria-label={t("search.close")}>
           <ArrowLeftIcon />
         </button>
         <div className="m-search-input">
@@ -485,8 +484,8 @@ function AccountButton() {
         <button className="icon-btn" onClick={() => setOpen((o) => !o)} aria-label={t("guide.settings")} aria-expanded={open}>
           <MoreVertIcon />
         </button>
-        <a className="pill-outline" href="/api/auth/login" data-ga-placement="topbar">
-          <span className="g-circle">G</span> {t("auth.signIn")}
+        <a className="pill-outline" href="/api/auth/login" data-ga-placement="topbar" aria-label={t("auth.signIn")}>
+          <span className="g-circle">G</span> {t("auth.signInShort")}
         </a>
         {open && (
           <div className="menu" role="menu" onMouseLeave={closeUnlessPicking}>
@@ -542,11 +541,7 @@ function AccountButton() {
             <button className="menu-item" role="menuitem" onClick={disconnect}>
               <LogoutIcon /> {t("account.disconnect")}
             </button>
-          ) : (
-            <div className="menu-note">
-              {tNode("account.mockNote", { file: <code>.env.local</code> })}
-            </div>
-          )}
+          ) : null}
           <div className="menu-sep" role="separator" />
           <PlaybackSettings />
           <ThemeToggle variant="menu" signedIn />
@@ -644,7 +639,7 @@ function GuideContent() {
         <Link
           href="/channels"
           className={`guide-section-title${pathname === "/channels" ? " active" : ""}`}
-          title={t("guide.channelsTitle")}
+          title={t("guide.manage")}
         >
           {t("guide.channels")} <ChevronRight size={20} />
           <span className="guide-section-action">{t("guide.manage")}</span>

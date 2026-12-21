@@ -20,7 +20,7 @@ export default function ChannelPicker() {
   const [fetchedAt, setFetchedAt] = useState<number | null>(null);
   const [query, setQuery] = useState("");
   const [onlySelected, setOnlySelected] = useState(false);
-  const [error, setError] = useState<{ login: boolean; message: string } | null>(null);
+  const [error, setError] = useState<{ login: boolean; code: string } | null>(null);
   const [saveState, setSaveState] = useState<"idle" | "saving" | "saved" | "error">("idle");
   const [loading, setLoading] = useState(false);
   const saveTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
@@ -34,7 +34,7 @@ export default function ChannelPicker() {
     setLoading(true);
     const r = await getJson<ChannelsResponse>(`/api/channels${refresh ? "?refresh=1" : ""}`);
     setLoading(false);
-    if (!r.ok) return setError({ login: r.status === 401, message: r.message });
+    if (!r.ok) return setError({ login: r.status === 401, code: r.code });
     setError(null);
     setChannels(r.data.channels);
     selectedRef.current = new Set(r.data.selected);
@@ -128,14 +128,18 @@ export default function ChannelPicker() {
       <main className="picker">
         <div className="empty">
           <h2>{error.login ? t("auth.signInTitle") : t("picker.loadFailed")}</h2>
-          {error.login ? t("picker.signInBody") : error.message}
-          {error.login && (
-            <div style={{ marginTop: 16 }}>
+          {error.login ? t("picker.signInBody") : error.code === "quota_exceeded" ? t("apiError.quota_exceeded") : t("picker.loadFailedHint")}
+          <div style={{ marginTop: 16 }}>
+            {error.login ? (
               <a className="pill-outline" href="/api/auth/login" data-ga-placement="channels">
-                {t("picker.googleSignIn")}
+                {t("auth.signIn")}
               </a>
-            </div>
-          )}
+            ) : (
+              <button className="pill-btn" onClick={() => load(true)} disabled={loading}>
+                {loading ? t("picker.loading") : <><RefreshIcon size={18} /> {t("picker.refetch")}</>}
+              </button>
+            )}
+          </div>
         </div>
       </main>
     );
@@ -156,6 +160,7 @@ export default function ChannelPicker() {
           value={addInput}
           onChange={(e) => setAddInput(e.target.value)}
           aria-label={t("picker.addLabel")}
+          title={t("picker.addLabel")}
         />
         <button className="pill-btn" type="submit" disabled={adding || !addInput.trim()}>
           {adding ? t("picker.checking") : t("picker.add")}
@@ -183,8 +188,8 @@ export default function ChannelPicker() {
         <button className="pill-btn" onClick={() => setShown(false)} disabled={!shown.length}>
           {t("picker.clearAll")}
         </button>
-        <button className="pill-btn" onClick={() => load(true)} disabled={loading} title={t("picker.refetchTitle")}>
-          {loading ? t("common.loading") : <><RefreshIcon size={18} /> {t("picker.refetch")}</>}
+        <button className="pill-btn" onClick={() => load(true)} disabled={loading} title={t("picker.refetch")}>
+          {loading ? t("picker.loading") : <><RefreshIcon size={18} /> {t("picker.refetch")}</>}
         </button>
         <span className="count">
           {channels ? t("picker.count", { n: selected.size, total: channels.length }) : ""} <span className="saved-hint">{saveText}</span>
@@ -205,7 +210,7 @@ export default function ChannelPicker() {
       {!channels ? (
         <div className="empty">{t("picker.loading")}</div>
       ) : shown.length === 0 ? (
-        <div className="empty">{t("picker.noMatch")}</div>
+        <div className="empty">{channels.length ? t("picker.noMatch") : t("picker.noSubs")}</div>
       ) : (
         <div className="channel-grid">
           {shown.map((c) => {

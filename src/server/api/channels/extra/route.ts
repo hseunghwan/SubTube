@@ -10,7 +10,7 @@ export async function POST(req: Request) {
   if (!isSameOrigin(req)) return forbidden();
   try {
     const { key } = await requireUser(req);
-    if (key === MOCK_KEY) return Response.json({ error: "bad_request", message: "목업 모드에서는 지원하지 않습니다" }, { status: 400 });
+    if (key === MOCK_KEY) return Response.json({ error: "mock_unavailable", message: "체험 모드에서는 채널을 직접 추가할 수 없어요." }, { status: 400 });
     const body = (await req.json().catch(() => ({}))) as { input?: unknown };
     if (typeof body.input !== "string") return Response.json({ error: "bad_request" }, { status: 400 });
     let channel;
@@ -19,13 +19,13 @@ export async function POST(req: Request) {
     } catch (e) {
       if ((e as Error).message === "bad_input") {
         return Response.json(
-          { error: "bad_input", message: "채널 ID(UC…), 채널 URL, @handle 중 하나를 입력하세요" },
+          { error: "bad_input", message: "YouTube 채널 링크, @이름 또는 채널 ID를 입력해 주세요." },
           { status: 400 },
         );
       }
       throw e;
     }
-    if (!channel) return Response.json({ error: "not_found", message: "채널을 찾지 못했습니다" }, { status: 404 });
+    if (!channel) return Response.json({ error: "not_found", message: "채널을 찾지 못했어요. 링크나 @이름을 확인해 주세요." }, { status: 404 });
     const found = channel;
     let full = false;
     const saved = await updateStore(key, (d) => {
@@ -37,7 +37,7 @@ export async function POST(req: Request) {
       d.extraChannels = [...rest, found];
       if (!d.selected.includes(found.id)) d.selected = [...d.selected, found.id];
     });
-    if (full) return Response.json({ error: "too_many", message: `직접 추가는 ${MAX_EXTRA}개까지입니다`, max: MAX_EXTRA }, { status: 400 });
+    if (full) return Response.json({ error: "too_many", message: `채널은 ${MAX_EXTRA}개까지 직접 추가할 수 있어요. 추가하려면 기존 채널을 하나 제거해 주세요.`, max: MAX_EXTRA }, { status: 400 });
     return Response.json({ channel: { ...found, extra: true }, selected: saved.selected });
   } catch (e) {
     return errorResponse(e);

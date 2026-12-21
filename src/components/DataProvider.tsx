@@ -5,11 +5,11 @@ import { getJson, putJson, type StatusResponse } from "@/lib/client";
 import { syncThemeToSession } from "@/lib/theme";
 import type { Channel, FeedKind, Settings, Video } from "@/lib/types";
 
-type FeedError = { channelId: string; message: string };
+type FeedError = { channelId: string; message: string; quota?: boolean };
 type FeedState =
   | { kind: "loading" }
   | { kind: "login" }
-  | { kind: "error"; message: string }
+  | { kind: "error"; code: string } // code: 서버 error 값(quota_exceeded 등). 화면에는 HTTP·API 원문을 보이지 않는다
   | {
       kind: "ready";
       videos: Video[];
@@ -17,7 +17,7 @@ type FeedState =
       nextCursor: string | null;
       hasMore: boolean;
       loadingMore: boolean;
-      moreError?: string;
+      moreError?: string; // 위와 같은 오류 코드
     };
 
 type FeedPage = { videos: Video[]; errors: FeedError[]; nextCursor: string | null; hasMore: boolean };
@@ -132,7 +132,7 @@ export default function DataProvider({ children }: { children: React.ReactNode }
     if (force) setRefreshing(true);
     try {
       const st = await getJson<StatusResponse>("/api/status");
-      if (!st.ok) return setFeed({ kind: "error", message: st.message });
+      if (!st.ok) return setFeed({ kind: "error", code: st.code });
       setStatus(st.data);
       syncThemeToSession(st.data.loggedIn);
       setSettings(st.data.settings);
@@ -183,7 +183,7 @@ export default function DataProvider({ children }: { children: React.ReactNode }
     setFeed({ kind: "loading" });
     getJson<FeedPage>(feedUrl(null, force)).then((fd) => {
       if (my !== seq.current) return;
-      if (!fd.ok) setFeed(fd.status === 401 ? { kind: "login" } : { kind: "error", message: fd.message });
+      if (!fd.ok) setFeed(fd.status === 401 ? { kind: "login" } : { kind: "error", code: fd.code });
       else setFeed({ kind: "ready", ...fd.data, loadingMore: false });
       settled.current?.();
       settled.current = null;
@@ -201,7 +201,7 @@ export default function DataProvider({ children }: { children: React.ReactNode }
       if (my !== seq.current) return;
       setFeed((prev) => {
         if (prev.kind !== "ready") return prev;
-        if (!fd.ok) return { ...prev, loadingMore: false, moreError: fd.message };
+        if (!fd.ok) return { ...prev, loadingMore: false, moreError: fd.code };
         const seen = new Set(prev.videos.map((v) => v.id));
         const errors = [...prev.errors];
         for (const e of fd.data.errors) {
@@ -216,10 +216,10 @@ export default function DataProvider({ children }: { children: React.ReactNode }
           loadingMore: false,
         };
       });
-    }, (e: Error) => {
+    }, () => {
       moreInFlight.current = false;
       if (my !== seq.current) return;
-      setFeed((prev) => (prev.kind === "ready" ? { ...prev, loadingMore: false, moreError: e.message } : prev));
+      setFeed((prev) => (prev.kind === "ready" ? { ...prev, loadingMore: false, moreError: "network" } : prev));
     });
   }, [feedUrl]);
 

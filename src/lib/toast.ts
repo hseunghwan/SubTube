@@ -1,6 +1,6 @@
 "use client";
 
-import { t } from "./i18n";
+import { t, type MessageKey } from "./i18n";
 
 export type ToastMsg = { text: string; action?: { label: string; href: string } };
 
@@ -9,8 +9,13 @@ export function toast(text: string, action?: ToastMsg["action"]) {
   window.dispatchEvent(new CustomEvent<ToastMsg>("subtube-toast", { detail: { text, action } }));
 }
 
-/** 쓰기 API 공통 처리: 권한이 부족하면 재승인 링크를 띄운다. */
-export async function writeJson<T>(url: string, method: "POST" | "DELETE", body?: unknown): Promise<T | null> {
+/** 쓰기 API 공통 처리: 권한이 부족하면 재승인 링크를, 그 밖의 실패는 failKey 문구를 띄운다. */
+export async function writeJson<T>(
+  url: string,
+  method: "POST" | "DELETE",
+  body?: unknown,
+  failKey: MessageKey = "toast.saveFailed",
+): Promise<T | null> {
   const res = await fetch(url, {
     method,
     headers: body !== undefined ? { "Content-Type": "application/json" } : undefined,
@@ -18,8 +23,9 @@ export async function writeJson<T>(url: string, method: "POST" | "DELETE", body?
   }).catch(() => null);
   const data = res ? await res.json().catch(() => ({})) : {};
   if (res?.ok) return data as T;
-  if (data?.error === "need_scope") toast(t("apiError.need_scope"), { label: t("toast.grant"), href: "/api/auth/login" });
-  else toast(t("toast.failed"));
+  if (data?.error === "need_scope") toast(t("apiError.need_scope"), { label: t("feed.grant"), href: "/api/auth/login" });
+  else if (data?.error === "quota_exceeded") toast(t("apiError.quota_exceeded"));
+  else toast(t(failKey));
   return null;
 }
 
@@ -40,6 +46,6 @@ export async function shareVideo(id: string, title: string) {
     await navigator.clipboard.writeText(url);
     toast(t("toast.linkCopied"));
   } catch {
-    toast(url);
+    toast(t("toast.copyFailed", { url }));
   }
 }

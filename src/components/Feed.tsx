@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { useEffect, useMemo, useRef, useState } from "react";
-import { tCount, tNode, useLocale, useT, type MessageKey } from "@/lib/i18n";
+import { tCount, useLocale, useT, type MessageKey } from "@/lib/i18n";
 import { MOCK_PLAYBACK_VIDEO_ID } from "@/lib/mock";
 import type { FeedKind, Video } from "@/lib/types";
 import { useData, useInlinePlayback } from "./DataProvider";
@@ -133,11 +133,7 @@ export default function Feed() {
       />
       {authError && (
         <div className="notice">
-          {authError === "not_allowed" ? (
-            <>{t("feed.notAllowed")}</>
-          ) : (
-            <>{tNode("feed.signInFailed", { error: authError, path: <code>/api/auth/callback</code> })}</>
-          )}
+          {authError === "not_allowed" ? t("feed.notAllowed") : t("feed.signInFailed")}
         </div>
       )}
       {status?.mode === "live" && status.loggedIn && status.canWrite === false && (
@@ -150,15 +146,7 @@ export default function Feed() {
       )}
       {status?.mode === "mock" && (
         <div className="notice">
-          <b>{t("account.mockMode")}</b> —{" "}
-          {tNode("feed.mockNotice", {
-            file: <code>.env.local</code>,
-            keys: (
-              <>
-                <code>GOOGLE_CLIENT_ID</code>/<code>GOOGLE_CLIENT_SECRET</code>
-              </>
-            ),
-          })}
+          <b>{t("account.mockMode")}</b> — {t("feed.mockNotice")}
         </div>
       )}
 
@@ -190,7 +178,14 @@ export default function Feed() {
       )}
 
       <div className="rich-grid" ref={gridRef}>
-        {feed.kind === "loading" && Array.from({ length: 12 }, (_, i) => <SkeletonCard key={i} />)}
+        {feed.kind === "loading" && (
+          <>
+            <span className="sr-only" role="status">
+              {t("feed.loading")}
+            </span>
+            {Array.from({ length: 12 }, (_, i) => <SkeletonCard key={i} />)}
+          </>
+        )}
         {feed.kind === "ready" && visible.map((v) => <VideoCard key={v.id} video={v} avatar={avatars.get(v.channelId)} onOpen={open} />)}
         {feed.kind === "ready" && feed.loadingMore && Array.from({ length: 4 }, (_, i) => <SkeletonCard key={`more-${i}`} />)}
         {feed.kind === "ready" && status?.mode !== "mock" && (
@@ -205,7 +200,7 @@ export default function Feed() {
       )}
       {feed.kind === "ready" && feed.moreError && (
         <div className="feed-more">
-          {t("feed.moreFailed", { error: feed.moreError })}{" "}
+          {feed.moreError === "quota_exceeded" ? t("apiError.quota_exceeded") : t("feed.moreFailed")}{" "}
           <button className="pill-btn" onClick={() => loadMore()}>
             {t("common.retry")}
           </button>
@@ -230,28 +225,38 @@ export default function Feed() {
           </a>
         </Empty>
       )}
-      {feed.kind === "error" && <Empty title={t("feed.loadFailed")}>{feed.message}</Empty>}
+      {feed.kind === "error" && (
+        <Empty title={t("feed.loadFailed")}>
+          {feed.code === "quota_exceeded" ? t("apiError.quota_exceeded") : t("feed.retryHint")}
+          <button className="pill-btn dark" onClick={() => reload(true)}>
+            {t("common.retry")}
+          </button>
+        </Empty>
+      )}
       {feed.kind === "ready" && selected.length === 0 && (
         <Empty title={t("feed.noChannelsTitle")}>
-          {t("feed.noChannelsBody")}
           <Link className="pill-btn dark" href="/channels">
-            {t("feed.pickChannels")}
+            {t("mini.channels")}
           </Link>
         </Empty>
       )}
       {feed.kind === "ready" && selected.length > 0 && visible.length === 0 && (!feed.hasMore || query) && (
-        <Empty title={t("feed.emptyTitle")}>
+        <Empty title={query ? t("feed.noResults") : t("feed.emptyTitle")}>
           {query ? t("feed.emptyQuery") : null}
         </Empty>
       )}
       {feed.kind === "ready" && feed.errors.length > 0 && (
         <details className="error-list">
-          <summary>{t("feed.someFailed", { n: feed.errors.length })}</summary>
+          <summary>
+            {feed.errors.some((e) => e.quota)
+              ? t("apiError.quota_exceeded")
+              : feed.errors.every((e) => e.channelId === "*")
+                ? t("feed.detailsFailed")
+                : t("feed.someFailed")}
+          </summary>
           <ul>
-            {feed.errors.map((e, i) => (
-              <li key={i}>
-                {e.channelId}: {e.message}
-              </li>
+            {[...new Set(feed.errors.map((e) => e.channelId))].map((id) => (
+              <li key={id}>{id === "*" ? t("feed.detailsFailed") : (channels.find((c) => c.id === id)?.title ?? id)}</li>
             ))}
           </ul>
         </details>

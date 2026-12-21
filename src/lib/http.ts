@@ -1,4 +1,4 @@
-import { NotLoggedInError, ScopeError } from "./google";
+import { NotLoggedInError, QuotaError, ScopeError } from "./google";
 import { RateLimitError, UnauthorizedError } from "./session";
 
 export function errorResponse(e: unknown): Response {
@@ -11,8 +11,11 @@ export function errorResponse(e: unknown): Response {
   if (e instanceof ScopeError) {
     return Response.json({ error: "need_scope", message: e.message }, { status: 403 });
   }
+  if (e instanceof QuotaError) {
+    return Response.json({ error: "quota_exceeded", message: e.message }, { status: 503 });
+  }
   console.error(e);
-  return Response.json({ error: "server_error", message: "서버 오류가 발생했습니다" }, { status: 500 });
+  return Response.json({ error: "server_error", message: "문제가 생겼어요. 잠시 후 다시 시도해 주세요." }, { status: 500 });
 }
 
 export function forbidden(): Response {

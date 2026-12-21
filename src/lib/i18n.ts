@@ -2,7 +2,7 @@
 
 // 화면 문구 사전과 현재 언어. 정적 export 라 언어는 클라이언트에서 정한다.
 // 하이드레이션은 미리 그린 언어(PRERENDER_LOCALE)로 맞추고, I18nProvider 가 첫 페인트 전에 실제 언어로 바꾼다.
-import { Fragment, createElement, useSyncExternalStore, type ReactNode } from "react";
+import { useSyncExternalStore } from "react";
 import ko from "../messages/ko.json" with { type: "json" };
 import { manifestPath } from "./appManifest.ts";
 import { LOCALE_STORAGE_KEY, PRERENDER_LOCALE, resolveLocale, type Locale } from "./locale.ts";
@@ -59,8 +59,7 @@ type Vars = Record<string, string | number>;
 
 export const hasKey = (key: string): key is MessageKey => Object.hasOwn(ko, key);
 
-/** 특정 언어의 문구(현재 언어와 무관하게). */
-export function tIn(locale: Locale, key: MessageKey): string {
+function tIn(locale: Locale, key: MessageKey): string {
   return MESSAGES[locale][key] ?? ko[key];
 }
 
@@ -79,20 +78,6 @@ export function tCount(base: CountBase, n: number, vars?: Vars): string {
   if (!p) plurals.set(current, (p = new Intl.PluralRules(current)));
   const key = (p.select(n) === "one" ? `${base}.one` : `${base}.other`) as MessageKey;
   return t(key, { n: n.toLocaleString(current), ...vars });
-}
-
-/** 자리표시자에 React 요소(링크, <code> 등)를 넣는 번역. */
-export function tNode(key: MessageKey, vars: Record<string, ReactNode>, locale: Locale = current): ReactNode {
-  const s = tIn(locale, key);
-  const out: ReactNode[] = [];
-  let last = 0;
-  for (const m of s.matchAll(/\{(\w+)\}/g)) {
-    out.push(s.slice(last, m.index));
-    out.push(m[1] in vars ? createElement(Fragment, { key: out.length }, vars[m[1]]) : m[0]);
-    last = m.index! + m[0].length;
-  }
-  out.push(s.slice(last));
-  return out;
 }
 
 /** 현재 언어를 구독한다. 언어가 바뀌면 이 훅을 부른 컴포넌트가 다시 그려진다. */

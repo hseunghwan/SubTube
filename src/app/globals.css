@@ -200,16 +200,6 @@ code {
   letter-spacing: -0.6px;
 }
 
-.mock-tag {
-  font-size: 10px;
-  font-weight: 500;
-  color: var(--text-2);
-  border: 1px solid var(--divider);
-  border-radius: 4px;
-  padding: 0 4px;
-  margin-left: -8px;
-}
-
 .mh-center {
   flex: 0 1 732px;
   display: flex;
@@ -416,6 +406,7 @@ code {
   right: 8px;
   top: 44px;
   min-width: 260px;
+  max-width: calc(100vw - 16px);
   padding: 8px 0;
   border-radius: 12px;
   background: var(--menu-bg);
@@ -440,8 +431,8 @@ code {
 
 .menu-item {
   width: 100%;
-  height: 40px;
-  padding: 0 16px;
+  min-height: 40px; /* 언어에 따라 길어지는 항목은 줄바꿈해서 높이를 늘린다 */
+  padding: 8px 16px;
   display: flex;
   align-items: center;
   gap: 16px;
@@ -454,7 +445,9 @@ code {
 
 .menu-label {
   flex: 1;
+  min-width: 0;
   text-align: left;
+  line-height: 20px;
 }
 
 .menu-sep {
@@ -1793,6 +1786,7 @@ html[data-session="1"] .landing {
 
 .guide-section-action {
   margin-left: auto;
+  white-space: nowrap;
   font-size: 12px;
   font-weight: 400;
   color: var(--text-2);

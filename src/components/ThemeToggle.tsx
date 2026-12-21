@@ -30,13 +30,13 @@ export default function ThemeToggle({ variant = "icon", signedIn }: { variant?: 
   if (variant === "menu") {
     // 계정 메뉴 항목 모양(YouTube 계정 메뉴의 "모양: 기기 테마" 와 같은 자리)
     return (
-      <button className="menu-item" role="menuitem" onClick={cycle} title={t("theme.clickToChange")}>
+      <button className="menu-item" role="menuitem" onClick={cycle} title={t("theme.label", { name })}>
         <Icon /> <span className="menu-label">{t("theme.label", { name })}</span>
       </button>
     );
   }
   return (
-    <button className="icon-btn" onClick={cycle} title={t("theme.iconTitle", { name })} aria-label={t("theme.label", { name })}>
+    <button className="icon-btn" onClick={cycle} title={t("theme.label", { name })} aria-label={t("theme.label", { name })}>
       <Icon />
     </button>
   );
