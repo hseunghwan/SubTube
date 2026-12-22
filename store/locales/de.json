@@ -1,0 +1,34 @@
+{
+  "lang": "de",
+  "slides": {
+    "feed": {
+      "line1": "Nur die Kanäle, die du wählst.",
+      "line2": "Kein Algorithmus."
+    },
+    "channels": {
+      "line1": "Wähle aus deinen Abos.",
+      "line2": "Dein YouTube bleibt, wie es ist."
+    },
+    "watch": {
+      "line1": "Im YouTube-Player abspielen.",
+      "line2": "Im kleinen Fenster weiterschauen."
+    },
+    "search": {
+      "line1": "Auch ältere Videos deiner Kanäle finden.",
+      "line2": "Über Titel und Beschreibung."
+    },
+    "theme": {
+      "line1": "Dunkel oder hell.",
+      "line2": "Vertraut wie YouTube."
+    }
+  },
+  "feature": {
+    "line1": "Nur die Kanäle, die du wählst.",
+    "line2": "Ein YouTube-Feed ohne Empfehlungen."
+  },
+  "listing": {
+    "title": "SubTube",
+    "short": "Neue Videos nur von den Abos, die du auswählst. Ohne Empfehlungen.",
+    "full": "SubTube zeigt neue Videos nur von den YouTube-Abos, die du auswählst – die neuesten zuerst.\nKein Empfehlungsalgorithmus und keine Trends, nur die Kanäle, denen du wirklich folgen möchtest.\n\nFunktionen\n• Kanäle auswählen: Lege fest, welche Abos im Feed erscheinen, oder füge einen Kanal hinzu, ohne ihn zu abonnieren.\n• Neueste zuerst: neue Videos der ausgewählten Kanäle, aufgeteilt in die Tabs Videos, Shorts und Live.\n• Sofort im offiziellen YouTube-Player abspielen und im kleinen Fenster (Bild-im-Bild) weiterschauen, wenn du zum Startbildschirm wechselst.\n• „Mag ich“ und Playlists: Bewerte Videos mit „Mag ich“ oder speichere sie in deinen Playlists oder in der SubTube-Playlist „나중에 볼“ (Später ansehen).\n• Angepinnte Kommentare: Sieh den vom Kanalinhaber angepinnten Kommentar unter dem Video.\n• Suche: Finde Videos deiner ausgewählten Kanäle über Titel oder Beschreibung, auch ältere.\n• Dunkles und helles Design, 12 Sprachen.\n\nAnmeldung und Datenschutz\n• Melde dich mit Google an. Der YouTube-Zugriff wird nur genutzt, um deine Abos zu lesen und die „Mag ich“-Bewertungen und Playlist-Speicherungen zu übernehmen, auf die du tippst.\n• SubTube lädt niemals Videos oder Kommentare hoch, bearbeitet sie nicht und ändert nie deine Abos.\n• Mit „Trennen und Daten löschen“ im Kontomenü kannst du den Zugriff jederzeit widerrufen und gespeicherte Daten löschen.\n• Keine Werbung. Kontoinhalte wie Abos und Suchanfragen sind nie in Nutzungsstatistiken oder Fehlerberichten enthalten.\n\nSubTube nutzt YouTube API Services. Mit der Nutzung von SubTube stimmst du den YouTube-Nutzungsbedingungen (https://www.youtube.com/t/terms) zu, und es gilt die Google-Datenschutzerklärung (https://policies.google.com/privacy).\nSubTube ist eine unabhängige, inoffizielle App und wurde weder von YouTube noch von Google erstellt oder unterstützt.\n\nDatenschutzerklärung: https://subtube.cycle1223.com/privacy"
+  }
+}

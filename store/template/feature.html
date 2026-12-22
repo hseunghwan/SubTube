@@ -1,0 +1,27 @@
+<!doctype html>
+<html>
+<head>
+<meta charset="utf-8">
+<title>SubTube feature graphic</title>
+<link rel="stylesheet" href="theme.css">
+<style>
+  /* 1024×500 피처 그래픽: 왼쪽 로고·헤드라인, 오른쪽에 기울이지 않은 휴대폰 윗부분 */
+  .canvas { width: 1024px; height: 500px; }
+  .brand { position: absolute; left: 64px; top: 70px; gap: 12px; }
+  .brand img { width: 48px; height: 33px; }
+  .brand [data-wordmark] svg { height: 29px; width: auto; }
+  .headline { position: absolute; left: 64px; top: 150px; width: 580px; font-size: 60px; --min-font: 44px; }
+  .phone { left: 668px; top: 48px; width: 300px; height: 640px; border-radius: 44px; padding: 10px; box-shadow: 0 20px 60px rgba(0,0,0,.6), inset 0 0 0 5px #0a0a0a; }
+  .phone .screen { border-radius: 34px; }
+  .phone .cam { top: 12px; width: 14px; height: 14px; margin-left: -7px; box-shadow: inset 0 0 0 2px #161616; }
+</style>
+</head>
+<body>
+<div class="canvas">
+  <div class="brand"><img src="/public/icons/logo-mark.svg" alt=""><span data-wordmark></span></div>
+  <h1 class="headline"><span class="l1"></span><span class="l2"></span></h1>
+  <div class="phone"><div class="screen"><span class="cam"></span><img alt=""></div></div>
+</div>
+<script src="render.js"></script>
+</body>
+</html>
