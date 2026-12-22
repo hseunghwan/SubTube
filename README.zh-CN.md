@@ -146,7 +146,7 @@ Next.js 应用 (App Router, 127.0.0.1:3417)
 | 存储 | 磁盘上的 JSON 文件，每个用户一个 |
 | PWA | Web App Manifest、service worker |
 | Android | Kotlin、WebView、Custom Tabs、画中画(minSdk 26) |
-| 托管(公开实例) | Mac mini + launchd + Cloudflare Tunnel |
+| 托管(公开实例) | Oracle Cloud VM + systemd + Cloudflare Tunnel |
 
 ### 目录结构
 
@@ -156,7 +156,7 @@ src/components/   界面(信息流、观看页、迷你播放器、频道选择 
 src/lib/          Google OAuth、YouTube API 与 RSS、会话、按用户存储
 public/           图标、service worker
 android/          Android WebView 应用
-deploy/           launchd 模板和部署脚本
+deploy/           Linux VM 与 launchd 部署脚本
 docs/             自托管指南、设计笔记、截图
 ```
 

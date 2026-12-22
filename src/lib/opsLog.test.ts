@@ -1,6 +1,7 @@
 // node --test src/lib/*.test.ts  (npm test)
 import assert from "node:assert/strict";
-import { mkdtemp, readdir, readFile, writeFile } from "node:fs/promises";
+import { execFileSync } from "node:child_process";
+import { mkdir, mkdtemp, readdir, readFile, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import path from "node:path";
 import { test } from "node:test";
@@ -153,4 +154,53 @@ test("stored lines hold only the contract fields", async () => {
   const rows = (await log.query(t, t + 3)).rows;
   assert.equal(rows[0].bot, null);
   assert.ok("bot" in rows[0] && !("bot" in rows[2]));
+});
+
+test("forgetting a user clears the tag up to the deletion, keeps later rows, and survives a restart", async () => {
+  const dir = await tmp();
+  const t = Date.parse("2026-12-15T12:00:00Z");
+  const gone = "u_aaaaaaaa", other = "u_bbbbbbbb";
+  const log = new OpsLog(dir);
+  log.record(row(t - 86_400_000, { user: gone }));
+  log.record(row(t - 5, { user: gone }));
+  log.record(row(t - 4, { user: other }));
+  await log.flush();
+  await log.markForgotten(gone, t);
+  // 지우기 전에 서버가 꺼졌다 켜져도 목록이 디스크에 있어 정리 때 지운다.
+  const again = new OpsLog(dir);
+  again.record(row(t - 1, { user: gone })); // 삭제와 겹친 요청
+  again.record(row(t + 10, { user: gone })); // 다시 가입한 뒤
+  await again.prune(t + 1000);
+  const users = async () => (await again.query(0, t + 100).catch(() => assert.fail())).rows.map((r) => r.user);
+  assert.deepEqual(await users(), [gone, null, other, null, null]);
+  assert.ok((await readdir(dir)).includes("forget.json"), "겹친 요청을 위해 한 번 더 훑는다");
+  await again.prune(t + 6 * 3600_000);
+  assert.deepEqual((await readdir(dir)).sort(), ["requests-2026-12-14.jsonl", "requests-2026-12-15.jsonl"]);
+});
+
+test("deploy/linux/delete-account.sh deletes one account by email and its tag in the records", async () => {
+  const dir = await tmp();
+  const ops = path.join(dir, "ops"), users = path.join(dir, "users"), env = path.join(dir, "env"), secret = "s".repeat(40);
+  await mkdir(users);
+  await writeFile(env, `OPS_TOKEN="${secret}"\n`);
+  for (const [sub, email] of [["1", "me@example.com"], ["2", "other@example.com"]]) {
+    await writeFile(path.join(users, `${sub}.json`), JSON.stringify({ email }));
+  }
+  const t = Date.now();
+  const log = new OpsLog(ops);
+  log.record(row(t - 2, { user: userTag("1", secret) }));
+  log.record(row(t - 1, { user: userTag("2", secret) }));
+  await log.flush();
+  const run = (email: string) =>
+    execFileSync("bash", [path.join(import.meta.dirname, "../../deploy/linux/delete-account.sh"), email], {
+      env: { ...process.env, DATA: dir, ENV_FILE: env, SYSTEMCTL: "true" },
+      stdio: "pipe",
+    });
+  assert.throws(() => run("nobody@example.com"));
+  assert.deepEqual((await readdir(users)).sort(), ["1.json", "2.json"]);
+  run("Me@Example.com");
+  assert.deepEqual(await readdir(users), ["2.json"]);
+  const again = new OpsLog(ops); // 다시 뜬 서버
+  await again.prune(Date.now());
+  assert.deepEqual((await again.query(0, Date.now() + 1)).rows.map((r) => r.user), [userTag("2", secret), null]);
 });

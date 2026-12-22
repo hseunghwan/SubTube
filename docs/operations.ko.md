@@ -9,10 +9,10 @@ Oracle Cloud Always Free VM(`VM.Standard.E2.1.Micro`, 도쿄, 메모리 1 GB)에
 | 서버 | VM `subtube-oci`(맥 `~/.ssh/config`, 키 `~/.ssh/oci_subtube`). systemd `subtube.service`, `node /opt/subtube/current/dist/server.mjs`, 127.0.0.1:3417, `MemoryMax=550M` |
 | 릴리스 | `/opt/subtube/releases/<시각>-<커밋>`, `current` 가 지금 것. 맥에서 `deploy/linux/release.sh` 가 빌드해서 올린다(VM 에서는 빌드하지 않는다) |
 | 운영 env | VM `/etc/subtube/subtube.env`(root:subtube 640). 빌드용 원본은 맥 `~/workspace/subtube/.env.production.local`(커밋 금지): `GOOGLE_CLIENT_ID/SECRET`, `SUBTUBE_BASE_URL`, `SUBTUBE_ALLOWED_EMAILS`(`*`), `SUBTUBE_TOKEN_KEY`(사본은 데이터 폴더 밖에 보관), `NEXT_PUBLIC_SENTRY_DSN`, `NEXT_PUBLIC_GA_ID`, `SENTRY_AUTH_TOKEN`(빌드 때만, VM 에는 두지 않음). VM 에만 `SUBTUBE_YOUTUBE_API_KEY`(공개 데이터 읽기용, YouTube Data API v3·VM IP 로 제한, 맥 사본 `~/.subtube-secrets/youtube-api-key`)와 `SUBTUBE_QUOTA_OPTIONS=pinned-on-tap,local-rating,lazy-membership` |
-| 데이터 | VM `/var/lib/subtube`(`users/<google-sub>.json`, `.session-secret`, `cache/`(공개 데이터 캐시·검색 색인 `search.db`, 백업 제외)), 권한 700/600. 토큰은 `tokensEnc`(AES-256-GCM). 매일 03:30 `/var/backups/subtube` 에 백업(14일) |
+| 데이터 | VM `/var/lib/subtube`(`users/<google-sub>.json`, `.session-secret`, `cache/`(공개 데이터 캐시·검색 색인 `search.db`, 백업 제외)), 권한 700/600. 토큰은 `tokensEnc`(AES-256-GCM). 매일 03:30 `/var/backups/subtube` 에 백업(최대 6일, 요청 기록 `ops/` 제외). 이메일 삭제 요청은 받은 날 `sudo subtube-delete-account <이메일>` |
 | 로그 | `journalctl -u subtube`, `journalctl -u cloudflared-subtube` |
 | 터널 | 터널 `subtube`(ID `d89465a7-…`), VM `/etc/cloudflared/subtube.yml`. 자격 증명 사본 맥 `~/.subtube-secrets/cloudflared-subtube.json`. cycle1223.com·블로그는 맥의 터널 `cycle1223` 그대로 |
-| 되돌리기용 | 맥 `~/workspace/subtube`(예전 Next 버전, 그대로 둔다), LaunchAgent `com.cycle.subtube`(꺼 두고 plist 는 남김), 맥 `data/`(전환 시점 사본) |
+| 되돌리기용 | 맥 `~/workspace/subtube`(예전 Next 버전, 그대로 둔다), LaunchAgent `com.cycle.subtube`(꺼 두고 plist 는 남김), 맥 `data/`(계정 파일 사본은 2026-12-22 에 지웠고 `.session-secret` 만 남음. 맥으로 되돌리려면 VM 의 데이터를 먼저 옮긴다) |
 
 맥의 `~/.cloudflared/config.yml` 에는 `subtube.cycle1223.com` ingress 줄이 남아 있지만 DNS 가 새 터널을 가리키므로 쓰이지 않는다.
 지울 때는 백업하고 `cloudflared tunnel --config ~/.cloudflared/config.yml ingress validate` 뒤 맥 터널을 다시 띄운다(블로그가 몇 초 끊긴다).
@@ -89,6 +89,9 @@ ssh subtube-oci "sudo ls -la /var/lib/subtube/cache/"
 - 프로젝트: `subtube-web`(Next.js), `subtube-android`(Android), `cycle1223`(블로그, Next.js).
 - 웹: `src/server/main.ts`(서버, `@sentry/node` 오류 보고만), `src/instrumentation-client.ts`(브라우저), 공통 규칙은 `src/lib/sentry.ts`.
   개발(`npm run dev`)에서는 꺼져 있고, DSN 이 없으면 운영에서도 꺼진다. 성능 추적·Session Replay 없음. 이메일·쿠키·토큰·쿼리 문자열은 보내기 전에 지운다.
+  직전 조작 기록(breadcrumb)과 세션 집계는 모으지 않고, SDK 의 사용자 정보 수집(`dataCollection`)은 항목마다 끈다. SDK 를 올릴 때 새 항목이
+  생기면 타입 검사가 실패하므로 그때 끌지 정한다. 실제 이벤트 내용은 `src/lib/sentryEvents.test.ts` 가 확인한다.
+- Android: 설치 ID 는 1.0.4 다음 버전부터 보내기 전에 지운다. 이전 버전에서는 계속 온다.
 - 소스맵: `npm run build` 가 `SENTRY_AUTH_TOKEN` 으로 올리고 공개 출력의 `.map` 을 지운다. 릴리스 이름은 git 커밋 SHA.
 - 조직 설정에서 IP 주소 저장 안 함, 서버 쪽 데이터 스크러빙(기본 규칙 포함) 켬.
 - 토큰 원본은 `~/.subtube-sentry/org-auth-token`(권한 600). 다시 만들 때는 Sentry > Settings > Auth Tokens.

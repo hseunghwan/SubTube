@@ -57,8 +57,10 @@ async function handle(req: Request): Promise<Response> {
   const saved = await updateStore(identity.sub, (d) => {
     if (isNew) d.milestones ??= [];
     d.email = identity.email;
-    d.tokens = { ...tokens, refreshToken: tokens.refreshToken ?? d.tokens?.refreshToken };
-  });
+    // 거절된 리프레시 토큰은 이어 쓰지 않는다.
+    d.tokens = { ...tokens, refreshToken: tokens.refreshToken ?? (d.authLostAt ? undefined : d.tokens?.refreshToken) };
+    delete d.authLostAt;
+  }, { create: true });
 
   if (app) {
     const res = redirect(appReturnUrl({ code: createAppCode(identity.sub, identity.email, app, isNew) }));

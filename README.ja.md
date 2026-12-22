@@ -149,7 +149,7 @@ Next.js アプリ (App Router, 127.0.0.1:3417)
 | 保存 | ディスク上の JSON ファイル、ユーザーごとに 1 つ |
 | PWA | Web App Manifest、service worker |
 | Android | Kotlin、WebView、Custom Tabs、ピクチャー・イン・ピクチャー(minSdk 26) |
-| ホスティング(公開インスタンス) | Mac mini + launchd + Cloudflare Tunnel |
+| ホスティング(公開インスタンス) | Oracle Cloud VM + systemd + Cloudflare Tunnel |
 
 ### ディレクトリ構成
 
@@ -159,7 +159,7 @@ src/components/   UI(フィード、再生画面、ミニプレーヤー、チ�
 src/lib/          Google OAuth、YouTube API・RSS、セッション、ユーザーごとのストア
 public/           アイコン、service worker
 android/          Android WebView アプリ
-deploy/           launchd テンプレートとデプロイスクリプト
+deploy/           Linux VM と launchd のデプロイスクリプト
 docs/             セルフホスティングガイド、デザインメモ、スクリーンショット
 ```
 

@@ -46,7 +46,8 @@ export function gtagInit(): string {
     // 예전 검색 주소(/?q=)로 들어오면 첫 page_view 전에 검색어를 주소에서 빼서 탭 저장소로 옮긴다(DataProvider 가 읽는다).
     'try{var u=new URL(location.href),q=u.searchParams.get("q");if(q!==null){sessionStorage.setItem("q",q);' +
       'u.searchParams.delete("q");history.replaceState(history.state,"",u)}}catch(e){}',
-    `gtag("config",${JSON.stringify(GA_ID)});`,
+    // 광고 개인 최적화에는 쓰지 않는다(개인정보처리방침 5절). GA 콘솔의 지역 설정과 상관없이 여기서 끈다.
+    `gtag("config",${JSON.stringify(GA_ID)},{allow_ad_personalization_signals:false});`,
   ].join("");
 }
 

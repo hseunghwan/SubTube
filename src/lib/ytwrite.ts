@@ -80,3 +80,23 @@ export function setMembership(key: StoreKey, playlistId: string, videoId: string
   memberCache.set(k, { at: Date.now(), itemId });
   if (memberCache.size > MEMBER_MAX) memberCache.delete(memberCache.keys().next().value!);
 }
+
+const memberOwner = (k: string) => k.slice(0, k.indexOf(":"));
+
+/** 계정 삭제: 이 사용자의 재생목록과 영상 포함 여부를 모두 지운다. */
+export function forgetPlaylistUser(key: StoreKey) {
+  playlistCache.delete(key);
+  playlistInFlight.delete(key);
+  for (const k of memberCache.keys()) if (memberOwner(k) === key) memberCache.delete(k);
+}
+
+/** 다시 쓰지 않을 만큼 오래된 항목을 지운다. */
+export function prunePlaylistMemory(now = Date.now()) {
+  for (const [k, v] of playlistCache) if (now - v.at >= PLAYLIST_TTL_MS) playlistCache.delete(k);
+  for (const [k, v] of memberCache) if (now - v.at >= KNOWN_TTL_MS) memberCache.delete(k);
+}
+
+/** 지금 메모리에 재생목록 정보가 남아 있는 사용자들. */
+export function playlistUsers(): Set<StoreKey> {
+  return new Set([...playlistCache.keys(), ...[...memberCache.keys()].map(memberOwner)]);
+}

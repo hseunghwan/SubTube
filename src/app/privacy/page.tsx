@@ -1,6 +1,7 @@
 import LegalDoc from "@/components/LegalDoc";
 
-export const metadata = { title: "개인정보처리방침 · SubTube" };
+// 탭 제목은 LegalDoc 이 화면 언어에 맞춰 그린다.
+export const metadata = { title: null };
 
 const TITLE = { ko: "개인정보처리방침", en: "Privacy Policy" };
 
@@ -122,8 +123,8 @@ function PrivacyKo() {
           설정됩니다.
         </li>
         <li>
-          <b>연결 해제</b>: 연결을 해제하면 Google에 토큰 철회를 요청하고 계정 파일을 바로 지웁니다. 백업과 요청 기록에 남는 기간은
-          7절에 적었습니다.
+          <b>연결 해제</b>: 연결을 해제하면 Google에 토큰 철회를 요청하고 계정 파일을 바로 지웁니다. 백업 사본이
+          지워지는 기간은 7절에 적었습니다.
         </li>
         <li>
           <b>사고 대응</b>: 데이터 유출이 확인되면 해당 토큰을 즉시 철회하고, 영향을 받은 사용자에게 지체 없이 이메일로 알립니다.
@@ -141,20 +142,19 @@ function PrivacyKo() {
       </p>
       <ul>
         <li>오류 메시지, 오류가 난 코드 위치(스택 트레이스), 앱·브라우저·운영체제 버전</li>
-        <li>오류가 난 페이지와 직전에 열었던 페이지의 주소, 직전의 서버 요청. 영상 ID나 채널 ID가 들어 있을 수 있습니다.</li>
-        <li>
-          웹 화면에서는 오류 직전에 누른 버튼이나 링크의 이름. 누른 것에 따라 영상 제목, 채널 이름, 최근 검색어가 들어 있을 수
-          있습니다.
-        </li>
+        <li>웹 화면에서는 오류가 난 페이지의 주소. 영상·채널 ID나 검색어가 들어갈 수 있는 물음표 뒤쪽은 보내기 전에
+          지웁니다.</li>
         <li>언어와 시간대</li>
-        <li>안드로이드 앱에서는 기기 모델, 화면, 메모리·저장 공간, 배터리, 네트워크 종류, 부팅 시각 같은 기기 상태</li>
+        <li>안드로이드 앱에서는 기기 모델, 화면, 메모리·저장 공간, 배터리, 네트워크 종류, 부팅 시각 같은 기기 상태와 오류 직전의 앱 화면 전환·기기 상태 변화</li>
         <li>
-          안드로이드 앱에서는 설치할 때마다 새로 만들어지는 무작위 설치 ID. 같은 설치에서 난 오류를 묶는 데 쓰이며 Google 계정과
-          연결하지 않습니다. 앱을 삭제하거나 앱 데이터를 지우면 없어집니다.
+          안드로이드 앱 1.0.4까지의 버전에서는 설치할 때마다 새로 만들어지는 무작위 설치 ID. 그 뒤에 나오는 버전은 보내지 않지만,
+          앱을 업데이트하기 전까지는 계속 보내며 이미 보낸 ID는 오류 보고의 보관 기간 동안 남습니다. 같은 설치에서 난 오류를 묶는 데 쓰이며 Google 계정과
+          연결하지 않습니다. 앱을 삭제하거나 앱 데이터를 지우면 기기에서 없어집니다.
         </li>
       </ul>
       <p>
-        계정 정보 항목과 쿠키는 보내기 전에 지우고, 오류 메시지 등에 섞인 이메일과 OAuth 토큰은 자동 필터로 가립니다. 화면 캡처는 넣지 않고, IP 주소는 Sentry에 저장하지
+        웹 화면의 오류 보고에는 오류 직전의 조작 기록(누른 버튼과 링크, 페이지 이동, 검색)을 붙이지 않습니다. 계정 정보
+        항목과 쿠키는 보내기 전에 지우고, 오류 메시지 등에 섞인 이메일과 OAuth 토큰은 자동 필터로 가립니다. 화면 캡처는 넣지 않고, IP 주소는 Sentry에 저장하지
         않게 설정했습니다. 오류 보고는 문제를 고치는 데만 쓰고 광고·추적에 쓰지 않으며, Sentry의 보관 기간(최대 90일)이 지나면
         지워집니다.
       </p>
@@ -186,7 +186,7 @@ function PrivacyKo() {
       </ul>
       <p>
         이메일, 이름, Google 계정 ID, OAuth 토큰, 구독 목록, 고른 채널, 검색어 같은 계정 내용은 Google Analytics로 보내지
-        않습니다. 통계는 서비스를 고치는 데만 쓰고 광고에 쓰지 않으며, Google 신호·광고 개인화는 켜지 않았습니다. Google
+        않습니다. 통계는 서비스를 고치는 데만 쓰고 광고에 쓰지 않으며, Google 신호는 켜지 않았고 SubTube가 보내는 통계는 광고 개인화에 쓰이지 않게 설정했습니다. Google
         Analytics는 이벤트 단위 데이터를 2개월, 사용자 단위 데이터를 마지막 방문부터 14개월 보관한 뒤 지웁니다. 개인을 구분하지 않는 집계 보고서에는 이 기간이 적용되지 않습니다. 원하지
         않으면{" "}
         <a href="https://tools.google.com/dlpage/gaoptout" {...ext}>
@@ -206,8 +206,8 @@ function PrivacyKo() {
 
       <h2>7. 보관 기간과 삭제</h2>
       <p>
-        계정 파일은 계정을 연결해 두는 동안 보관합니다. 아래 방법으로 언제든 지울 수 있고, 지운 뒤에도 일부 사본은 정해진 기간 동안
-        남습니다.
+        계정 파일은 계정을 연결해 두는 동안 보관합니다. 아래 방법으로 언제든 지울 수 있고, 연결을 해제하거나 권한을 철회한 때부터
+        7일 안에 계정 파일과 백업 사본을 모두 지웁니다.
       </p>
       <ul>
         <li>
@@ -221,34 +221,34 @@ function PrivacyKo() {
           <a href="https://myaccount.google.com/connections" {...ext}>
             Google 계정의 외부 앱 연결 관리
           </a>
-          에서 SubTube의 접근을 철회할 수 있습니다. 철회하면 저장된 토큰은 더 이상 쓸 수 없고, 서버는 토큰이 거부된 것을 확인하면
-          토큰과 구독 목록만 지웁니다. 계정 파일의 나머지는 그대로 남으므로, 모두 지우려면 위 앱 메뉴나 이메일 요청을 쓰세요.
+          에서 SubTube의 접근을 철회할 수 있습니다. 서버는 저장된 토큰이 아직 유효한지 약 12시간마다 Google에 확인합니다. Google이 토큰을 거부하면
+          로그아웃된 상태로 바꾸고, 3일 뒤 다시 확인해 여전히 거부되면 계정 파일을 지웁니다. 계정 파일은 철회한 때부터 보통 4일
+          안에 지워집니다. 통신 오류로 확인하지 못하면 지우지 않고 다시 확인합니다. 토큰은 오래 쓰지 않는 등 철회가 아닌 이유로도
+          만료될 수 있어서 3일을 기다리며, 그 안에 다시 로그인하면 그대로 이어 쓸 수 있습니다. 바로 지우려면 권한을 철회하는 대신 위
+          앱 메뉴를 쓰세요. 이미 철회했다면 아래 이메일로 요청할 수 있습니다.
         </li>
         <li>
-          <b>이메일 요청</b>: 아래 이메일로 로그인한 Google 계정 이메일을 적어 요청하면 7일 안에 해당 계정 파일을 지우고
-          회신합니다.
+          <b>이메일 요청</b>: 아래 이메일로 로그인한 Google 계정 이메일을 적어 요청하면, 요청을 받은 때부터 7일 안에 계정
+          파일과 백업 사본을 지우고 회신합니다.
         </li>
       </ul>
       <p>삭제한 뒤에도 남는 것과 그 기간은 다음과 같습니다.</p>
       <ul>
         <li>
-          <b>백업</b>: 장애에 대비해 계정 파일과 요청 기록을 매일 같은 서버에 백업합니다. 백업은 만든 지 최대 16일 안에 지워지므로,
-          삭제한 데이터도 그때까지 백업에 남습니다.
+          <b>백업</b>: 장애에 대비해 계정 파일을 매일 같은 서버에 백업합니다. 백업은 만든 지 최대 6일 안에 지워지므로, 삭제한 데이터도
+          그때까지 백업에 남습니다. 요청 기록은 백업하지 않습니다.
         </li>
         <li>
-          <b>요청 기록</b>: 기록된 지 약 30일(최대 32일) 뒤 지웁니다. 백업에 든 사본까지 모두 지워지는 데는 기록된 때부터 최대 48일이 걸립니다.
+          <b>요청 기록</b>: 기록된 지 약 30일(최대 32일) 뒤 지웁니다. 계정을 삭제하면 그 계정의 기록에서 사용자를 구분하는 표시를
+          지웁니다. 지우지 못하면 몇 시간마다 다시 시도합니다. 시각, 경로 같은 나머지 기록은 위 기간 동안 남습니다.
         </li>
         <li>
           <b>서버 로그</b>: 보관 기간을 따로 정하지 않았으며, 저장 용량 한도에 이르면 오래된 것부터 지워집니다.
         </li>
         <li>
           <b>서버 메모리</b>: 재생목록과 그 안에 영상이 들어 있는지, 공개 영상 정보를 받을 때 쓰는 계정과 채널의 연결을 메모리에 잠시
-          둡니다. 재생목록은 10분, 영상 포함 여부는 최대 7일 다시 쓰며, 늦어도 서버를 다시 시작하면 없어집니다.
-        </li>
-        <li>
-          <b>이전 서버에 남은 사본</b>: 2026-12-16에 서버를 옮기기 전에 로그인한 계정이라면, 그때의 계정 파일 사본이 이전 서버로 쓰던 운영자 컴퓨터(전체 디스크 암호화)에 남아
-          있습니다. 앱에서 삭제해도 이 사본은 지워지지 않으며, 이메일로 요청하면 함께
-          지웁니다.
+          둡니다. 재생목록은 10분, 영상 포함 여부는 최대 7일 다시 씁니다. 계정을 삭제하면 함께 지우고,
+          삭제하는 순간 처리 중이던 요청이 남긴 값은 약 한 시간 안에 지웁니다.
         </li>
         <li>
           <b>오류 보고와 이용 통계</b>: 계정과 연결되어 있지 않아 계정을 지울 때 함께 지울 수 없고, 4절과 5절의 기간이 지나면
@@ -276,6 +276,11 @@ function PrivacyKo() {
       </ul>
 
       <h2>9. 변경 안내</h2>
+      <p>
+        2026-12-22: 연결을 해제한 뒤 계정 파일과 백업 사본을 모두 지우는 기간을 7일 안으로 줄이고, Google에서 권한만 철회해도
+        계정 파일을 지우도록 바꿨습니다. 웹의 오류 보고에서 직전 조작 기록과 주소의 영상 ID·검색어를 뺐습니다. 이전 서버에 남아 있던 계정 파일 사본은
+        2026-12-22에 지웠습니다.
+      </p>
       <p>
         2026-12-22: 좋아요·싫어요 기록, &lsquo;나중에 볼&rsquo; 재생목록 ID, 요청 기록, 서버 로그, 오류 보고에 담기는 정보, 이용 통계
         항목, 삭제 뒤 남는 기간, 처리를 맡기는 업체를 자세히 적었습니다. 2026-12-16에 옮긴 서버의 위치와 암호화 방식, 영상 정보의
@@ -425,7 +430,7 @@ function PrivacyEn() {
         <li>
           <b>Disconnecting</b>: when you disconnect, we ask Google to revoke the token and delete your account file
           right away.
-          Section 7 explains how long backups and request records remain.
+          See section 7 for how long backup copies remain.
         </li>
         <li>
           <b>Incident response</b>: if a data breach is found, we revoke the affected tokens right away and notify
@@ -446,26 +451,25 @@ function PrivacyEn() {
           versions
         </li>
         <li>
-          The address of the page where the error happened and of pages opened just before it, and recent requests to the
-          server. These may contain video or channel IDs.
-        </li>
-        <li>
-          On the web pages, the names of buttons or links you used just before the error. Depending on what you used,
-          they may
-          include a video title, a channel name or a recent search.
+          On the web pages, the address of the page where the error happened. The part after the question mark, which may
+          contain video or channel IDs or searches, is removed before sending.
         </li>
         <li>Language and time zone</li>
         <li>
           In the Android app, device details such as model, screen, memory and storage, battery, network type and
-          boot time
+          boot time, and the app screen changes and device state changes just before the error
         </li>
         <li>
-          In the Android app, a random installation ID created anew for each installation. It groups errors from the same
-          installation and is not linked to your Google account. Uninstalling the app or clearing its data removes it.
+          In Android app versions up to 1.0.4, a random installation ID created anew for each installation. Versions
+          released after that do not send it, but the app keeps sending it until you update, and IDs already sent remain for
+          the error report retention period. It groups errors from the same
+          installation and is not linked to your Google account. Uninstalling the app or clearing its data removes it
+          from the device.
         </li>
       </ul>
       <p>
-        Account fields and cookies are removed before sending, and an automatic filter masks emails and OAuth tokens
+        Error reports from the web pages do not include a history of what you did just before the error, such as the buttons and
+        links you used, the pages you opened or your searches. Account fields and cookies are removed before sending, and an automatic filter masks emails and OAuth tokens
         that appear in error messages and similar text. Screenshots are not included, and Sentry is set not to store
         IP addresses. Error reports are used only to fix problems, never for
         advertising or tracking, and are deleted after Sentry&apos;s retention period (at most 90 days).
@@ -508,7 +512,8 @@ function PrivacyEn() {
       <p>
         Your email, name, Google account ID, OAuth tokens, subscription list, picked channels, searches and other account
         content are never sent to Google Analytics. The statistics are used only to improve the service, never for
-        advertising, and Google signals and ad personalization are off. Google Analytics keeps event-level data for 2
+        advertising. Google signals are off, and the statistics SubTube sends are set not to be used for ad
+        personalization. Google Analytics keeps event-level data for 2
         months and user-level data for 14 months after your last visit, then deletes it. These periods do not apply
         to aggregated reports that do not identify individuals. To opt out, install the{" "}
         <a href="https://tools.google.com/dlpage/gaoptout" {...ext}>
@@ -533,8 +538,7 @@ function PrivacyEn() {
       <h2>7. Retention and deletion</h2>
       <p>
         We keep your account file while your account is connected. You can delete it at any time in any of these
-        ways. Some
-        copies remain for a set period after that.
+        ways. We delete your account file and all of its backup copies within 7 days after you disconnect or revoke access.
       </p>
       <ul>
         <li>
@@ -548,25 +552,30 @@ function PrivacyEn() {
           <a href="https://myaccount.google.com/connections" {...ext}>
             third-party connections
           </a>
-          . The stored token stops working, and once our server sees that it was rejected, it deletes only the token
-          and your subscription list. The rest of your account file stays; to delete all of it, use the in-app option
-          or email us.
+          . About every 12 hours our server asks Google whether each stored token is still valid. If Google rejects the
+          token, we treat you as signed out, check again after 3 days, and delete your account file if the token is still
+          rejected. Your account file is usually deleted within 4 days after you revoke access. If a connection error
+          keeps us from checking, we delete nothing and try again. We wait 3 days because a token can also expire for other
+          reasons, such as long disuse; if you sign in again within that time, you can carry on as before. To delete your
+          account file right away, use the in-app option above instead of revoking access. If you have already revoked
+          it, you can email us as described below.
         </li>
         <li>
           <b>By email</b>: write to the address below with the Google account email you signed in with. We delete that
-          account&apos;s account file within 7 days and confirm by reply.
+          account&apos;s file and its backup copies within 7 days after we receive your request, and confirm by reply.
         </li>
       </ul>
       <p>The following remains after deletion, for the periods shown.</p>
       <ul>
         <li>
-          <b>Backups</b>: every day we back up account files and request records on the same server in case of
-          failure. Each backup
-          is deleted within 16 days of being made, so data you deleted stays in backups until then.
+          <b>Backups</b>: every day we back up account files on the same server in case of failure. Each backup is deleted
+          within 6 days of being made, so data you deleted stays in backups until then. Request records are not backed
+          up.
         </li>
         <li>
-          <b>Request records</b>: deleted about 30 days (at most 32) after they are made. It takes up to 48 days from
-          then until the copies in backups are gone too.
+          <b>Request records</b>: deleted about 30 days (at most 32) after they are made. When your account is deleted,
+          we remove the user tag from its records. If that fails, we try again every few hours. The rest of each record, such
+          as the time and path, remains for the period above.
         </li>
         <li>
           <b>Server logs</b>: we have not set a retention period. The oldest entries are deleted when the logs reach their
@@ -577,13 +586,8 @@ function PrivacyEn() {
           channel&apos;s
           public video information are held in memory for a while. We reuse playlists for 10 minutes and whether a
           video is in
-          them for up to 7 days. All of it is gone at the latest when the server restarts.
-        </li>
-        <li>
-          <b>Copy on the previous server</b>: if you signed in before we moved to the current server on 2026-12-16, a
-          copy of your account file from that time remains on the operator&apos;s computer that we used as the
-          previous server (full-disk encryption). Deleting in the app does not remove this copy; if you ask by email,
-          we delete it as well.
+          them for up to 7 days. We clear them when your account is deleted;
+          anything left by a request in progress at that moment is cleared within about an hour.
         </li>
         <li>
           <b>Error reports and usage statistics</b>: these are not linked to your account, so we cannot delete them
@@ -618,6 +622,12 @@ function PrivacyEn() {
       </ul>
 
       <h2>9. Changes to this policy</h2>
+      <p>
+        2026-12-22: We shortened the time it takes to delete your account file and all backup copies after you disconnect to
+        within 7 days. Revoking access at Google alone now also leads to your account file being deleted. Error reports from the web pages no
+        longer include what you did just before the error, or the video IDs and searches in addresses. We deleted the
+        account file copies left on the previous server on 2026-12-22.
+      </p>
       <p>
         2026-12-22: We added details on like and dislike records, the &ldquo;Watch later&rdquo; playlist ID, request
         records,

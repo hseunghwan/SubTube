@@ -1,6 +1,5 @@
 "use client";
 
-import { useEffect } from "react";
 import { useLocale } from "@/lib/i18n";
 import { legalLocale } from "@/lib/locale";
 
@@ -10,11 +9,10 @@ import { legalLocale } from "@/lib/locale";
  */
 export default function LegalDoc({ ko, en, title }: { ko: React.ReactNode; en: React.ReactNode; title: { ko: string; en: string } }) {
   const lang = legalLocale(useLocale());
-  useEffect(() => {
-    document.title = `${title[lang]} · SubTube`;
-  }, [lang, title]);
   return (
     <main className="doc-page" lang={lang}>
+      {/* 탭 제목도 본문 언어를 따른다. metadata 의 title 은 늘 한국어로 되돌아가므로 페이지에서 비워 둔다. */}
+      <title>{`${title[lang]} · SubTube`}</title>
       {lang === "ko" ? ko : en}
     </main>
   );

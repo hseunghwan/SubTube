@@ -1,6 +1,7 @@
 import LegalDoc from "@/components/LegalDoc";
 
-export const metadata = { title: "이용약관 · SubTube" };
+// 탭 제목은 LegalDoc 이 화면 언어에 맞춰 그린다.
+export const metadata = { title: null };
 
 const TITLE = { ko: "이용약관", en: "Terms of Service" };
 
@@ -12,7 +13,7 @@ function TermsKo() {
   return (
     <>
       <h1>이용약관</h1>
-      <p className="byline">SubTube (subtube.cycle1223.com) · 시행일 2026-12-13</p>
+      <p className="byline">SubTube (subtube.cycle1223.com) · <span>시행일 2026-12-22</span></p>
 
       <h2>1. 서비스</h2>
       <p>
@@ -41,8 +42,9 @@ function TermsKo() {
 
       <h2>4. 연결 해제</h2>
       <p>
-        계정 메뉴의 &lsquo;연결 해제 및 데이터 삭제&rsquo;를 누르면 Google 권한이 철회되고 서버에 저장된 내 데이터가 모두
-        삭제됩니다. 자세한 내용은 <a href="/privacy">개인정보처리방침</a>을 보세요.
+        계정 메뉴의 &lsquo;연결 해제 및 데이터 삭제&rsquo;를 누르면 Google에 권한 철회를 요청하고 서버의 계정 파일을 바로
+        지웁니다. 백업 사본은 7일 안에 지웁니다. 사용자 표시를 지운 요청 기록처럼 삭제 뒤에도 남는 정보와 그 기간은{" "}
+        <a href="/privacy">개인정보처리방침</a> 7절에 적었습니다.
       </p>
 
       <h2>5. 면책</h2>
@@ -58,7 +60,7 @@ function TermsEn() {
   return (
     <>
       <h1>Terms of Service</h1>
-      <p className="byline">SubTube (subtube.cycle1223.com) · Effective 2026-12-13</p>
+      <p className="byline">SubTube (subtube.cycle1223.com) · <span>Effective 2026-12-22</span></p>
 
       <h2>1. The service</h2>
       <p>
@@ -89,8 +91,10 @@ function TermsEn() {
 
       <h2>4. Disconnecting</h2>
       <p>
-        &ldquo;Disconnect and delete data&rdquo; in the account menu revokes SubTube&apos;s Google access and deletes all
-        data stored for your account. See the <a href="/privacy">Privacy Policy</a>.
+        &ldquo;Disconnect and delete data&rdquo; in the account menu asks Google to revoke SubTube&apos;s access and deletes
+        your account file on our server right away. We delete backup copies within 7 days. Section 7 of the{" "}
+        <a href="/privacy">Privacy Policy</a> explains what remains, such as request
+        records with your user tag removed, and for how long.
       </p>
 
       <h2>5. Disclaimer</h2>
