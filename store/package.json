@@ -1,0 +1,13 @@
+{
+  "name": "subtube-store-images",
+  "private": true,
+  "type": "module",
+  "description": "SubTube 스토어 이미지 렌더러. 저장소 앱과 따로 설치한다(npm --prefix store install).",
+  "scripts": {
+    "render": "node render.mjs",
+    "preview": "node render.mjs --serve"
+  },
+  "dependencies": {
+    "playwright-core": "1.66.1"
+  }
+}

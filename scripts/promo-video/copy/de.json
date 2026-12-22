@@ -1,0 +1,46 @@
+{
+  "lang": "de",
+  "font": "\"SF Pro Display\", \"Helvetica Neue\", sans-serif",
+  "problem": [
+    "Bestimmt ein Algorithmus,",
+    "was du schaust?"
+  ],
+  "noise": [
+    "Empfohlen",
+    "Trends",
+    "Shorts",
+    "Für dich",
+    "Autoplay",
+    "Beliebt"
+  ],
+  "solution": [
+    "Nur die Kanäle, die du wählst.",
+    "Neueste zuerst."
+  ],
+  "pick": {
+    "title": [
+      "Wähle Kanäle aus",
+      "deinen Abos."
+    ],
+    "sub": "Deine Abos bleiben, wie sie sind. Kein Zweitkonto."
+  },
+  "feed": {
+    "title": [
+      "Ein Feed ohne",
+      "Empfehlungen."
+    ],
+    "sub": "Wische zwischen Videos, Shorts und Live. Vorschauen laufen stumm im Feed."
+  },
+  "watch": {
+    "title": [
+      "Tippen und abspielen.",
+      "Klein weiterschauen."
+    ],
+    "sub": "Wisch nach unten, und der Miniplayer läuft weiter."
+  },
+  "end": {
+    "tagline": "Neue Videos nur von den Kanälen, die du auswählst. Ohne Empfehlungen.",
+    "cta": "Bald bei Google Play",
+    "note": "Open Source · Apache 2.0"
+  }
+}

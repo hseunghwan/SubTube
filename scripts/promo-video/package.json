@@ -1,0 +1,12 @@
+{
+  "name": "subtube-promo-video",
+  "private": true,
+  "type": "module",
+  "description": "SubTube 홍보 영상 렌더러. 저장소 앱과 따로 설치한다.",
+  "scripts": {
+    "render": "node render.mjs"
+  },
+  "dependencies": {
+    "playwright-core": "1.66.1"
+  }
+}

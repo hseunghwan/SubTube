@@ -1,0 +1,46 @@
+{
+  "lang": "es-419",
+  "font": "\"SF Pro Display\", \"Helvetica Neue\", sans-serif",
+  "problem": [
+    "¿Cansado de que el algoritmo",
+    "elija lo que ves?"
+  ],
+  "noise": [
+    "Recomendados",
+    "Tendencias",
+    "Shorts",
+    "Para ti",
+    "Reproducción automática",
+    "Populares"
+  ],
+  "solution": [
+    "Solo los canales que eliges.",
+    "Lo más nuevo primero."
+  ],
+  "pick": {
+    "title": [
+      "Elige canales de",
+      "tus suscripciones."
+    ],
+    "sub": "Tus suscripciones no cambian. Sin otra cuenta."
+  },
+  "feed": {
+    "title": [
+      "Un feed sin",
+      "recomendaciones."
+    ],
+    "sub": "Desliza entre Videos, Shorts y En vivo. Las vistas previas se reproducen sin sonido."
+  },
+  "watch": {
+    "title": [
+      "Toca para reproducir.",
+      "Sigue viendo en pequeño."
+    ],
+    "sub": "Desliza hacia abajo y el minirreproductor sigue reproduciendo."
+  },
+  "end": {
+    "tagline": "Videos nuevos solo de los canales que eliges. Sin recomendaciones.",
+    "cta": "Próximamente en Google Play",
+    "note": "Código abierto · Apache 2.0"
+  }
+}

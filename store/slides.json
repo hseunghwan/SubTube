@@ -1,0 +1,45 @@
+{
+  "screenshot": {
+    "width": 1080,
+    "height": 1920
+  },
+  "feature": {
+    "width": 1024,
+    "height": 500,
+    "capture": "feed-dark"
+  },
+  "slides": [
+    {
+      "id": "feed",
+      "template": "phone",
+      "capture": "feed-dark"
+    },
+    {
+      "id": "benefits",
+      "template": "benefits",
+      "capture": "watch-dark"
+    },
+    {
+      "id": "channels",
+      "template": "phone",
+      "capture": "channels-dark"
+    },
+    {
+      "id": "watch",
+      "template": "phone",
+      "capture": "mini-dark",
+      "align": "bottom"
+    },
+    {
+      "id": "search",
+      "template": "phone",
+      "capture": "search-dark"
+    },
+    {
+      "id": "theme",
+      "template": "phone",
+      "capture": "feed-light",
+      "light": true
+    }
+  ]
+}

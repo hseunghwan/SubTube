@@ -1,0 +1,61 @@
+<!doctype html>
+<html>
+<head>
+<meta charset="utf-8">
+<title>SubTube 스토어 이미지 미리보기</title>
+<style>
+  body { margin: 0; font: 14px -apple-system, sans-serif; background: #202124; color: #eee; }
+  header { position: sticky; top: 0; display: flex; gap: 12px; align-items: center; padding: 10px 16px; background: #111; z-index: 1; }
+  select, label { font: inherit; }
+  .grid { display: flex; flex-wrap: wrap; gap: 20px; padding: 20px; align-items: flex-start; }
+  .cell { display: flex; flex-direction: column; gap: 6px; }
+  /* 실제 크기 템플릿을 iframe 으로 띄우고 줄여 보여 준다. 템플릿·문구를 고치고 새로고침하면 바로 보인다. */
+  .frame { overflow: hidden; border-radius: 8px; background: #000; }
+  .frame iframe { border: 0; transform-origin: 0 0; }
+  .sheet { display: inline-flex; gap: 16px; padding: 16px; background: #0b0b0d; align-items: flex-end; }
+  .sheet figure { margin: 0; display: flex; flex-direction: column; gap: 6px; color: #aaa; font-size: 13px; }
+</style>
+</head>
+<body>
+<script>
+  const q = new URLSearchParams(location.search);
+  (async () => {
+    const cfg = await (await fetch("/store/slides.json")).json();
+    const ids = [...cfg.slides.map((s) => s.id), "feature"];
+    if (q.get("sheet")) {
+      // render.mjs 가 쓰는 언어별 한 장 미리보기: 만든 이미지를 그대로 나란히 놓는다.
+      const lang = q.get("lang");
+      const s = document.createElement("div");
+      s.className = "sheet";
+      s.innerHTML = ids.map((id, i) => {
+        const f = id === "feature" ? "feature-graphic" : `${String(i + 1).padStart(2, "0")}-${id}`;
+        const h = id === "feature" ? 176 : 640;
+        return `<figure><img src="/store/out/play/${lang}/${f}.jpg?${Date.now()}" height="${h}"><figcaption>${lang} · ${id}</figcaption></figure>`;
+      }).join("");
+      document.body.append(s);
+      await Promise.all([...s.querySelectorAll("img")].map((i) => i.decode().catch(() => {})));
+      document.body.dataset.ready = "1";
+      return;
+    }
+    const langs = ["ko", "en", "ja", "zh-TW", "zh-CN", "pt-BR", "es-419", "id", "de", "fr", "vi", "th"];
+    const lang = q.get("lang") || "ko";
+    const header = document.createElement("header");
+    header.innerHTML = `<label>언어 <select id="lang">${langs.map((l) => `<option ${l === lang ? "selected" : ""}>${l}</option>`).join("")}</select></label>
+      <span>템플릿: store/template/*.html · 문구: store/locales/${lang}.json · 장 목록: store/slides.json</span>`;
+    document.body.append(header);
+    header.querySelector("#lang").onchange = (e) => { q.set("lang", e.target.value); location.search = q; };
+    const grid = document.createElement("div");
+    grid.className = "grid";
+    for (const id of ids) {
+      const feature = id === "feature";
+      const [w, h] = feature ? [cfg.feature.width, cfg.feature.height] : [cfg.screenshot.width, cfg.screenshot.height];
+      const scale = feature ? 0.5 : 0.3;
+      grid.insertAdjacentHTML("beforeend", `<div class="cell"><div class="frame" style="width:${w * scale}px;height:${h * scale}px">
+        <iframe src="/store/template/${feature ? "feature" : cfg.slides.find((s) => s.id === id).template}.html?lang=${lang}&slide=${id}" width="${w}" height="${h}" style="transform:scale(${scale})"></iframe></div>
+        <span>${id}</span></div>`);
+    }
+    document.body.append(grid);
+  })();
+</script>
+</body>
+</html>

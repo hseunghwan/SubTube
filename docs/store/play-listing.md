@@ -41,7 +41,12 @@
 - Short description: `New videos from only the subscriptions you pick. No recommendations.`
 - Full description: [google-play.md §11 Full description — English](google-play.md#자세한-설명--english) 그대로
 
-### 그래픽
+### 다국어 등록정보와 이미지(12개 언어)
+
+언어별 앱 이름·짧은 설명·자세한 설명은 `store/locales/<언어>.json` 의 `listing`, 이미지는 `npm run store:render` 로 `store/out/play/<언어>/` 에 만든다(타사 썸네일이 들어 있어 저장소에는 넣지 않는다). 만드는 법은 `store/README.md`.
+자세한 설명은 개인정보처리방침에 맞춰 "분석·추적 도구를 쓰지 않습니다"를 "광고가 없고 계정 내용은 통계·오류 보고에 담기지 않는다"로 고쳤다.
+
+### 그래픽(이전 초안)
 
 | 자산 | 파일 |
 | --- | --- |
@@ -63,8 +68,8 @@
 | 타깃층 | 18세 이상만. 아동 대상 아님 |
 | 뉴스 앱 | 아니요 |
 | 코로나19 접촉자 추적·상태 앱 | 해당 없음 |
-| 데이터 보안 | [google-play.md §5](google-play.md#데이터-보안-답안-초안) 답안 |
-| 계정 삭제 URL | https://subtube.cycle1223.com/privacy (5. 보관 기간과 삭제) |
+| 데이터 보안 | [google-play.md §5](google-play.md#데이터-보안-최종-답) 답안(아직 제출 전) |
+| 계정 삭제 URL | https://subtube.cycle1223.com/privacy (7. 보관 기간과 삭제) |
 | 정부 앱 | 아니요 |
 | 금융 기능 | 해당 없음 |
 | 건강 앱 | 해당 없음 |
