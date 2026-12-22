@@ -1654,6 +1654,15 @@ html[data-i18n-pending] body {
   line-height: 36px;
 }
 
+/* 시행일이 휴대폰 폭에서 잘리지 않게 줄을 바꾼다. */
+.doc-page .byline {
+  white-space: normal;
+}
+
+.doc-page .byline span {
+  white-space: nowrap;
+}
+
 .doc-page h2 {
   font-size: 18px;
   margin: 28px 0 8px;
