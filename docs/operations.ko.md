@@ -40,18 +40,21 @@ Google OAuth 클라이언트의 승인된 리디렉션 URI 에는 `http://localh
 검색 색인은 VM `/var/lib/subtube/cache/search.db`(SQLite)이고, 구조·예산 근거는 [self-hosting.md 의 Search](self-hosting.md#search)에 있다.
 누군가 피드를 열면 그 사용자의 채널이 색인 대상이 되고, 서버 안에서 5초마다 업로드 재생목록 한 페이지(1 unit)를 받는다.
 기본 예산은 하루(태평양 시간) 3,000 unit이고, 프로젝트 전체가 8,000 unit을 쓰면 멈춘다.
+채널마다 25일이 지나면 처음부터 다시 받는다(완료가 오래된 것부터, 27일이 넘으면 새 채널보다 먼저).
+30일 안에 다시 받지 못한 영상은 한 시간마다 도는 정리에서 지운다. 그 채널은 '완료'가 풀려 '옛 영상을 준비 중' 안내가 다시 뜨고
+처음부터 다시 받는다(#39 부터. 그 전에는 안내 없이 영상만 빠졌다).
 
 ```bash
 # 오늘 쓴 할당량. 백필은 "GET playlistItems" 에 들어간다(피드의 이전 영상 읽기도 같은 항목)
 ssh subtube-oci curl -s 127.0.0.1:3417/healthz
-# 백필 진행: 채널 수, 첫 백필이 남은 채널, 색인 영상 수, 오늘 백필이 쓴 unit(budget)
+# 백필 진행: 채널 수, 옛 영상이 다 없는 채널(처음 백필 전이거나 30일 정리로 빠짐), 색인 영상 수, 오늘 백필이 쓴 unit(budget)
 ssh subtube-oci "sudo -u subtube node -e '
-const {DatabaseSync}=require(\"node:sqlite\");const d=new DatabaseSync(\"/var/lib/subtube/cache/search.db\");
+const {DatabaseSync}=require(\"node:sqlite\");const d=new DatabaseSync(\"/var/lib/subtube/cache/search.db\",{readOnly:true});
 const q=s=>d.prepare(s).get();
 console.log({channels:q(\"select count(*) n from channels\").n,
   pending:q(\"select count(distinct channel_id) n from sources where completed_at is null\").n,
   videos:q(\"select count(*) n from videos\").n, budget:q(\"select v from meta where k=\x27budget\x27\")?.v})'"
-# 실패·정리 기록(성공한 페이지는 기록하지 않는다)
+# 실패·정리 기록(성공한 페이지는 기록하지 않는다). 정리 줄의 reopened 는 30일 정리로 '완료'가 풀린 소스 수
 ssh subtube-oci "sudo journalctl -u subtube --since today | grep -E '\[(backfill|search)\]'"
 ```
 
@@ -64,6 +67,21 @@ ssh subtube-oci "sudo sed -i '/^SUBTUBE_SEARCH_BACKFILL_UNITS=/d' /etc/subtube/s
 ```
 
 색인을 처음부터 다시 만들려면 서비스를 멈추고 `search.db*` 세 파일을 지운 뒤 띄운다(백업 대상이 아니다).
+
+## 피드 옛 영상 캐시
+
+피드에서 RSS 15개 아래로 내려가면 업로드 재생목록을 50개씩(1 unit) 읽어 모든 사용자가 함께 쓴다.
+#39 부터는 다음과 같이 동작한다.
+
+- 페이지마다 받은 시각을 둔다. 30일 넘은 페이지부터 뒤를 버리고 필요할 때 다시 읽는다.
+- 들고 있는 영상은 소스(채널×칩)마다 1,000개, 전체 20,000개까지다. 넘으면 가장 오래 안 쓴 페이지의 영상만 내려놓고, 다시 지나갈 때 그 페이지만 다시 읽는다.
+- 저장 파일은 `cache/feed-pages.json` 이다. 예전 `cache/sources.json` 은 #39 가 처음 시작할 때 지운다.
+
+```bash
+# 요청마다 남는 줄: quota=playlistItems:<이번 요청 호출 수>+videos:<n>, held=<들고 있는 플레이리스트 영상 수, 상한 20,000>
+ssh subtube-oci "sudo journalctl -u subtube --since -1h | grep '\[feed\]' | tail -5"
+ssh subtube-oci "sudo ls -la /var/lib/subtube/cache/"
+```
 
 ## 오류 모니터링 (Sentry)
 
