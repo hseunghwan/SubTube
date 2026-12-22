@@ -13,7 +13,7 @@ function TermsKo() {
   return (
     <>
       <h1>이용약관</h1>
-      <p className="byline">SubTube (subtube.cycle1223.com) · <span>시행일 2026-12-23</span></p>
+      <p className="byline">SubTube (subtube.cycle1223.com) · <span>시행일 2026-12-22</span></p>
 
       <h2>1. 서비스</h2>
       <p>
@@ -60,7 +60,7 @@ function TermsEn() {
   return (
     <>
       <h1>Terms of Service</h1>
-      <p className="byline">SubTube (subtube.cycle1223.com) · <span>Effective 2026-12-23</span></p>
+      <p className="byline">SubTube (subtube.cycle1223.com) · <span>Effective 2026-12-22</span></p>
 
       <h2>1. The service</h2>
       <p>
