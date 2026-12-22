@@ -1,7 +1,7 @@
 // node --test src/lib/*.test.ts  (npm test)
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { MILESTONES, claimMilestone, pickUtm } from "./analytics.ts";
+import { gtagInit, MILESTONES, claimMilestone, pickUtm } from "./analytics.ts";
 
 test("pickUtm keeps only utm_* and drops long or control values", () => {
   const q = new URLSearchParams({
@@ -30,4 +30,13 @@ test("claimMilestone never fires for accounts made before analytics", () => {
   assert.equal(claimMilestone(d, "first_video_play"), false);
   assert.deepEqual(d.milestones, [...MILESTONES]);
   assert.equal(claimMilestone(d, "first_channel_selected"), false);
+});
+
+test("ad personalization is turned off before gtag starts, or the first page_view goes out without it", () => {
+  const init = gtagInit();
+  const off = init.indexOf('gtag("set","allow_ad_personalization_signals",false)');
+  const start = init.indexOf('gtag("js"');
+  assert.ok(off >= 0 && off < start, "set 이 js 보다 앞");
+  assert.ok(init.indexOf('"user_properties"') < start);
+  assert.ok(start < init.indexOf('gtag("config"'));
 });

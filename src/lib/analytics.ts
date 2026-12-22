@@ -33,21 +33,23 @@ export type PlaySurface = "feed_autoplay" | "watch" | "mini_player" | "pip";
 export const ANDROID_UA_MARKER = "SubtubeAndroid/";
 
 /**
- * <head> 에 넣는 초기화 스크립트. 사용자 속성 app_surface 를 config 전에 정해서 첫 page_view 부터 붙인다.
+ * <head> 에 넣는 초기화 스크립트. 사용자 속성 app_surface 를 먼저 정해서 첫 page_view 부터 붙인다.
  * 동기 스크립트라 React 효과(이벤트 전송)보다 먼저 gtag 가 생긴다. gtag.js 자체는 async 로 받는다.
  */
 export function gtagInit(): string {
   return [
     "window.dataLayer=window.dataLayer||[];function gtag(){dataLayer.push(arguments)}",
-    'gtag("js",new Date());(function(){',
+    // 광고 개인 최적화에는 쓰지 않는다(개인정보처리방침 5절). GA 콘솔의 지역 설정과 상관없이 여기서 끈다.
+    // gtag.js 는 "js" 명령을 처리하면서 첫 page_view 를 보내므로 "set" 은 모두 그 앞에 둔다. "config" 의 인자로 주면 듣지 않는다
+    // (2026-12-22 확인. 꺼지면 collect 요청에 npa=1 이 붙는다).
+    'gtag("set","allow_ad_personalization_signals",false);(function(){',
     `var s=navigator.userAgent.indexOf(${JSON.stringify(ANDROID_UA_MARKER)})>=0?"android_app":`,
     `(matchMedia("(display-mode: standalone)").matches||navigator.standalone===true)?"pwa":"browser";`,
     'gtag("set","user_properties",{app_surface:s})})();',
     // 예전 검색 주소(/?q=)로 들어오면 첫 page_view 전에 검색어를 주소에서 빼서 탭 저장소로 옮긴다(DataProvider 가 읽는다).
     'try{var u=new URL(location.href),q=u.searchParams.get("q");if(q!==null){sessionStorage.setItem("q",q);' +
       'u.searchParams.delete("q");history.replaceState(history.state,"",u)}}catch(e){}',
-    // 광고 개인 최적화에는 쓰지 않는다(개인정보처리방침 5절). GA 콘솔의 지역 설정과 상관없이 여기서 끈다.
-    `gtag("config",${JSON.stringify(GA_ID)},{allow_ad_personalization_signals:false});`,
+    `gtag("js",new Date());gtag("config",${JSON.stringify(GA_ID)});`,
   ].join("");
 }
 
