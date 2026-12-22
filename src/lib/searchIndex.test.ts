@@ -97,7 +97,7 @@ test("purge drops videos fetched over 30 days ago and channels nobody has used f
   ix.upsert([{ v: video("old", "개념", 1), kind: "video" }], now - 31 * day, "playlist");
   ix.upsert([{ v: video("new", "개념", 1), kind: "video" }], now, "playlist");
   ix.upsert([{ v: video("b", "개념", 1, { channelId: "UCb" }), kind: "video" }], now, "playlist");
-  assert.deepEqual(ix.purge(now, 30 * day, 30 * day), { videos: 1, channels: 1 });
+  assert.deepEqual(ix.purge(now, 30 * day, 30 * day), { videos: 1, channels: 1, reopened: 1 });
   assert.deepEqual(find(ix, "개념").videos.map((v) => v.id), ["new"]);
   assert.equal(ix.stats().channels, 1);
 });

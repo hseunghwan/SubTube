@@ -161,3 +161,45 @@ test("a failing source is retried later instead of being called on every step", 
   await drain(bf, t0 + 7 * 3600_000);
   assert.equal(count(ix, "UCa"), 10);
 });
+
+test("videos purged at 30 days reopen the channel: the 'preparing' notice comes back and the backfill fills it again", async () => {
+  const used = { units: 0 };
+  const { fetch } = fakeUploads({ UCa: { video: 100 } });
+  const { ix, bf } = setup(fetch, {}, used);
+  ix.want(["UCa"], t0);
+  await drain(bf, t0);
+  assert.equal(count(ix, "UCa"), 100);
+  assert.deepEqual(ix.pendingChannels(["UCa"]), []);
+  // 25일이 지나 다시 받을 때가 됐지만 그날부터 프로젝트가 80%를 넘어 백필이 쉰다.
+  used.units = 8000;
+  assert.equal(await bf.step(t0 + 26 * day), "quota");
+  ix.want(["UCa"], t0 + 26 * day);
+  // 30일 정리: 영상이 빠지면 '준비 중'이 다시 뜬다(예전에는 100개 → 0개가 되고도 안내가 없었다).
+  const p = ix.purge(t0 + 31 * day, 30 * day, 30 * day);
+  assert.equal(p.reopened, 1);
+  assert.equal(count(ix, "UCa"), 0);
+  assert.deepEqual(ix.pendingChannels(["UCa"]), ["UCa"]);
+  // 할당량이 돌아오면 다시 채운다.
+  used.units = 0;
+  await drain(bf, t0 + 32 * day);
+  assert.equal(count(ix, "UCa"), 100);
+  assert.deepEqual(ix.pendingChannels(["UCa"]), []);
+});
+
+test("a refresh close to the 30-day purge goes before new channels, and older refreshes go first", async () => {
+  const { fetch, calls } = fakeUploads({ UCold: { video: 10 }, UCmid: { video: 10 }, UCnew: { video: 10 } });
+  const { ix, bf } = setup(fetch);
+  ix.want(["UCold"], t0);
+  await drain(bf, t0);
+  ix.want(["UCmid"], t0 + 2 * day);
+  await drain(bf, t0 + 2 * day);
+  const now = t0 + 28 * day;
+  ix.want(["UCnew", "UCmid", "UCold"], now);
+  calls.length = 0;
+  await drain(bf, now);
+  // UCold(28일, 정리 임박) → UCnew(새 채널) → UCmid(26일)
+  assert.deepEqual(
+    calls.filter((c) => c.endsWith("/video/0")).map((c) => c.split("/")[0]),
+    ["UCold", "UCnew", "UCmid"],
+  );
+});
