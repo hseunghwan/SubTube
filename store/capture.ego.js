@@ -1,3 +1,4 @@
+/* eslint-disable react-hooks/rules-of-hooks -- ego-browser 의 useTaskSpace 는 React 훅이 아니다 */
 // 스토어 이미지용 운영 화면 캡처. store/capture.sh 로 돌린다(ego-browser nodejs 에 넣는다).
 // 390×844 모바일(DPR 3 → 1170×2532)로 언어마다 5장: 피드(다크), 채널 선택, 검색, 시청 화면, 피드(라이트).
 // - 언어·테마는 이 기기 localStorage 로 바꾸고 끝나면 지운다(촬영 전 상태). 채널 선택·구독은 바꾸지 않는다.
