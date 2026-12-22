@@ -246,7 +246,7 @@ export class SearchIndex {
     });
   }
 
-  /** 처음 백필이 아직 끝나지 않은 채널(옛 영상을 준비 중). */
+  /** 옛 영상이 다 들어 있지 않은 채널(처음 백필 전이거나, 30일 안에 다시 받지 못해 정리로 빠짐). 화면의 '준비 중' 안내. */
   pendingChannels(channelIds: string[]): string[] {
     if (!channelIds.length) return [];
     const rows = this.db
@@ -258,19 +258,21 @@ export class SearchIndex {
   }
 
   /**
-   * 다음에 받을 소스(채널×종류) 하나. 진행 중인 회차 → 한 번도 안 받은 채널(최근에 쓴 채널부터) →
-   * 다시 받을 때가 된 채널(오래된 것부터) 순서이고, 한 채널 안에서는 일반 영상 → Shorts → 라이브 순이다. 실패해서 쉬는 중(retry_at)인 것은 건너뛴다.
+   * 다음에 받을 소스(채널×종류) 하나. 진행 중인 회차 → 30일 정리가 가까운 다시 받기(완료가 urgentBefore 보다 오래됨) →
+   * 옛 영상이 다 없는 채널(처음이거나 30일 정리로 빠짐, 최근에 쓴 채널부터) → 다시 받을 때가 된 채널(오래된 것부터) 순서이고, 한 채널 안에서는 일반 영상 → Shorts → 라이브 순이다. 실패해서 쉬는 중(retry_at)인 것은 건너뛴다.
    */
-  nextSource(now: number, refreshBefore: number): SourceRow | null {
+  nextSource(now: number, refreshBefore: number, urgentBefore = 0): SourceRow | null {
     const r = this.db
       .prepare(
         `SELECT ${SOURCE_COLS.split(", ").map((c) => `s.${c}`).join(", ")} FROM sources s JOIN channels c ON c.id = s.channel_id
          WHERE s.retry_at <= ? AND (s.cycle_started_at IS NOT NULL OR s.completed_at IS NULL OR s.completed_at < ?)
-         ORDER BY s.cycle_started_at IS NULL, s.completed_at IS NOT NULL, coalesce(s.cycle_started_at, s.completed_at, 0),
+         ORDER BY s.cycle_started_at IS NULL,
+           CASE WHEN s.completed_at < ? THEN 0 WHEN s.completed_at IS NULL THEN 1 ELSE 2 END,
+           coalesce(s.cycle_started_at, s.completed_at, 0),
            c.wanted_at DESC, s.channel_id, CASE s.kind WHEN 'video' THEN 0 WHEN 'short' THEN 1 ELSE 2 END
          LIMIT 1`,
       )
-      .get(now, refreshBefore) as RawSource | undefined;
+      .get(now, refreshBefore, urgentBefore) as RawSource | undefined;
     return r ? toSource(r) : null;
   }
 
@@ -321,7 +323,7 @@ export class SearchIndex {
    * 오래된 데이터를 지운다. YouTube API 정책상 API 로 받은 데이터는 30일 넘게 두지 않으므로 그보다 먼저 다시 받지
    * 못한 영상은 버리고(maxAgeMs), 오랫동안 아무도 쓰지 않은 채널(unwantedMs)은 통째로 지운다.
    */
-  purge(now: number, maxAgeMs: number, unwantedMs: number): { videos: number; channels: number } {
+  purge(now: number, maxAgeMs: number, unwantedMs: number): { videos: number; channels: number; reopened: number } {
     return this.tx(() => {
       const gone = this.db.prepare("SELECT id FROM channels WHERE wanted_at < ?").all(now - unwantedMs) as { id: string }[];
       for (const { id } of gone) {
@@ -329,8 +331,15 @@ export class SearchIndex {
         this.db.prepare("DELETE FROM sources WHERE channel_id = ?").run(id);
         this.db.prepare("DELETE FROM channels WHERE id = ?").run(id);
       }
+      // 30일 안에 다시 받지 못한 영상을 지운다. 그 소스는 옛 영상이 빠졌으므로 '완료'를 풀어 '준비 중' 안내가 뜨고
+      // 다시 받게 한다(풀지 않으면 영상만 사라지고 안내도 없이 25일 뒤까지 기다린다).
+      const hit = this.db
+        .prepare("SELECT DISTINCT channel_id, kind FROM videos WHERE fetched_at < ?")
+        .all(now - maxAgeMs) as { channel_id: string; kind: IndexKind }[];
       const old = this.db.prepare("DELETE FROM videos WHERE fetched_at < ?").run(now - maxAgeMs);
-      return { videos: Number(old.changes), channels: gone.length };
+      const reopen = this.db.prepare("UPDATE sources SET completed_at = NULL WHERE channel_id = ? AND kind = ?");
+      for (const h of hit) reopen.run(h.channel_id, h.kind);
+      return { videos: Number(old.changes), channels: gone.length, reopened: hit.length };
     });
   }
 

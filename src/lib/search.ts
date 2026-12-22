@@ -80,7 +80,7 @@ function startBackfill() {
       if (now - lastPurge > PURGE_EVERY_MS) {
         lastPurge = now;
         const p = getIndex().purge(now, MAX_AGE_MS, UNWANTED_MS);
-        if (p.videos || p.channels) console.log(`[search] purge videos=${p.videos} channels=${p.channels}`);
+        if (p.videos || p.channels) console.log(`[search] purge videos=${p.videos} channels=${p.channels} reopened=${p.reopened}`);
       }
       const r = await bf.step(now);
       if (mock && (r === "fetched" || r === "completed" || r === "error")) {
