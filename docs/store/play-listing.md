@@ -68,8 +68,8 @@
 | 타깃층 | 18세 이상만. 아동 대상 아님 |
 | 뉴스 앱 | 아니요 |
 | 코로나19 접촉자 추적·상태 앱 | 해당 없음 |
-| 데이터 보안 | [google-play.md §5](google-play.md#데이터-보안-답안-초안) 답안 |
-| 계정 삭제 URL | https://subtube.cycle1223.com/privacy (5. 보관 기간과 삭제) |
+| 데이터 보안 | [google-play.md §5](google-play.md#데이터-보안-최종-답) 답안(아직 제출 전) |
+| 계정 삭제 URL | https://subtube.cycle1223.com/privacy (7. 보관 기간과 삭제) |
 | 정부 앱 | 아니요 |
 | 금융 기능 | 해당 없음 |
 | 건강 앱 | 해당 없음 |
