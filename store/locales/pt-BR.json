@@ -5,6 +5,24 @@
       "line1": "Só os canais que você escolhe.",
       "line2": "Sem algoritmo."
     },
+    "benefits": {
+      "line1": "Seu YouTube de sempre.",
+      "line2": "Nada para trocar.",
+      "items": [
+        {
+          "title": "Entre com sua Conta do Google",
+          "sub": "\"Gostei\" e playlists vão para o seu YouTube"
+        },
+        {
+          "title": "Sem conta nova, sem cancelar inscrições",
+          "sub": "Suas inscrições continuam como estão"
+        },
+        {
+          "title": "Assista no player oficial do YouTube",
+          "sub": "Legendas, qualidade e tela cheia"
+        }
+      ]
+    },
     "channels": {
       "line1": "Escolha entre suas inscrições.",
       "line2": "Seu YouTube continua igual."

@@ -5,6 +5,24 @@
       "line1": "只看你选择的频道",
       "line2": "没有推荐算法"
     },
+    "benefits": {
+      "line1": "沿用你的 YouTube",
+      "line2": "什么都不用改",
+      "items": [
+        {
+          "title": "用现有的 Google 账号登录",
+          "sub": "赞和播放列表都保存到你的 YouTube"
+        },
+        {
+          "title": "无需新账号，也无需取消订阅",
+          "sub": "现有订阅全部保留"
+        },
+        {
+          "title": "用 YouTube 官方播放器播放",
+          "sub": "字幕、画质、全屏照常使用"
+        }
+      ]
+    },
     "channels": {
       "line1": "从订阅列表中选择频道",
       "line2": "YouTube 订阅保持不变"

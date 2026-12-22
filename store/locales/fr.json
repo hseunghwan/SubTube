@@ -5,6 +5,24 @@
       "line1": "Seulement les chaînes choisies.",
       "line2": "Sans algorithme."
     },
+    "benefits": {
+      "line1": "Votre YouTube, tel quel.",
+      "line2": "Rien à changer.",
+      "items": [
+        {
+          "title": "Connectez-vous avec votre compte Google",
+          "sub": "« J'aime » et playlists vont dans votre YouTube"
+        },
+        {
+          "title": "Ni nouveau compte, ni désabonnement",
+          "sub": "Vos abonnements restent tels quels"
+        },
+        {
+          "title": "Lecture dans le lecteur YouTube officiel",
+          "sub": "Sous-titres, qualité et plein écran"
+        }
+      ]
+    },
     "channels": {
       "line1": "Choisissez parmi vos abonnements.",
       "line2": "Votre YouTube ne change pas."

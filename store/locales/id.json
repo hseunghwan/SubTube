@@ -5,6 +5,24 @@
       "line1": "Hanya channel pilihan Anda.",
       "line2": "Tanpa algoritma."
     },
+    "benefits": {
+      "line1": "YouTube Anda tetap sama.",
+      "line2": "Tanpa perlu pindah.",
+      "items": [
+        {
+          "title": "Login dengan Akun Google Anda",
+          "sub": "Suka dan playlist tersimpan di YouTube Anda"
+        },
+        {
+          "title": "Tanpa akun baru, tanpa berhenti subscribe",
+          "sub": "Semua subscription tetap seperti semula"
+        },
+        {
+          "title": "Diputar di pemutar resmi YouTube",
+          "sub": "Subtitel, kualitas, dan layar penuh"
+        }
+      ]
+    },
     "channels": {
       "line1": "Pilih dari subscription Anda.",
       "line2": "YouTube Anda tetap sama."

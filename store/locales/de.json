@@ -5,6 +5,24 @@
       "line1": "Nur die Kanäle, die du wählst.",
       "line2": "Kein Algorithmus."
     },
+    "benefits": {
+      "line1": "Dein YouTube bleibt.",
+      "line2": "Nichts umstellen.",
+      "items": [
+        {
+          "title": "Mit deinem Google-Konto anmelden",
+          "sub": "„Mag ich“ und Playlists landen in deinem YouTube"
+        },
+        {
+          "title": "Kein neues Konto, kein Abo kündigen",
+          "sub": "Alle Abos bleiben, wie sie sind"
+        },
+        {
+          "title": "Wiedergabe im offiziellen YouTube-Player",
+          "sub": "Untertitel, Qualität und Vollbild"
+        }
+      ]
+    },
     "channels": {
       "line1": "Wähle aus deinen Abos.",
       "line2": "Dein YouTube bleibt, wie es ist."

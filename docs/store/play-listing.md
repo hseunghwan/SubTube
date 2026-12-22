@@ -43,7 +43,7 @@
 
 ### 다국어 등록정보와 이미지(12개 언어)
 
-언어별 앱 이름·짧은 설명·자세한 설명은 `store/locales/<언어>.json` 의 `listing`, 이미지는 `docs/store/assets/play/<언어>/` 가 원본이다. 만드는 법은 `store/README.md`.
+언어별 앱 이름·짧은 설명·자세한 설명은 `store/locales/<언어>.json` 의 `listing`, 이미지는 `npm run store:render` 로 `store/out/play/<언어>/` 에 만든다(타사 썸네일이 들어 있어 저장소에는 넣지 않는다). 만드는 법은 `store/README.md`.
 자세한 설명은 개인정보처리방침에 맞춰 "분석·추적 도구를 쓰지 않습니다"를 "광고가 없고 계정 내용은 통계·오류 보고에 담기지 않는다"로 고쳤다.
 
 ### 그래픽(이전 초안)

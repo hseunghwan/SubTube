@@ -5,6 +5,24 @@
       "line1": "Only the channels you pick.",
       "line2": "No algorithm."
     },
+    "benefits": {
+      "line1": "Keep your YouTube.",
+      "line2": "Nothing to switch.",
+      "items": [
+        {
+          "title": "Sign in with your Google account",
+          "sub": "Likes and playlists go to your YouTube"
+        },
+        {
+          "title": "No new account, no unsubscribing",
+          "sub": "Keep every subscription as it is"
+        },
+        {
+          "title": "Plays in the official YouTube player",
+          "sub": "Captions, quality and full screen"
+        }
+      ]
+    },
     "channels": {
       "line1": "Pick from your subscriptions.",
       "line2": "Your YouTube stays as is."

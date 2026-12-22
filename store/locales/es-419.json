@@ -5,6 +5,24 @@
       "line1": "Solo los canales que elijas.",
       "line2": "Sin algoritmo."
     },
+    "benefits": {
+      "line1": "Tu YouTube de siempre.",
+      "line2": "Nada que cambiar.",
+      "items": [
+        {
+          "title": "Accede con tu Cuenta de Google",
+          "sub": "Los \"Me gusta\" y playlists van a tu YouTube"
+        },
+        {
+          "title": "Sin cuenta nueva ni cancelar suscripciones",
+          "sub": "Tus suscripciones no cambian"
+        },
+        {
+          "title": "Reproduce en el reproductor oficial de YouTube",
+          "sub": "Subtítulos, calidad y pantalla completa"
+        }
+      ]
+    },
     "channels": {
       "line1": "Elige entre tus suscripciones.",
       "line2": "Tu YouTube no cambia."

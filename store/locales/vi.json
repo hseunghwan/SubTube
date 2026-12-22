@@ -5,6 +5,24 @@
       "line1": "Chỉ những kênh bạn chọn.",
       "line2": "Không có thuật toán."
     },
+    "benefits": {
+      "line1": "Vẫn là YouTube của bạn.",
+      "line2": "Không cần đổi gì.",
+      "items": [
+        {
+          "title": "Đăng nhập bằng Tài khoản Google hiện có",
+          "sub": "Lượt thích và danh sách phát lưu vào YouTube của bạn"
+        },
+        {
+          "title": "Không cần tài khoản mới, không hủy đăng ký",
+          "sub": "Giữ nguyên mọi kênh đăng ký"
+        },
+        {
+          "title": "Phát bằng trình phát YouTube chính thức",
+          "sub": "Phụ đề, chất lượng và toàn màn hình"
+        }
+      ]
+    },
     "channels": {
       "line1": "Chọn từ kênh đăng ký.",
       "line2": "YouTube của bạn vẫn như cũ."
