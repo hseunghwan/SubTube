@@ -2,33 +2,51 @@
   "lang": "en",
   "slides": {
     "feed": {
-      "line1": "Only the channels you pick.",
-      "line2": "No algorithm."
+      "line1": "New videos from your picks",
+      "line2": "Newest first"
+    },
+    "benefits": {
+      "line1": "Use your Google account",
+      "line2": "Keep your subscriptions",
+      "items": [
+        {
+          "title": "Sign in with your Google account",
+          "sub": "Likes and playlist saves sync to YouTube"
+        },
+        {
+          "title": "Keep your subscriptions",
+          "sub": "Choose which channels appear in your feed"
+        },
+        {
+          "title": "Watch in the YouTube player",
+          "sub": "Caption, quality and full-screen controls"
+        }
+      ]
     },
     "channels": {
-      "line1": "Pick from your subscriptions.",
-      "line2": "Your YouTube stays as is."
+      "line1": "Pick channels for your feed",
+      "line2": "Your subscriptions stay the same"
     },
     "watch": {
-      "line1": "Play in the YouTube player.",
-      "line2": "Keep watching in a small window."
+      "line1": "Watch in the YouTube player",
+      "line2": "Go back and keep watching in the miniplayer"
     },
     "search": {
-      "line1": "Search your channels' past videos.",
-      "line2": "By title and description."
+      "line1": "Search your selected channels",
+      "line2": "By title or description"
     },
     "theme": {
-      "line1": "Dark or light.",
-      "line2": "Feels like YouTube."
+      "line1": "Light or dark",
+      "line2": "Choose your theme"
     }
   },
   "feature": {
-    "line1": "Only the channels you pick.",
-    "line2": "A YouTube feed without recommendations."
+    "line1": "New videos from your picks",
+    "line2": "Newest first in SubTube"
   },
   "listing": {
     "title": "SubTube",
-    "short": "New videos from only the subscriptions you pick. No recommendations.",
-    "full": "SubTube shows new videos from only the YouTube subscriptions you choose, newest first.\nNo recommendation algorithm and no trending page, just the channels you actually want to follow.\n\nFeatures\n• Pick channels: choose which of your subscriptions appear in the feed, or add a channel without subscribing.\n• Newest-first feed: new videos from your picked channels, split into Videos, Shorts and Live tabs.\n• Play right away in the official YouTube player, and keep watching in a small window (picture-in-picture) when you go home.\n• Like and save: like a video or save it to your playlists or SubTube's \"나중에 볼\" (Watch later) playlist.\n• Pinned comments: see the comment the channel owner pinned, under the video.\n• Search: find videos from your picked channels by title or description, including older uploads.\n• Dark and light themes, 12 languages.\n\nSign-in and privacy\n• Sign in with Google. YouTube access is used only to read your subscriptions and to apply the likes and playlist saves you tap.\n• SubTube never uploads or edits videos or comments and never changes your subscriptions.\n• Use \"Disconnect and delete data\" in the account menu to revoke access and delete stored data at any time.\n• No ads. Account content such as your subscriptions and searches is never included in usage statistics or error reports.\n\nSubTube uses YouTube API Services. By using SubTube you agree to the YouTube Terms of Service (https://www.youtube.com/t/terms), and the Google Privacy Policy (https://policies.google.com/privacy) applies.\nSubTube is an independent, unofficial app and is not made or endorsed by YouTube or Google.\n\nPrivacy policy: https://subtube.cycle1223.com/privacy"
+    "short": "A newest-first feed of new videos from the channels you choose.",
+    "full": "Build a feed from your subscriptions or add channels you don’t subscribe to. New uploads appear newest first.\n\nFeatures\n• Pick channels: choose which of your subscriptions appear in the feed, or add a channel without subscribing.\n• Newest-first feed: new videos from your picked channels, split into Videos, Shorts and Live tabs.\n• Watch in the YouTube player. On supported devices, go to the home screen during playback to keep watching in picture-in-picture.\n• Rate or save: like or dislike videos, save them to your YouTube playlists, or use the private Watch later playlist created by SubTube (나중에 볼).\n• Pinned comments: see the comment the channel owner pinned, under the video.\n• Search: find videos from your picked channels by title or description, including older uploads.\n• Dark and light themes, 12 languages.\n\nSign-in and privacy\n• Sign in with Google. SubTube uses YouTube access to read your subscriptions and pinned comments and to apply ratings and playlist changes you make in the app.\n• SubTube never uploads or edits videos or comments and never changes your subscriptions.\n• Use \"Disconnect and delete data\" in the account menu to revoke access and delete stored data at any time.\n• Videos may include ads from YouTube. Account content such as your subscriptions and searches is never included in usage statistics or error reports.\n\nSubTube uses YouTube API Services. By using SubTube you agree to the YouTube Terms of Service (https://www.youtube.com/t/terms), and the Google Privacy Policy (https://policies.google.com/privacy) applies.\nSubTube is an independent, unofficial app and is not made or endorsed by YouTube or Google.\n\nPrivacy policy: https://subtube.cycle1223.com/privacy"
   }
 }

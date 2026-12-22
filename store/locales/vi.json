@@ -2,33 +2,51 @@
   "lang": "vi",
   "slides": {
     "feed": {
-      "line1": "Chỉ những kênh bạn chọn.",
-      "line2": "Không có thuật toán."
+      "line1": "Video mới từ các kênh đã chọn",
+      "line2": "Video mới nhất hiện trước"
+    },
+    "benefits": {
+      "line1": "Bắt đầu bằng tài khoản Google",
+      "line2": "Giữ nguyên các kênh đã đăng ký",
+      "items": [
+        {
+          "title": "Đăng nhập bằng tài khoản Google đang dùng",
+          "sub": "Lượt thích và video đã lưu được cập nhật trên YouTube"
+        },
+        {
+          "title": "Giữ nguyên các kênh đã đăng ký",
+          "sub": "Chọn kênh hiển thị trên bảng tin"
+        },
+        {
+          "title": "Xem bằng trình phát YouTube",
+          "sub": "Phụ đề, chất lượng video và chế độ toàn màn hình"
+        }
+      ]
     },
     "channels": {
-      "line1": "Chọn từ kênh đăng ký.",
-      "line2": "YouTube của bạn vẫn như cũ."
+      "line1": "Chọn kênh cho bảng tin",
+      "line2": "Các kênh đã đăng ký vẫn giữ nguyên"
     },
     "watch": {
-      "line1": "Phát bằng trình phát YouTube.",
-      "line2": "Xem tiếp trong cửa sổ nhỏ."
+      "line1": "Xem video trong SubTube",
+      "line2": "Quay lại vẫn xem tiếp trong trình phát mini"
     },
     "search": {
       "line1": "Tìm cả video cũ của các kênh đã chọn.",
       "line2": "Theo tiêu đề và nội dung mô tả."
     },
     "theme": {
-      "line1": "Tối hay sáng.",
-      "line2": "Quen thuộc như YouTube."
+      "line1": "Giao diện sáng hoặc tối",
+      "line2": "Chọn giao diện bạn thích"
     }
   },
   "feature": {
-    "line1": "Chỉ những kênh bạn chọn.",
-    "line2": "Nguồn cấp YouTube không đề xuất."
+    "line1": "Video mới từ các kênh đã chọn",
+    "line2": "Video mới nhất hiện trước trên SubTube"
   },
   "listing": {
     "title": "SubTube",
-    "short": "Video mới chỉ từ những kênh đăng ký bạn chọn. Không có đề xuất.",
-    "full": "SubTube hiển thị video mới chỉ từ những kênh YouTube đã đăng ký mà bạn chọn, theo thứ tự mới nhất.\nKhông có thuật toán đề xuất hay trang thịnh hành, chỉ những kênh bạn thật sự muốn theo dõi.\n\nTính năng\n• Chọn kênh: chọn những kênh đăng ký sẽ xuất hiện trong nguồn cấp, hoặc thêm kênh mà không cần đăng ký.\n• Nguồn cấp mới nhất: video mới của các kênh đã chọn, chia thành các thẻ Video, Shorts và Trực tiếp.\n• Phát ngay bằng trình phát YouTube chính thức và xem tiếp trong cửa sổ nhỏ (hình trong hình) khi bạn về màn hình chính.\n• Thích và lưu: thích video hoặc lưu vào danh sách phát của bạn hay danh sách phát \"나중에 볼\" (Xem sau) của SubTube.\n• Bình luận được ghim: xem bình luận do chủ kênh ghim bên dưới video.\n• Tìm kiếm: tìm video của các kênh đã chọn theo tiêu đề hoặc nội dung mô tả, kể cả video cũ.\n• Giao diện tối và sáng, 12 ngôn ngữ.\n\nĐăng nhập và quyền riêng tư\n• Đăng nhập bằng Google. Quyền truy cập YouTube chỉ dùng để đọc danh sách kênh đăng ký và áp dụng lượt thích cũng như việc lưu vào danh sách phát khi bạn nhấn.\n• SubTube không bao giờ tải lên hay chỉnh sửa video, bình luận và không bao giờ thay đổi kênh đăng ký của bạn.\n• Dùng \"Ngắt kết nối và xóa dữ liệu\" trong trình đơn tài khoản để thu hồi quyền truy cập và xóa dữ liệu đã lưu bất cứ lúc nào.\n• Không có quảng cáo. Nội dung tài khoản như kênh đăng ký và nội dung tìm kiếm không bao giờ có trong thống kê sử dụng hay báo cáo lỗi.\n\nSubTube sử dụng Dịch vụ API YouTube. Khi dùng SubTube, bạn đồng ý với Điều khoản dịch vụ của YouTube (https://www.youtube.com/t/terms), và Chính sách quyền riêng tư của Google (https://policies.google.com/privacy) được áp dụng.\nSubTube là ứng dụng độc lập, không chính thức, không do YouTube hay Google tạo ra hoặc bảo trợ.\n\nChính sách quyền riêng tư: https://subtube.cycle1223.com/privacy"
+    "short": "Xem video mới từ các kênh bạn chọn, theo thứ tự từ mới đến cũ.",
+    "full": "Tạo bảng tin từ các kênh đã đăng ký hoặc thêm kênh khác mà không cần đăng ký. Video mới nhất xuất hiện trước.\n\nTính năng\n• Chọn kênh: chọn những kênh đăng ký sẽ xuất hiện trong nguồn cấp, hoặc thêm kênh mà không cần đăng ký.\n• Nguồn cấp mới nhất: video mới của các kênh đã chọn, chia thành các thẻ Video, Shorts và Trực tiếp.\n• Phát ngay bằng trình phát YouTube chính thức và xem tiếp trong cửa sổ nhỏ (hình trong hình) khi bạn về màn hình chính.\n• Thích và lưu: thích video hoặc lưu vào danh sách phát của bạn hay danh sách phát \"나중에 볼\" (Xem sau) của SubTube.\n• Bình luận được ghim: xem bình luận do chủ kênh ghim bên dưới video.\n• Tìm kiếm: tìm video của các kênh đã chọn theo tiêu đề hoặc nội dung mô tả, kể cả video cũ.\n• Giao diện tối và sáng, 12 ngôn ngữ.\n\nĐăng nhập và quyền riêng tư\n• Đăng nhập bằng Google. SubTube dùng quyền truy cập YouTube để đọc danh sách kênh đăng ký và bình luận ghim, đồng thời cập nhật lượt đánh giá và thay đổi danh sách phát do bạn thực hiện.\n• SubTube không bao giờ tải lên hay chỉnh sửa video, bình luận và không bao giờ thay đổi kênh đăng ký của bạn.\n• Dùng \"Ngắt kết nối và xóa dữ liệu\" trong trình đơn tài khoản để thu hồi quyền truy cập và xóa dữ liệu đã lưu bất cứ lúc nào.\n• YouTube có thể hiển thị quảng cáo khi phát video. Nội dung tài khoản như kênh đăng ký và nội dung tìm kiếm không bao giờ có trong thống kê sử dụng hay báo cáo lỗi.\n\nSubTube sử dụng Dịch vụ API YouTube. Khi dùng SubTube, bạn đồng ý với Điều khoản dịch vụ của YouTube (https://www.youtube.com/t/terms), và Chính sách quyền riêng tư của Google (https://policies.google.com/privacy) được áp dụng.\nSubTube là ứng dụng độc lập, không chính thức, không do YouTube hay Google tạo ra hoặc bảo trợ.\n\nChính sách quyền riêng tư: https://subtube.cycle1223.com/privacy"
   }
 }

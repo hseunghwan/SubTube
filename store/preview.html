@@ -30,7 +30,7 @@
       s.innerHTML = ids.map((id, i) => {
         const f = id === "feature" ? "feature-graphic" : `${String(i + 1).padStart(2, "0")}-${id}`;
         const h = id === "feature" ? 176 : 640;
-        return `<figure><img src="/docs/store/assets/play/${lang}/${f}.jpg?${Date.now()}" height="${h}"><figcaption>${lang} · ${id}</figcaption></figure>`;
+        return `<figure><img src="/store/out/play/${lang}/${f}.jpg?${Date.now()}" height="${h}"><figcaption>${lang} · ${id}</figcaption></figure>`;
       }).join("");
       document.body.append(s);
       await Promise.all([...s.querySelectorAll("img")].map((i) => i.decode().catch(() => {})));
@@ -51,7 +51,7 @@
       const [w, h] = feature ? [cfg.feature.width, cfg.feature.height] : [cfg.screenshot.width, cfg.screenshot.height];
       const scale = feature ? 0.5 : 0.3;
       grid.insertAdjacentHTML("beforeend", `<div class="cell"><div class="frame" style="width:${w * scale}px;height:${h * scale}px">
-        <iframe src="/store/template/${feature ? "feature" : "phone"}.html?lang=${lang}&slide=${id}" width="${w}" height="${h}" style="transform:scale(${scale})"></iframe></div>
+        <iframe src="/store/template/${feature ? "feature" : cfg.slides.find((s) => s.id === id).template}.html?lang=${lang}&slide=${id}" width="${w}" height="${h}" style="transform:scale(${scale})"></iframe></div>
         <span>${id}</span></div>`);
     }
     document.body.append(grid);

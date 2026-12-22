@@ -14,7 +14,8 @@ import { fileURLToPath } from "node:url";
 
 const STORE = path.dirname(fileURLToPath(import.meta.url));
 const ROOT = path.resolve(STORE, "..");
-const OUT = path.join(ROOT, "docs/store/assets/play"); // 올릴 이미지(저장소에 넣는다)
+// 올릴 이미지. 다른 채널의 썸네일이 들어 있어 공개 저장소에 넣지 않는다(store/out 은 .gitignore).
+const OUT = path.join(STORE, "out/play");
 const PREVIEW = path.join(STORE, "out"); // 미리보기(저장소에 넣지 않는다)
 
 const args = process.argv.slice(2);
@@ -30,7 +31,7 @@ const slides = opt("slide") ? opt("slide").split(",") : allSlides;
 
 // 저장소 루트를 내보내는 작은 정적 서버(fetch 가 file:// 에서 막히므로).
 const TYPES = { ".html": "text/html; charset=utf-8", ".css": "text/css", ".js": "text/javascript", ".json": "application/json", ".svg": "image/svg+xml", ".png": "image/png", ".jpg": "image/jpeg" };
-const ALLOWED = ["store/", "assets/brand/", "public/icons/", "docs/store/assets/play/"];
+const ALLOWED = ["store/", "assets/brand/", "public/icons/"];
 const server = createServer(async (req, res) => {
   const p = decodeURIComponent(new URL(req.url, "http://x").pathname).replace(/^\/+/, "");
   const file = path.join(ROOT, p || "store/preview.html");
@@ -60,7 +61,8 @@ if (args.includes("--serve")) {
       const feature = id === "feature";
       const size = feature ? cfg.feature : cfg.screenshot;
       const page = await browser.newPage({ viewport: { width: size.width, height: size.height }, deviceScaleFactor: 1 });
-      await page.goto(`${base}/store/template/${feature ? "feature" : "phone"}.html?lang=${lang}&slide=${id}`);
+      const template = feature ? "feature" : cfg.slides.find((s) => s.id === id).template;
+      await page.goto(`${base}/store/template/${template}.html?lang=${lang}&slide=${id}`);
       await page.waitForFunction(() => document.body.dataset.ready, undefined, { timeout: 30000 });
       const state = await page.evaluate(() => [document.body.dataset.ready, document.body.dataset.error]);
       if (state[0] !== "1") throw new Error(`${lang}/${id}: ${state[1]}`);

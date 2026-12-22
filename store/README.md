@@ -1,14 +1,14 @@
 # 스토어 이미지
 
 Google Play 휴대전화 스크린샷(1080×1920, 9:16)과 피처 그래픽(1024×500)을 HTML 템플릿에서 언어별로 만든다.
-결과는 `docs/store/assets/play/<언어>/` 에 JPEG 로 둔다(`01-feed.jpg` … `05-theme.jpg`, `feature-graphic.jpg`).
+결과는 `store/out/play/<언어>/` 에 JPEG 로 만든다(`01-feed.jpg` … `06-theme.jpg`, `feature-graphic.jpg`). 다른 채널의 영상 썸네일이 들어 있어 공개 저장소에는 넣지 않는다(`store/out` 은 `.gitignore`).
 
 | 파일 | 하는 일 |
 | --- | --- |
 | `slides.json` | 장 순서, 쓸 템플릿, 휴대폰에 넣을 캡처 이름, 이미지 크기 |
-| `locales/<언어>.json` | 장별 헤드라인 두 줄(`slides`), 피처 그래픽 문구(`feature`), Play 등록정보(`listing`: 앱 이름·짧은 설명·자세한 설명) |
+| `locales/<언어>.json` | 장별 헤드라인 두 줄(`slides`, 장점 장은 `items` 세 줄 더), 피처 그래픽 문구(`feature`), Play 등록정보(`listing`: 앱 이름·짧은 설명·자세한 설명) |
 | `template/theme.css` | 색과 글꼴(언어별 글꼴 대체 포함). 여기 한곳에서만 바꾼다 |
-| `template/phone.html`, `feature.html` | 레이아웃: 로고·워드마크, 헤드라인 두 줄(둘째 줄은 회색), 휴대폰 틀과 앱 화면 |
+| `template/phone.html`, `benefits.html`, `feature.html` | 레이아웃: 로고·워드마크, 헤드라인 두 줄(둘째 줄은 회색), 휴대폰 틀과 앱 화면. `benefits` 는 헤드라인 아래에 장점 세 줄(체크 표시·제목·보조 문구)을 둔다 |
 | `template/render.js` | `?lang=&slide=` 로 문구·캡처·워드마크를 채우고, 헤드라인이 넘치면 글자를 줄인 뒤 휴대폰을 그 아래에 붙인다 |
 | `capture.sh`, `capture.ego.js` | 운영 사이트 화면을 ego-lite 로 찍어 `captures/<언어>/` 에 둔다(저장소에 넣지 않는다) |
 | `render.mjs` | 모든 언어 × 장을 그리고 `out/preview-<언어>.png` 미리보기를 만든다 |
@@ -46,3 +46,9 @@ npm run store:preview                        # 미리보기 서버. 템플릿·�
 ## 같이 쓰는 곳
 
 헤드라인·등록정보 문구는 `store/locales/` 가 원본이다. 홍보 영상(`scripts/promo-video/`)도 같은 파일에서 읽을 수 있고, 색과 글꼴은 `store/template/theme.css` 를 따른다.
+
+## 장점 장 문구 원칙
+
+`benefits` 장은 사실로 확인된 것만 쓴다.
+- "YouTube Premium", "광고 없이"는 쓰지 않는다. Android 앱의 WebView 는 YouTube 에 로그인돼 있지 않아 임베드 플레이어에 Premium 혜택이 붙지 않고, 웹에서도 브라우저의 YouTube 로그인과 서드파티 쿠키에 따라 다르다. 또 YouTube 상표·광고 관련 표현은 스토어 정책 위험이 있다(`docs/store/youtube-policy.md`).
+- 대신 쓰는 것: 쓰던 Google 계정으로 로그인하고 좋아요·재생목록이 내 YouTube 계정에 반영된다, 새 계정·구독 취소가 필요 없다, 공식 YouTube 임베드 플레이어로 재생한다(자막·화질·전체 화면).

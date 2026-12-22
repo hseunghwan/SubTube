@@ -2,33 +2,51 @@
   "lang": "id",
   "slides": {
     "feed": {
-      "line1": "Hanya channel pilihan Anda.",
-      "line2": "Tanpa algoritma."
+      "line1": "Video baru dari channel pilihan",
+      "line2": "Urut dari yang terbaru"
+    },
+    "benefits": {
+      "line1": "Masuk dengan akun Google",
+      "line2": "Langganan tetap sama",
+      "items": [
+        {
+          "title": "Masuk dengan akun Google Anda",
+          "sub": "Suka dan video yang disimpan tercatat di YouTube"
+        },
+        {
+          "title": "Tetap gunakan akun yang sama",
+          "sub": "Langganan Anda tidak berubah"
+        },
+        {
+          "title": "Tonton lewat pemutar YouTube",
+          "sub": "Subtitle, kualitas video, dan layar penuh"
+        }
+      ]
     },
     "channels": {
-      "line1": "Pilih dari subscription Anda.",
-      "line2": "YouTube Anda tetap sama."
+      "line1": "Pilih channel untuk feed",
+      "line2": "Langganan tetap sama"
     },
     "watch": {
-      "line1": "Putar di pemutar YouTube.",
-      "line2": "Lanjut tonton di jendela kecil."
+      "line1": "Tonton video di SubTube",
+      "line2": "Kembali dan lanjut menonton di pemutar mini"
     },
     "search": {
-      "line1": "Telusuri video lama channel Anda.",
-      "line2": "Lewat judul dan deskripsi."
+      "line1": "Cari video di channel pilihan",
+      "line2": "Berdasarkan judul atau deskripsi"
     },
     "theme": {
-      "line1": "Gelap atau terang.",
-      "line2": "Terasa seperti YouTube."
+      "line1": "Tema terang atau gelap",
+      "line2": "Pilih sesuai selera"
     }
   },
   "feature": {
-    "line1": "Hanya channel pilihan Anda.",
-    "line2": "Feed YouTube tanpa rekomendasi."
+    "line1": "Video baru dari channel pilihan",
+    "line2": "Urut dari yang terbaru di SubTube"
   },
   "listing": {
     "title": "SubTube",
-    "short": "Video baru hanya dari subscription pilihan Anda. Tanpa rekomendasi.",
-    "full": "SubTube menampilkan video baru hanya dari subscription YouTube yang Anda pilih, mulai dari yang terbaru.\nTanpa algoritma rekomendasi dan tanpa halaman trending, hanya channel yang benar-benar ingin Anda ikuti.\n\nFitur\n• Pilih channel: tentukan subscription mana yang muncul di feed, atau tambahkan channel tanpa subscribe.\n• Feed terbaru: video baru dari channel pilihan, dibagi ke tab Video, Shorts, dan Live.\n• Langsung putar di pemutar YouTube resmi, dan lanjutkan menonton di jendela kecil (picture-in-picture) saat kembali ke layar utama.\n• Suka dan simpan: sukai video atau simpan ke playlist Anda atau playlist \"나중에 볼\" (Tonton Nanti) milik SubTube.\n• Komentar yang disematkan: lihat komentar yang disematkan pemilik channel di bawah video.\n• Penelusuran: temukan video dari channel pilihan lewat judul atau deskripsi, termasuk video lama.\n• Tema gelap dan terang, 12 bahasa.\n\nLogin dan privasi\n• Login dengan Google. Akses YouTube hanya digunakan untuk membaca subscription Anda dan menerapkan suka serta simpan ke playlist yang Anda ketuk.\n• SubTube tidak pernah mengupload atau mengedit video maupun komentar, dan tidak pernah mengubah subscription Anda.\n• Gunakan \"Putuskan dan hapus data\" di menu akun untuk mencabut akses dan menghapus data yang tersimpan kapan saja.\n• Tanpa iklan. Konten akun seperti subscription dan penelusuran tidak pernah disertakan dalam statistik penggunaan atau laporan error.\n\nSubTube menggunakan Layanan API YouTube. Dengan menggunakan SubTube, Anda menyetujui Persyaratan Layanan YouTube (https://www.youtube.com/t/terms), dan Kebijakan Privasi Google (https://policies.google.com/privacy) berlaku.\nSubTube adalah aplikasi independen dan tidak resmi, serta tidak dibuat atau didukung oleh YouTube atau Google.\n\nKebijakan privasi: https://subtube.cycle1223.com/privacy"
+    "short": "Video baru dari channel pilihan Anda, diurutkan dari yang terbaru.",
+    "full": "Atur feed dari channel langganan Anda atau tambahkan channel lain tanpa berlangganan. Video terbaru tampil di atas.\n\nFitur\n• Pilih channel: tentukan subscription mana yang muncul di feed, atau tambahkan channel tanpa subscribe.\n• Feed terbaru: video baru dari channel pilihan, dibagi ke tab Video, Shorts, dan Live.\n• Langsung putar di pemutar YouTube resmi, dan lanjutkan menonton di jendela kecil (picture-in-picture) saat kembali ke layar utama.\n• Suka dan simpan: sukai video atau simpan ke playlist Anda atau playlist \"나중에 볼\" (Tonton Nanti) milik SubTube.\n• Komentar yang disematkan: lihat komentar yang disematkan pemilik channel di bawah video.\n• Penelusuran: temukan video dari channel pilihan lewat judul atau deskripsi, termasuk video lama.\n• Tema gelap dan terang, 12 bahasa.\n\nLogin dan privasi\n• Masuk dengan Google. SubTube membaca langganan dan komentar tersemat serta menerapkan penilaian dan perubahan playlist yang Anda buat di YouTube.\n• SubTube tidak pernah mengupload atau mengedit video maupun komentar, dan tidak pernah mengubah subscription Anda.\n• Gunakan \"Putuskan dan hapus data\" di menu akun untuk mencabut akses dan menghapus data yang tersimpan kapan saja.\n• YouTube dapat menampilkan iklan saat video diputar. Konten akun seperti subscription dan penelusuran tidak pernah disertakan dalam statistik penggunaan atau laporan error.\n\nSubTube menggunakan Layanan API YouTube. Dengan menggunakan SubTube, Anda menyetujui Persyaratan Layanan YouTube (https://www.youtube.com/t/terms), dan Kebijakan Privasi Google (https://policies.google.com/privacy) berlaku.\nSubTube adalah aplikasi independen dan tidak resmi, serta tidak dibuat atau didukung oleh YouTube atau Google.\n\nKebijakan privasi: https://subtube.cycle1223.com/privacy"
   }
 }

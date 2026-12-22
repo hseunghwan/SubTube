@@ -2,33 +2,51 @@
   "lang": "pt-BR",
   "slides": {
     "feed": {
-      "line1": "Só os canais que você escolhe.",
-      "line2": "Sem algoritmo."
+      "line1": "Vídeos dos canais que você escolhe",
+      "line2": "Mais recentes primeiro"
+    },
+    "benefits": {
+      "line1": "Entre com sua conta do Google",
+      "line2": "Mantenha suas inscrições",
+      "items": [
+        {
+          "title": "Use sua conta do Google",
+          "sub": "Curtidas e vídeos salvos aparecem no YouTube"
+        },
+        {
+          "title": "Mantenha suas inscrições",
+          "sub": "Escolha quais canais aparecem no feed"
+        },
+        {
+          "title": "Assista no player do YouTube",
+          "sub": "Legendas, qualidade do vídeo e tela cheia"
+        }
+      ]
     },
     "channels": {
-      "line1": "Escolha entre suas inscrições.",
-      "line2": "Seu YouTube continua igual."
+      "line1": "Escolha os canais do seu feed",
+      "line2": "Suas inscrições não mudam"
     },
     "watch": {
-      "line1": "Assista no player do YouTube.",
-      "line2": "Continue em uma janela pequena."
+      "line1": "Assista no SubTube",
+      "line2": "Volte e continue assistindo no miniplayer"
     },
     "search": {
-      "line1": "Pesquise vídeos antigos dos seus canais.",
-      "line2": "Pelo título e pela descrição."
+      "line1": "Busque nos canais selecionados",
+      "line2": "Pelo título ou pela descrição"
     },
     "theme": {
-      "line1": "Escuro ou claro.",
-      "line2": "Familiar como o YouTube."
+      "line1": "Tema claro ou escuro",
+      "line2": "Escolha o seu"
     }
   },
   "feature": {
-    "line1": "Só os canais que você escolhe.",
-    "line2": "Um feed do YouTube sem recomendações."
+    "line1": "Vídeos dos canais que você escolhe",
+    "line2": "Mais recentes primeiro no SubTube"
   },
   "listing": {
     "title": "SubTube",
-    "short": "Vídeos novos só das inscrições que você escolher. Sem recomendações.",
-    "full": "O SubTube mostra os vídeos novos só das inscrições do YouTube que você escolher, do mais recente para o mais antigo.\nSem algoritmo de recomendação e sem página de em alta, só os canais que você quer acompanhar.\n\nRecursos\n• Escolha canais: selecione quais inscrições aparecem no feed ou adicione um canal sem se inscrever.\n• Feed do mais recente: vídeos novos dos canais escolhidos, separados nas guias Vídeos, Shorts e Ao vivo.\n• Assista na hora no player oficial do YouTube e continue em uma janela pequena (picture-in-picture) ao voltar para a tela inicial.\n• \"Gostei\" e playlists: marque \"Gostei\" ou salve vídeos nas suas playlists ou na playlist \"나중에 볼\" (Assistir mais tarde) do SubTube.\n• Comentários fixados: veja o comentário fixado pelo dono do canal, abaixo do vídeo.\n• Pesquisa: encontre vídeos dos canais escolhidos pelo título ou pela descrição, inclusive os mais antigos.\n• Temas escuro e claro, 12 idiomas.\n\nLogin e privacidade\n• Faça login com o Google. O acesso ao YouTube é usado só para ler suas inscrições e aplicar as marcações \"Gostei\" e os salvamentos em playlists que você tocar.\n• O SubTube nunca envia nem edita vídeos ou comentários e nunca altera suas inscrições.\n• Use \"Desconectar e excluir dados\" no menu da conta para revogar o acesso e excluir os dados armazenados a qualquer momento.\n• Sem anúncios. Conteúdo da conta, como inscrições e pesquisas, nunca entra nas estatísticas de uso nem nos relatórios de erro.\n\nO SubTube usa os Serviços de API do YouTube. Ao usar o SubTube, você concorda com os Termos de Serviço do YouTube (https://www.youtube.com/t/terms), e a Política de Privacidade do Google (https://policies.google.com/privacy) se aplica.\nO SubTube é um app independente e não oficial, não criado nem endossado pelo YouTube ou pelo Google.\n\nPolítica de Privacidade: https://subtube.cycle1223.com/privacy"
+    "short": "Vídeos novos dos canais que você escolher, do mais recente ao mais antigo.",
+    "full": "Monte seu feed com os canais que você segue ou adicione outros sem se inscrever. Os vídeos mais recentes aparecem primeiro.\n\nRecursos\n• Escolha canais: selecione quais inscrições aparecem no feed ou adicione um canal sem se inscrever.\n• Feed do mais recente: vídeos novos dos canais escolhidos, separados nas guias Vídeos, Shorts e Ao vivo.\n• Assista na hora no player oficial do YouTube e continue em uma janela pequena (picture-in-picture) ao voltar para a tela inicial.\n• \"Gostei\" e playlists: marque \"Gostei\" ou salve vídeos nas suas playlists ou na playlist \"나중에 볼\" (Assistir mais tarde) do SubTube.\n• Comentários fixados: veja o comentário fixado pelo dono do canal, abaixo do vídeo.\n• Pesquisa: encontre vídeos dos canais escolhidos pelo título ou pela descrição, inclusive os mais antigos.\n• Temas escuro e claro, 12 idiomas.\n\nLogin e privacidade\n• Entre com o Google. O SubTube consulta suas inscrições e os comentários fixados e aplica no YouTube as avaliações e alterações em playlists que você fizer.\n• O SubTube nunca envia nem edita vídeos ou comentários e nunca altera suas inscrições.\n• Use \"Desconectar e excluir dados\" no menu da conta para revogar o acesso e excluir os dados armazenados a qualquer momento.\n• O YouTube pode exibir anúncios durante a reprodução. Conteúdo da conta, como inscrições e pesquisas, nunca entra nas estatísticas de uso nem nos relatórios de erro.\n\nO SubTube usa os Serviços de API do YouTube. Ao usar o SubTube, você concorda com os Termos de Serviço do YouTube (https://www.youtube.com/t/terms), e a Política de Privacidade do Google (https://policies.google.com/privacy) se aplica.\nO SubTube é um app independente e não oficial, não criado nem endossado pelo YouTube ou pelo Google.\n\nPolítica de Privacidade: https://subtube.cycle1223.com/privacy"
   }
 }

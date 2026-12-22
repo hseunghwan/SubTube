@@ -1,3 +1,4 @@
+/* eslint-disable react-hooks/rules-of-hooks -- ego-browser 의 useTaskSpace 는 React 훅이 아니다 */
 // 스토어 이미지용 운영 화면 캡처. store/capture.sh 로 돌린다(ego-browser nodejs 에 넣는다).
 // 390×844 모바일(DPR 3 → 1170×2532)로 언어마다 5장: 피드(다크), 채널 선택, 검색, 시청 화면, 피드(라이트).
 // - 언어·테마는 이 기기 localStorage 로 바꾸고 끝나면 지운다(촬영 전 상태). 채널 선택·구독은 바꾸지 않는다.
@@ -77,6 +78,26 @@ for (const lang of LANGS) {
     await until(() => document.querySelector("iframe[src*='youtube.com/embed']"), undefined, { timeout: 15000 });
     await page.evaluate((l) => new Promise((res) => { const f = document.querySelector("iframe[src*='youtube.com/embed']"); f.addEventListener("load", () => setTimeout(res, 2500), { once: true }); setTimeout(res, 9000); f.src = f.src.replace(/&hl=[^&]*/, "").replace("autoplay=1", "autoplay=0") + "&hl=" + l; }), lang);
     await shot(lang, "watch-dark");
+  }
+  if (want("mini-dark")) {
+    // 작은 창(미니 플레이어): 피드에서 영상을 열었다가 뒤로 가면 화면 아래에 미니 플레이어가 남는다.
+    await page.evaluate(() => sessionStorage.removeItem("q"));
+    await page.goto(BASE + "/");
+    await until(() => document.querySelectorAll(".rich-item .video-meta").length > 3, undefined, { timeout: 30000 });
+    await page.evaluate((id) => { const a = document.querySelector(`.rich-item a[href*="${id}"]`) || document.querySelectorAll(".rich-item a.thumb")[1]; a.click(); }, WATCH);
+    await until(() => location.pathname === "/watch" && document.querySelector(".wm-title, .watch-title"), undefined, { timeout: 30000 });
+    await new Promise((r) => setTimeout(r, 2500));
+    await page.evaluate(() => history.back());
+    await until(() => location.pathname === "/" && document.querySelector(".mp-mini"), undefined, { timeout: 30000 });
+    // 미니 플레이어를 음소거로 재생한다(소리 없음). 앱은 미니 플레이어가 재생 중이면 피드 미리 재생을 멈춘다.
+    const yt = (func) => page.evaluate((f) => document.querySelector(".mp-mini iframe")?.contentWindow.postMessage(JSON.stringify({ event: "command", func: f, args: [] }), "*"), func);
+    await yt("mute");
+    await yt("playVideo");
+    await until(() => !!document.querySelector(".mp-mini [aria-label] svg") && [...document.querySelectorAll(".mp-mini button")].some((b) => /pause|일시정지|一時停止|暫停|暂停|Pausar|Pause|Jeda|Tạm dừng|หยุด/i.test(b.getAttribute("aria-label") || "")), undefined, { timeout: 20000 }).catch(() => {});
+    await new Promise((r) => setTimeout(r, 2500));
+    await shot(lang, "mini-dark");
+    await yt("pauseVideo");
+    await page.evaluate(() => document.querySelector(".mp-mini .mp-close, .mp-mini button[aria-label]:last-of-type")?.click());
   }
   if (want("feed-light")) {
     await page.evaluate(() => { localStorage.setItem("theme", "light"); sessionStorage.removeItem("q"); });
