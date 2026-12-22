@@ -60,6 +60,15 @@ function waitImages() {
     const gap = parseFloat(css.getPropertyValue("--phone-gap"));
     if (gap) phone.style.top = `${h.offsetTop + h.offsetHeight + gap}px`;
   }
+  // align: "bottom" — 휴대폰을 캔버스 안에 다 넣고 화면 아래쪽(미니 플레이어 등)이 보이게 위를 자른다.
+  if (slide.align === "bottom") {
+    const canvasH = document.querySelector(".canvas").offsetHeight;
+    phone.style.height = `${canvasH - phone.offsetTop - 70}px`;
+    const img = document.querySelector(".screen img");
+    img.style.height = "100%";
+    img.style.objectFit = "cover";
+    img.style.objectPosition = "bottom";
+  }
   document.body.dataset.ready = "1";
 })().catch((e) => {
   document.body.dataset.ready = "error";

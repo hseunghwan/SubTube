@@ -79,6 +79,26 @@ for (const lang of LANGS) {
     await page.evaluate((l) => new Promise((res) => { const f = document.querySelector("iframe[src*='youtube.com/embed']"); f.addEventListener("load", () => setTimeout(res, 2500), { once: true }); setTimeout(res, 9000); f.src = f.src.replace(/&hl=[^&]*/, "").replace("autoplay=1", "autoplay=0") + "&hl=" + l; }), lang);
     await shot(lang, "watch-dark");
   }
+  if (want("mini-dark")) {
+    // 작은 창(미니 플레이어): 피드에서 영상을 열었다가 뒤로 가면 화면 아래에 미니 플레이어가 남는다.
+    await page.evaluate(() => sessionStorage.removeItem("q"));
+    await page.goto(BASE + "/");
+    await until(() => document.querySelectorAll(".rich-item .video-meta").length > 3, undefined, { timeout: 30000 });
+    await page.evaluate((id) => { const a = document.querySelector(`.rich-item a[href*="${id}"]`) || document.querySelectorAll(".rich-item a.thumb")[1]; a.click(); }, WATCH);
+    await until(() => location.pathname === "/watch" && document.querySelector(".wm-title, .watch-title"), undefined, { timeout: 30000 });
+    await new Promise((r) => setTimeout(r, 2500));
+    await page.evaluate(() => history.back());
+    await until(() => location.pathname === "/" && document.querySelector(".mp-mini"), undefined, { timeout: 30000 });
+    // 미니 플레이어를 음소거로 재생한다(소리 없음). 앱은 미니 플레이어가 재생 중이면 피드 미리 재생을 멈춘다.
+    const yt = (func) => page.evaluate((f) => document.querySelector(".mp-mini iframe")?.contentWindow.postMessage(JSON.stringify({ event: "command", func: f, args: [] }), "*"), func);
+    await yt("mute");
+    await yt("playVideo");
+    await until(() => !!document.querySelector(".mp-mini [aria-label] svg") && [...document.querySelectorAll(".mp-mini button")].some((b) => /pause|일시정지|一時停止|暫停|暂停|Pausar|Pause|Jeda|Tạm dừng|หยุด/i.test(b.getAttribute("aria-label") || "")), undefined, { timeout: 20000 }).catch(() => {});
+    await new Promise((r) => setTimeout(r, 2500));
+    await shot(lang, "mini-dark");
+    await yt("pauseVideo");
+    await page.evaluate(() => document.querySelector(".mp-mini .mp-close, .mp-mini button[aria-label]:last-of-type")?.click());
+  }
   if (want("feed-light")) {
     await page.evaluate(() => { localStorage.setItem("theme", "light"); sessionStorage.removeItem("q"); });
     await page.goto(BASE + "/");

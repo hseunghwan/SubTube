@@ -27,7 +27,8 @@
     {
       "id": "watch",
       "template": "phone",
-      "capture": "watch-dark"
+      "capture": "mini-dark",
+      "align": "bottom"
     },
     {
       "id": "search",
