@@ -6,7 +6,7 @@
 #   scp -r deploy/linux subtube-oci:/tmp/subtube-linux && ssh subtube-oci 'sudo bash /tmp/subtube-linux/bootstrap.sh'
 #
 # 하는 일: 보안 업데이트 자동 적용, 방화벽(SSH 말고 들어오는 포트 없음), 메모리가 작으면 스왑, 서버에 필요 없는 서비스 끄기,
-# Node 24, cloudflared, 시스템 사용자 subtube, 폴더, systemd unit(앱·터널·백업 타이머), subtube-deploy·subtube-backup.
+# Node 24, cloudflared, 시스템 사용자 subtube, 폴더, systemd unit(앱·터널·백업 타이머), subtube-deploy·subtube-backup·subtube-delete-account.
 set -euo pipefail
 
 NODE_MAJOR=24
@@ -156,6 +156,7 @@ units_src="$SCRIPT_DIR"
 install -m 644 "$units_src/subtube.service" "$units_src/cloudflared-subtube.service" \
   "$units_src/subtube-backup.service" "$units_src/subtube-backup.timer" /etc/systemd/system/
 install -m 755 "$units_src/backup.sh" /usr/local/sbin/subtube-backup
+install -m 755 "$units_src/delete-account.sh" /usr/local/sbin/subtube-delete-account
 install -m 755 "$units_src/deploy.sh" /usr/local/sbin/subtube-deploy
 if [[ $SKIP_SYSTEM != 1 ]]; then
   systemctl daemon-reload

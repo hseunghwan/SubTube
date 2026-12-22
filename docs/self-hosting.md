@@ -175,6 +175,11 @@ The server keeps an index in `<data dir>/cache/search.db` (SQLite through Node's
   HTTP 429 beyond that).
 - Signing out ends the session on that device only. **Disconnect and delete data** in the account menu
   (`DELETE /api/account`) revokes the Google token and deletes the user's file.
+- If a user revokes access from their Google Account instead, the server notices within about 12 hours (it refreshes every
+  stored token twice a day), signs the user out, and deletes the file after 3 more days unless they sign in again. Only
+  Google's `invalid_grant` answer counts; network and server errors never delete anything.
+- `deploy/linux/backup.sh` keeps backups for at most 6 days so that deleted accounts are gone from every copy within the
+  7 days the YouTube API policy allows. If you make backups another way, apply the same limit.
 - The server binds to `127.0.0.1`, so it is reachable from outside only through your reverse proxy.
 
 ## Troubleshooting

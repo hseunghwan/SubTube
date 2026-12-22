@@ -30,7 +30,7 @@ export async function GET(req: Request) {
   const session = await getSession(req);
   if (!session) return Response.json({ mode: "live", loggedIn: false, settings: DEFAULT_SETTINGS });
   const store = await loadStore(session.sub);
-  const loggedIn = !!store.tokens;
+  const loggedIn = !!store.tokens && !store.authLostAt;
   return Response.json({
     mode: "live",
     loggedIn,

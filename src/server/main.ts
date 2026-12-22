@@ -7,12 +7,14 @@ import { createServer, type IncomingMessage, type ServerResponse } from "node:ht
 import { pipeline } from "node:stream/promises";
 import path from "node:path";
 import { config, isMockMode } from "@/lib/config";
-import { quotaMeter } from "@/lib/google";
+import { deleteAccount, setOpsForgetter, sweepMemory } from "@/lib/accountDeletion";
+import { AccountSweeper, SWEEP_EVERY_MS } from "@/lib/accountSweep";
+import { checkAuthorization, quotaMeter } from "@/lib/google";
 import { BotClassifier, RangeCache } from "@/lib/bots";
 import { countryOf, normalizePath, normMethod, OpsLog, type OpsRow, platformOf, userTag, withUnits } from "@/lib/opsLog";
 import { SENTRY_ENABLED, sentryOptions } from "@/lib/sentry";
 import { decodeSession, SESSION_COOKIE } from "@/lib/session";
-import { encryptExistingTokens } from "@/lib/store";
+import { encryptExistingTokens, listAccounts, readAccount, storeExists } from "@/lib/store";
 import { handleOps, OPS_PREFIX } from "./ops";
 import { routes } from "./routes";
 import { readIndex, resolveStatic, sessionVariants } from "./static";
@@ -194,7 +196,10 @@ function track(req: IncomingMessage, res: ServerResponse, pathname: string, coun
     const ip = req.headers["cf-connecting-ip"];
     const cookie = cookieValue(req.headers.cookie, SESSION_COOKIE);
     Promise.all([
-      cookie ? decodeSession(cookie).then((s) => (row.user = s ? userTag(s.sub, OPS_TOKEN) : null)) : null,
+      // 연결을 해제한 계정의 세션(해제 요청 자신도)에는 사용자 표시를 남기지 않는다.
+      cookie
+        ? decodeSession(cookie).then(async (s) => (row.user = s && (await storeExists(s.sub)) ? userTag(s.sub, OPS_TOKEN) : null))
+        : null,
       bots!.classify(ua, (Array.isArray(ip) ? ip[0] : ip) ?? req.socket.remoteAddress).then((b) => {
         row.bot = b; // 사람이면 null 을 그대로 적는다(필드가 없는 줄은 봇 구분 이전 줄)
         if (!b) return;
@@ -238,6 +243,10 @@ const n = await encryptExistingTokens();
 if (n) console.log(`[subtube] encrypted OAuth tokens in ${n} user file(s)`);
 if (opsLog) {
   process.once("exit", () => opsLog.flushSync());
+  setOpsForgetter({
+    mark: (sub) => opsLog.markForgotten(userTag(sub, OPS_TOKEN)),
+    erase: () => opsLog.eraseForgotten(),
+  });
   opsLog.startPruning();
   // 데이터센터 대역을 미리 받아 둔다(디스크에 있으면 그것을 쓴다)
   void bots!.warmUp();
@@ -245,6 +254,27 @@ if (opsLog) {
 if (!home) console.warn(`[subtube] ${OUT_DIR}/index.html 이 없어 UI 를 내보내지 않습니다(API 만 동작)`);
 
 server.listen(PORT, HOST, () => console.log(`[subtube] listening on http://${HOST}:${PORT} (ui: ${home ? OUT_DIR : "none"})`));
+
+if (!isMockMode()) {
+  // Google 에서 권한을 철회한 계정을 찾아 지우고(lib/accountSweep.ts), 메모리에 남은 것을 치운다.
+  const sweeper = new AccountSweeper({ list: listAccounts, read: readAccount, check: checkAuthorization, remove: deleteAccount });
+  let sweeping = false;
+  const sweep = async () => {
+    if (sweeping) return;
+    sweeping = true;
+    try {
+      const r = await sweeper.sweep();
+      if (r.deleted || r.failed) console.log(`[account] sweep deleted=${r.deleted} unchecked=${r.failed}`);
+      await sweepMemory();
+    } catch (e) {
+      console.error("[account] sweep:", (e as Error).message);
+    } finally {
+      sweeping = false;
+    }
+  };
+  void sweep();
+  setInterval(sweep, SWEEP_EVERY_MS).unref();
+}
 
 for (const sig of ["SIGTERM", "SIGINT"] as const) {
   process.once(sig, () => {

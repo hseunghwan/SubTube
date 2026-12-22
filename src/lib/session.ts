@@ -4,7 +4,7 @@ import path from "path";
 import { readCookie, setCookie } from "../server/web";
 import { AUTH_EVENT_COOKIE, analyticsEnabled } from "./analytics";
 import { config, isAllowedEmail, isMockMode } from "./config";
-import { MOCK_KEY, type StoreKey } from "./store";
+import { MOCK_KEY, storeExists, type StoreKey } from "./store";
 
 export const SESSION_COOKIE = "sf_session";
 const MAX_AGE_S = 60 * 60 * 24 * 180; // 180일
@@ -101,17 +101,27 @@ function checkRate(key: StoreKey) {
   const r = rate.get(key);
   if (!r || now - r.start >= RATE_WINDOW_MS) {
     rate.set(key, { start: now, count: 1 });
-    if (rate.size > 10_000) for (const [k, v] of rate) if (now - v.start >= RATE_WINDOW_MS) rate.delete(k);
+    if (rate.size > 10_000) pruneRates(now);
     return;
   }
   if (++r.count > RATE_LIMIT) throw new RateLimitError();
+}
+
+/** 이 사용자의 요청 수 기록을 지운다(계정 삭제). */
+export function forgetRate(key: StoreKey) {
+  rate.delete(key);
+}
+
+export function pruneRates(now = Date.now()) {
+  for (const [k, v] of rate) if (now - v.start >= RATE_WINDOW_MS) rate.delete(k);
 }
 
 /** API 에서 쓸 저장소 키. 목업 모드는 인증 없이 "mock", 실제 모드는 세션의 사용자. */
 export async function requireUser(req: Request): Promise<{ key: StoreKey; session: Session | null }> {
   if (isMockMode()) return { key: MOCK_KEY, session: null };
   const session = await getSession(req);
-  if (!session) throw new UnauthorizedError();
+  // 연결을 해제한 계정이면 다른 기기에 남은 세션도 받지 않는다.
+  if (!session || !(await storeExists(session.sub))) throw new UnauthorizedError();
   checkRate(session.sub);
   return { key: session.sub, session };
 }

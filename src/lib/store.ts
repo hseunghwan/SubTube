@@ -16,6 +16,12 @@ export type Tokens = {
 export type StoreData = {
   email?: string;
   tokens?: Tokens;
+  /**
+   * Google 이 이 계정의 리프레시 토큰을 invalid_grant 로 처음 거절한 시각(epoch ms). 다시 로그인하거나 토큰이 다시 통하면 지운다.
+   * 이 값이 있는 동안 로그아웃된 것으로 다루고, 유예가 끝나면 계정을 지운다(lib/accountSweep.ts).
+   * deploy/linux/backup.sh 가 이 이름을 찾아 백업에서 빼므로 이름을 바꾸면 함께 고친다.
+   */
+  authLostAt?: number;
   channels?: { fetchedAt: number; items: Channel[] };
   /** '나중에 볼' 대신 쓰는 내 비공개 재생목록 ID(YouTube WL 은 API 로 추가할 수 없다) */
   watchLaterPlaylistId?: string;
@@ -84,10 +90,6 @@ async function readFile(file: string, aad: StoreKey): Promise<{ data: StoreData;
   };
 }
 
-async function read(key: StoreKey): Promise<StoreData> {
-  return (await readFile(filePath(key), key))?.data ?? structuredClone(DEFAULTS);
-}
-
 /** 예전 평문 토큰 파일을 읽으면 그 자리에서 암호화해서 다시 쓴다(한 번만). */
 export async function loadStore(key: StoreKey): Promise<StoreData> {
   const found = await readFile(filePath(key), key);
@@ -96,21 +98,44 @@ export async function loadStore(key: StoreKey): Promise<StoreData> {
   return found.data;
 }
 
+/** 계정 파일이 없는데(연결 해제됨) 고치려 했다. 다른 기기에 남은 세션이 지운 계정을 되살리지 않게 막는다. */
+export class AccountGoneError extends Error {
+  constructor() {
+    super("Google 계정으로 다시 로그인해 주세요.");
+  }
+}
+
 function write(key: StoreKey, data: StoreData) {
   return writeJsonAtomic(filePath(key), encodeRecord(data, vaultKey(), key));
 }
 
-// 같은 사용자의 읽기-수정-쓰기를 직렬화해서 동시 요청이 서로의 변경을 덮어쓰지 않게 한다.
-export function updateStore(key: StoreKey, fn: (d: StoreData) => void): Promise<StoreData> {
-  const prev = queues.get(key) ?? Promise.resolve();
-  const run = prev.then(async () => {
-    const data = await read(key);
+/** 같은 사용자의 작업을 차례로 돌린다. 마지막 작업이 끝나면 Map 에서 빼서 지운 계정의 ID 가 메모리에 남지 않게 한다. */
+function enqueue<T>(key: StoreKey, job: () => Promise<T>): Promise<T> {
+  const run = (queues.get(key) ?? Promise.resolve()).then(job);
+  const tail = run.then(
+    () => undefined,
+    () => undefined,
+  );
+  queues.set(key, tail);
+  void tail.then(() => {
+    if (queues.get(key) === tail) queues.delete(key);
+  });
+  return run;
+}
+
+/**
+ * 같은 사용자의 읽기-수정-쓰기를 직렬화해서 동시 요청이 서로의 변경을 덮어쓰지 않게 한다.
+ * 계정 파일이 없으면 AccountGoneError. 새로 만드는 것은 로그인(create)뿐이다.
+ */
+export function updateStore(key: StoreKey, fn: (d: StoreData) => void, opts: { create?: boolean } = {}): Promise<StoreData> {
+  return enqueue(key, async () => {
+    const found = await readFile(filePath(key), key);
+    if (!found && !opts.create && key !== MOCK_KEY) throw new AccountGoneError();
+    const data = found?.data ?? structuredClone(DEFAULTS);
     fn(data);
     await write(key, data);
     return data;
   });
-  queues.set(key, run.catch(() => undefined));
-  return run;
 }
 
 /** 파일이 있는지(처음 로그인한 계정인지 가리는 데 쓴다). */
@@ -123,10 +148,33 @@ export async function storeExists(key: StoreKey): Promise<boolean> {
 
 /** 계정 연결 해제: 그 사용자의 파일(토큰, 구독 목록, 선택, 설정, 검색어)을 지운다. */
 export function deleteStore(key: StoreKey): Promise<void> {
-  const prev = queues.get(key) ?? Promise.resolve();
-  const run = prev.then(() => fs.rm(filePath(key), { force: true }));
-  queues.set(key, run.catch(() => undefined));
-  return run;
+  return enqueue(key, () => fs.rm(filePath(key), { force: true }));
+}
+
+/** 지우기 직전에 파일을 다시 읽어 조건이 그대로일 때만 지운다(그 사이 다시 로그인했으면 남긴다). 지웠으면 true. */
+export function deleteStoreIf(key: StoreKey, cond: (d: StoreData) => boolean): Promise<boolean> {
+  return enqueue(key, async () => {
+    const found = await readFile(filePath(key), key);
+    if (!found || !cond(found.data)) return false;
+    await fs.rm(filePath(key), { force: true });
+    return true;
+  });
+}
+
+/** 저장된 모든 계정의 키. */
+export async function listAccounts(): Promise<StoreKey[]> {
+  try {
+    const names = await fs.readdir(path.join(config.dataDir, "users"));
+    return names.flatMap((n) => /^([\w-]{1,64})\.json$/.exec(n)?.[1] ?? []);
+  } catch (e) {
+    if ((e as NodeJS.ErrnoException).code === "ENOENT") return [];
+    throw e;
+  }
+}
+
+/** 계정 파일. 없거나 JSON 이 깨졌으면 null(기본값으로 바꾸지 않는다), 복호화 실패는 던진다. */
+export async function readAccount(key: StoreKey): Promise<StoreData | null> {
+  return (await readFile(filePath(key), key))?.data ?? null;
 }
 
 /** 사용자 파일이 없으면 예전 단일 저장소의 선택/설정/구독 목록을 가져온다(토큰은 옮기지 않음). */
@@ -138,7 +186,7 @@ export async function migrateLegacy(key: StoreKey): Promise<void> {
     d.selected = legacy.selected;
     d.settings = legacy.settings;
     d.channels = legacy.channels;
-  });
+  }, { create: true });
   await fs.rename(LEGACY_FILE(), `${LEGACY_FILE()}.migrated`).catch(() => undefined);
 }
 

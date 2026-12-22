@@ -43,6 +43,17 @@ function getIndex(): SearchIndex {
 const viaUser = new Map<string, StoreKey>();
 let lastUser: StoreKey | null = null;
 
+/** 계정 삭제: 이 사용자와 채널의 연결을 지운다. */
+export function forgetSearchUser(key: StoreKey) {
+  for (const [id, k] of viaUser) if (k === key) viaUser.delete(id);
+  if (lastUser === key) lastUser = null;
+}
+
+/** 지금 메모리에 연결이 남아 있는 사용자들. */
+export function searchUsers(): Set<StoreKey> {
+  return new Set(lastUser ? [...viaUser.values(), lastUser] : viaUser.values());
+}
+
 const PREFIX: Record<IndexKind, "UULF" | "UUSH" | "UULV"> = { video: "UULF", short: "UUSH", live: "UULV" };
 
 const fetchReal: FetchUploads = async (channelId, kind, pageToken) => {

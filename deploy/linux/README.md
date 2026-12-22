@@ -15,7 +15,8 @@ cycle1223.com 과 블로그는 맥의 터널에 그대로 두고, VM 에는 subt
 | `deploy.sh` → `/usr/local/sbin/subtube-deploy` | 릴리스 풀기 → `current` 바꾸기 → 재시작 → `/healthz` 확인, 실패하면 이전 릴리스로. `--rollback` |
 | `subtube.service` | 앱. 사용자 `subtube`, `127.0.0.1:3417`, `MemoryMax=400M`, 힙 256 MB, 하드닝 |
 | `cloudflared-subtube.service`, `cloudflared-subtube.yml` | subtube 전용 터널(사용자 `cloudflared`) |
-| `backup.sh` → `/usr/local/sbin/subtube-backup`, `subtube-backup.timer` | 매일 03:30 `/var/lib/subtube`(캐시 제외)를 `/var/backups/subtube` 에 묶고 14일 보관 |
+| `backup.sh` → `/usr/local/sbin/subtube-backup`, `subtube-backup.timer` | 매일 03:30 `/var/lib/subtube`(캐시, 요청 기록, 권한이 거절된 계정 제외)를 `/var/backups/subtube` 에 묶고 최대 6일 보관 |
+| `delete-account.sh` → `/usr/local/sbin/subtube-delete-account` | 이메일로 받은 삭제 요청 처리. 계정 파일과 요청 기록의 사용자 표시를 지운다 |
 
 VM 안의 배치:
 
@@ -142,6 +143,9 @@ curl -s https://subtube.cycle1223.com/api/status
 
 ## 7. 되돌리기 (VM → 맥)
 
+맥의 계정 파일 사본은 2026-12-22 에 지웠으므로 VM 의 데이터를 꼭 먼저 옮긴다. 맥의 예전 서버에는 권한 철회 뒤 자동 삭제와 요청 기록
+표시 지우기가 없으니 오래 돌리지 않는다. VM 으로 돌아온 뒤에는 맥의 `data/users/` 를 지운다.
+
 ```bash
 # 맥
 ssh subtube-oci 'sudo systemctl stop subtube'
@@ -174,6 +178,8 @@ cycle1223.com/logs 대시보드가 SubTube 의 요청 기록과 가동 상태를
   검증은 응답이 나간 뒤 하고 IP 별 결과는 메모리에만 둔다. IP 대역 목록은 하루 한 번 받아 `/var/lib/subtube/cache/bot-ranges/` 에 둔다
   (그래서 VM 에서 나가는 HTTPS·DNS 가 필요하다. 받지 못하면 그 회사 봇은 `verified: null`).
 - 백업(`subtube-backup`)은 `ops/` 를 넣지 않는다.
+- 계정을 지우면 그 사용자의 표시를 `ops/forget.json` 에 올리고 모든 기록 파일에서 `user` 를 비운다. 표시는 `OPS_TOKEN` 으로 만들기 때문에
+  **토큰을 바꾸면 예전 기록의 표시를 찾을 수 없다.** 토큰을 바꿀 때는 `ops/requests-*.jsonl` 도 함께 지운다.
 
 처음 켤 때(코드를 먼저 배포한 뒤. 토큰 값은 화면·명령줄 인자·저장소에 남기지 않는다):
 
@@ -206,7 +212,19 @@ journalctl -u cloudflared-subtube -f            # 터널 로그
 sudo subtube-backup && ls -lh /var/backups/subtube
 ```
 
-백업은 VM 안에만 쌓인다. 가끔 맥으로 가져온다: `rsync -a --rsync-path="sudo rsync" subtube-oci:/var/backups/subtube/ ~/Backups/subtube/`.
+백업은 VM 안에만 두고 만든 지 최대 6일 안에 지운다. 연결을 해제한 계정의 데이터를 7일 안에 모두 지워야 하므로 **다른 곳으로 복사해 두지 않는다.**
+작업 때문에 복사했다면 끝나는 대로 지운다.
 백업 안의 토큰은 암호화돼 있고 키는 env 파일에만 있으니 **`SUBTUBE_TOKEN_KEY` 사본을 비밀번호 관리자에 따로 보관**한다.
 
 복원: `sudo systemctl stop subtube && sudo tar -C /var/lib -xzf /var/backups/subtube/subtube-data-<날짜>.tar.gz && sudo systemctl start subtube`
+
+가장 최근 백업으로 복원한다. 백업 뒤에 연결을 해제한 계정은 복원하면 되살아나지만, 토큰이 이미 철회돼 있어 서버가 약 4일 안에 다시 지운다.
+이메일로 받은 삭제 요청은 토큰이 살아 있을 수 있으니 복원한 뒤 `subtube-delete-account` 를 다시 실행한다.
+
+백업·삭제 스크립트는 릴리스에 들어 있지 않다. 바뀌면 따로 설치한다:
+
+```bash
+scp deploy/linux/backup.sh deploy/linux/delete-account.sh subtube-oci:/tmp/
+ssh subtube-oci 'sudo install -m 755 /tmp/backup.sh /usr/local/sbin/subtube-backup \
+  && sudo install -m 755 /tmp/delete-account.sh /usr/local/sbin/subtube-delete-account && rm /tmp/backup.sh /tmp/delete-account.sh'
+```

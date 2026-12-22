@@ -32,6 +32,12 @@ function prune(now: number) {
   for (const [k, v] of pending) if (v.exp <= now) pending.delete(k);
 }
 
+/** 이 사용자의 쓰지 않은 로그인 코드와 기한이 지난 코드를 지운다. */
+export function forgetAppCodes(sub?: string, now = Date.now()) {
+  prune(now);
+  if (sub) for (const [k, v] of pending) if (v.sub === sub) pending.delete(k);
+}
+
 /** isNew: 우리 쪽에 계정이 처음 생긴 로그인인지(GA sign_up/login 을 WebView 쪽에서 보내려고 넘긴다). */
 export function createAppCode(sub: string, email: string, challenge: string, isNew = false): string {
   const now = Date.now();

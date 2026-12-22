@@ -1,8 +1,9 @@
 import { NotLoggedInError, QuotaError, ScopeError } from "./google";
 import { RateLimitError, UnauthorizedError } from "./session";
+import { AccountGoneError } from "./store";
 
 export function errorResponse(e: unknown): Response {
-  if (e instanceof NotLoggedInError || e instanceof UnauthorizedError) {
+  if (e instanceof NotLoggedInError || e instanceof UnauthorizedError || e instanceof AccountGoneError) {
     return Response.json({ error: "not_logged_in", message: e.message }, { status: 401 });
   }
   if (e instanceof RateLimitError) {

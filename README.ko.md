@@ -148,7 +148,7 @@ Node 서버 (src/server, node:http, 127.0.0.1:3417)
 | 저장 | 디스크의 JSON 파일, 사용자마다 하나 |
 | PWA | 웹 앱 manifest, service worker |
 | 안드로이드 | Kotlin, WebView, Custom Tabs, PIP (minSdk 26) |
-| 호스팅 (공개 인스턴스) | 맥 미니 + launchd + Cloudflare Tunnel |
+| 호스팅 (공개 인스턴스) | Oracle Cloud VM + systemd + Cloudflare Tunnel |
 
 ### 폴더 구조
 
@@ -158,7 +158,7 @@ src/components/   UI (피드, 시청 화면, 미니 플레이어, 채널 선택 
 src/lib/          Google OAuth, YouTube API·RSS, 세션, 사용자별 저장소
 public/           아이콘, service worker
 android/          안드로이드 WebView 앱
-deploy/           launchd 템플릿과 배포 스크립트
+deploy/           Linux VM·launchd 배포 스크립트
 docs/             셀프 호스팅 가이드, 디자인 메모, 스크린샷
 ```
 

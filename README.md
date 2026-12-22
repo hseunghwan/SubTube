@@ -152,7 +152,7 @@ The Videos tab reads the channel's long-form uploads playlist instead of checkin
 | Storage | JSON files on disk, one per user |
 | PWA | Web app manifest, service worker |
 | Android | Kotlin, WebView, Custom Tabs, picture-in-picture (minSdk 26) |
-| Hosting (public instance) | A Mac mini with launchd and Cloudflare Tunnel |
+| Hosting (public instance) | An Oracle Cloud VM with systemd and Cloudflare Tunnel |
 
 ### Project layout
 
@@ -162,7 +162,7 @@ src/components/   UI (feed, watch page, mini player, channel picker …)
 src/lib/          Google OAuth, YouTube API and RSS, session, per-user store
 public/           icons, service worker
 android/          Android WebView app
-deploy/           launchd template and deploy script
+deploy/           deploy scripts for a Linux VM and launchd
 docs/             self-hosting guide, design notes, screenshots
 ```
 

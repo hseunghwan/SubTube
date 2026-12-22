@@ -4,9 +4,10 @@
 // IP, User-Agent 원문, referer, 쿠키, 쿼리 문자열, 이메일, 토큰은 남기지 않는다. node 내장 모듈만 쓴다.
 import { AsyncLocalStorage } from "node:async_hooks";
 import { createHash } from "node:crypto";
-import { appendFileSync, createReadStream, promises as fs } from "node:fs";
+import { appendFileSync, createReadStream, createWriteStream, promises as fs } from "node:fs";
 import path from "node:path";
 import { createInterface } from "node:readline";
+import { pipeline } from "node:stream/promises";
 import type { Bot } from "./bots";
 
 export type Platform = "web" | "android" | "bot";
@@ -34,6 +35,11 @@ const FLUSH_AT = 1000;
 /** 디스크가 밀려도 메모리가 늘지 않게, 쓰기를 기다리는 줄은 이만큼만 들고 있다(넘치면 오래된 줄부터 버린다). */
 const MAX_PENDING = 20_000;
 const PRUNE_EVERY_MS = 6 * 60 * 60 * 1000;
+
+/** 지울 사용자 표시를 적어 두는 파일. 지우다 멈춰도 다음 정리 때 이어서 지운다. */
+const FORGET_FILE = "forget.json";
+/** 삭제와 겹친 요청이 뒤늦게 쓰는 줄까지 지우도록, 이만큼 지난 뒤 한 번 더 훑고 나서 목록에서 뺀다. */
+const FORGET_SETTLE_MS = 5 * 60 * 1000;
 
 // ── 필드 만들기 ─────────────────────────────────────────────
 
@@ -102,6 +108,8 @@ export class OpsLog {
   private writing: Promise<void> = Promise.resolve();
   private busy = 0;
   private warned = false;
+  /** 지운 사용자 표시와 지운 시각. 삭제 직전에 들어온 요청이 뒤늦게 끝나 기록될 때 표시를 뺀다. */
+  private forgotten = new Map<string, number>();
 
   readonly dir: string;
   constructor(dir: string) {
@@ -116,6 +124,7 @@ export class OpsLog {
 
   /** 요청 처리 길에서 부른다: 배열에 넣고 끝. */
   record(row: OpsRow) {
+    if (row.user && row.ts <= (this.forgotten.get(row.user) ?? -1)) row.user = null;
     if (this.pending.length >= MAX_PENDING) this.pending.shift();
     this.pending.push(row);
     if (this.pending.length >= FLUSH_AT && this.busy === 0) void this.flush();
@@ -162,8 +171,60 @@ export class OpsLog {
     setInterval(run, PRUNE_EVERY_MS).unref();
   }
 
-  /** 하루 전체가 30일보다 오래된 파일을 지운다. */
+  /** 이 사용자 표시를 지울 목록에 올린다(지운 시각까지의 줄만 대상이라, 다시 가입한 뒤의 기록은 그대로다). */
+  markForgotten(tag: string, now = Date.now()): Promise<void> {
+    this.forgotten.set(tag, now);
+    return this.exclusive(async () => {
+      const list = await this.forgetList();
+      list[tag] = now;
+      await fs.mkdir(this.dir, { recursive: true, mode: 0o700 });
+      await this.writeForgetList(list);
+    });
+  }
+
+  /** 목록에 오른 사용자 표시를 모든 요청 기록에서 null 로 바꾼다. 줄 자체(시각·경로·상태)는 남는다. 실패하면 던지고 목록은 남는다. */
+  async eraseForgotten(now = Date.now()): Promise<void> {
+    await this.flush();
+    return this.exclusive(async () => {
+      const list = await this.forgetList();
+      const tags = Object.keys(list);
+      if (!tags.length) return;
+      const last = Math.max(...Object.values(list));
+      for (const f of await this.files()) if (dayStart(f.day) <= last) await eraseTags(path.join(this.dir, f.name), list);
+      for (const t of tags) if (now - list[t] >= FORGET_SETTLE_MS) {
+        delete list[t];
+        this.forgotten.delete(t);
+      }
+      await this.writeForgetList(list);
+    });
+  }
+
+  /** 기록 파일을 덧붙이는 일과 겹치지 않게 차례로 돌린다. */
+  private exclusive(job: () => Promise<void>): Promise<void> {
+    const run = this.writing.then(job);
+    this.writing = run.catch(() => undefined);
+    return run;
+  }
+
+  private async forgetList(): Promise<Record<string, number>> {
+    try {
+      return JSON.parse(await fs.readFile(path.join(this.dir, FORGET_FILE), "utf8"));
+    } catch (e) {
+      if ((e as NodeJS.ErrnoException).code === "ENOENT") return {};
+      throw e;
+    }
+  }
+
+  private async writeForgetList(list: Record<string, number>) {
+    const file = path.join(this.dir, FORGET_FILE);
+    if (!Object.keys(list).length) return fs.rm(file, { force: true });
+    await fs.writeFile(`${file}.tmp`, JSON.stringify(list), { mode: 0o600 });
+    await fs.rename(`${file}.tmp`, file);
+  }
+
+  /** 하루 전체가 30일보다 오래된 파일을 지우고, 지울 사용자 표시가 남아 있으면 마저 지운다. */
   async prune(now = Date.now()) {
+    await this.eraseForgotten(now).catch((e) => this.warnOnce("요청 기록의 사용자 표시 지우기", e));
     for (const f of await this.files()) {
       if (dayStart(f.day) + DAY_MS <= now - RETENTION_MS) await fs.rm(path.join(this.dir, f.name), { force: true });
     }
@@ -213,6 +274,35 @@ export class OpsLog {
     }
     return { rows, truncated };
   }
+}
+
+/** list 의 사용자 표시가 지운 시각까지의 줄에 있으면 user 를 null 로 바꿔 새 파일로 갈아 끼운다. 없으면 파일을 건드리지 않는다. */
+async function eraseTags(file: string, list: Record<string, number>) {
+  const strip = (line: string): string => {
+    if (!line.includes('"user":"u_')) return line;
+    let r: OpsRow;
+    try {
+      r = JSON.parse(line);
+    } catch {
+      return ""; // 쓰다 끊긴 줄: 조회에도 나오지 않는다
+    }
+    return r.user && r.ts <= (list[r.user] ?? -1) ? JSON.stringify({ ...r, user: null }) : line;
+  };
+  const lines = () => createInterface({ input: createReadStream(file, { encoding: "utf8" }), crlfDelay: Infinity });
+  let found = false;
+  for await (const line of lines()) if (!found && strip(line) !== line) found = true;
+  if (!found) return;
+  const tmp = `${file}.tmp`;
+  await pipeline(
+    async function* () {
+      for await (const line of lines()) {
+        const s = strip(line);
+        if (s) yield s + "\n";
+      }
+    },
+    createWriteStream(tmp, { mode: 0o600 }),
+  );
+  await fs.rename(tmp, file);
 }
 
 function groupByDay(rows: OpsRow[]): Map<string, string> {

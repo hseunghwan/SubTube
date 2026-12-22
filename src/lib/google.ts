@@ -58,8 +58,14 @@ type TokenResponse = {
   error_description?: string;
 };
 
+const TOKEN_TIMEOUT_MS = 15_000;
+
 class TokenError extends Error {
-  constructor(readonly code: string | undefined, message: string) {
+  constructor(
+    readonly status: number,
+    readonly code: string | undefined,
+    message: string,
+  ) {
     super(message);
   }
 }
@@ -73,9 +79,10 @@ async function postToken(body: Record<string, string>): Promise<TokenResponse> {
       client_secret: config.clientSecret,
       ...body,
     }),
+    signal: AbortSignal.timeout(TOKEN_TIMEOUT_MS),
   });
   const json = (await res.json().catch(() => ({}))) as TokenResponse;
-  if (!res.ok) throw new TokenError(json.error, `토큰 요청 실패(${res.status}): ${json.error} ${json.error_description ?? ""}`);
+  if (!res.ok) throw new TokenError(res.status, json.error, `토큰 요청 실패(${res.status}): ${json.error} ${json.error_description ?? ""}`);
   return json;
 }
 
@@ -111,25 +118,35 @@ export async function revokeToken(token: string): Promise<void> {
 }
 
 async function getAccessToken(key: StoreKey, forceRefresh = false): Promise<string> {
-  const { tokens } = await loadStore(key);
-  if (!tokens) throw new NotLoggedInError();
+  const { tokens, authLostAt } = await loadStore(key);
+  if (!tokens || authLostAt) throw new NotLoggedInError();
   if (!forceRefresh && tokens.expiresAt - 60_000 > Date.now()) return tokens.accessToken;
-  if (!tokens.refreshToken) throw new NotLoggedInError();
-  let t: TokenResponse;
-  try {
-    t = await postToken({ refresh_token: tokens.refreshToken, grant_type: "refresh_token" });
-  } catch (e) {
-    // invalid_grant: 리프레시 토큰이 폐기/만료됨(사용자가 권한 철회, 테스트 모드 앱의 7일 만료 등) → 다시 로그인.
-    // 네트워크 오류나 Google 일시 장애로는 토큰을 지우지 않는다.
-    if (e instanceof TokenError && e.code === "invalid_grant") {
-      // 사용자가 접근을 철회함 → 토큰과 YouTube 에서 받은 데이터(구독 목록)를 지운다.
-      await updateStore(key, (d) => {
-        delete d.tokens;
-        delete d.channels;
-      });
-      throw new NotLoggedInError();
+  const r = await refreshTokens(key, tokens);
+  if (r === "rejected") throw new NotLoggedInError();
+  return r.accessToken;
+}
+
+/**
+ * 리프레시 토큰으로 새 액세스 토큰을 받아 저장한다. Google 이 400 invalid_grant 로 거절하면 "rejected".
+ * invalid_grant 는 철회 말고도 6개월 미사용, 토큰 100개 초과, 기간 제한 승인 만료, 테스트 모드 앱의 7일 만료 등으로도 나온다
+ * (https://developers.google.com/identity/protocols/oauth2 의 "Refresh token expiration"). 그래서 여기서는 거절된 시각만
+ * 적고, 삭제는 유예와 재확인을 거쳐 lib/accountSweep.ts 가 한다. 네트워크 오류·시간 초과·5xx·다른 오류 코드는 그대로 던진다.
+ */
+async function refreshTokens(key: StoreKey, tokens: Tokens): Promise<Tokens | "rejected"> {
+  let t: TokenResponse | null = null;
+  if (tokens.refreshToken) {
+    try {
+      t = await postToken({ refresh_token: tokens.refreshToken, grant_type: "refresh_token" });
+    } catch (e) {
+      if (!(e instanceof TokenError && e.status === 400 && e.code === "invalid_grant")) throw e;
     }
-    throw e;
+  }
+  if (!t) {
+    // 확인하는 사이 다시 로그인했으면(토큰이 바뀌었으면) 새 토큰에는 표시하지 않는다.
+    await updateStore(key, (d) => {
+      if (d.tokens?.refreshToken === tokens.refreshToken) d.authLostAt ??= Date.now();
+    });
+    return "rejected";
   }
   const next: Tokens = {
     accessToken: t.access_token,
@@ -137,8 +154,24 @@ async function getAccessToken(key: StoreKey, forceRefresh = false): Promise<stri
     expiresAt: Date.now() + t.expires_in * 1000,
     scope: t.scope ?? tokens.scope,
   };
-  await updateStore(key, (d) => (d.tokens = next));
-  return next.accessToken;
+  await updateStore(key, (d) => {
+    if (d.tokens?.refreshToken !== tokens.refreshToken) return;
+    d.tokens = next;
+    delete d.authLostAt;
+  });
+  return next;
+}
+
+/**
+ * 이 계정의 승인이 아직 유효한지 Google 에 묻는다(할당량을 쓰지 않는다). 토큰이 아예 없는 계정(예전 버전이 invalid_grant 때
+ * 토큰만 지운 파일)은 확인할 방법이 없으므로 거절된 것으로 본다. 확인하지 못했으면(네트워크 등) 던진다.
+ */
+export async function checkAuthorization(key: StoreKey, tokens?: Tokens): Promise<"ok" | "rejected"> {
+  if (tokens) return (await refreshTokens(key, tokens)) === "rejected" ? "rejected" : "ok";
+  await updateStore(key, (d) => {
+    if (!d.tokens) d.authLostAt ??= Date.now();
+  });
+  return "rejected";
 }
 
 /** YouTube Data API 일일 할당량을 다 썼다. 화면에서 일반 오류와 따로 안내한다. */
@@ -235,7 +268,7 @@ async function api<T>(
   }
   let res = await call(await getAccessToken(key));
   // 만료 전이라도 access token 이 거부되면 refresh token 으로 한 번 갱신해서 다시 시도한다.
-  // refresh 자체가 invalid_grant 면 getAccessToken 이 토큰을 지우고 NotLoggedInError 를 던진다.
+  // refresh 자체가 invalid_grant 면 getAccessToken 이 거절된 시각을 적고 NotLoggedInError 를 던진다.
   if (res.status === 401) res = await call(await getAccessToken(key, true));
   if (res.status === 401) throw new NotLoggedInError();
   if (!res.ok) return parseError(pathname, res.status, await res.json().catch(() => ({})));
