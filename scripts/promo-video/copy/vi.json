@@ -1,0 +1,46 @@
+{
+  "lang": "vi",
+  "font": "\"SF Pro Display\", \"Helvetica Neue\", sans-serif",
+  "problem": [
+    "Mệt mỏi vì thuật toán",
+    "chọn video thay bạn?"
+  ],
+  "noise": [
+    "Đề xuất",
+    "Thịnh hành",
+    "Shorts",
+    "Dành cho bạn",
+    "Tự động phát",
+    "Phổ biến"
+  ],
+  "solution": [
+    "Chỉ các kênh bạn chọn,",
+    "mới nhất lên trước."
+  ],
+  "pick": {
+    "title": [
+      "Chọn kênh từ",
+      "danh sách đăng ký."
+    ],
+    "sub": "Kênh đăng ký vẫn giữ nguyên. Không cần tài khoản thứ hai."
+  },
+  "feed": {
+    "title": [
+      "Nguồn cấp",
+      "không đề xuất."
+    ],
+    "sub": "Vuốt để chuyển giữa Video, Shorts và Trực tiếp. Bản xem trước tự phát không tiếng."
+  },
+  "watch": {
+    "title": [
+      "Nhấn để phát,",
+      "xem tiếp ở cửa sổ nhỏ."
+    ],
+    "sub": "Vuốt xuống, trình phát mini vẫn tiếp tục phát."
+  },
+  "end": {
+    "tagline": "Chỉ video mới từ các kênh bạn chọn. Không có đề xuất.",
+    "cta": "Sắp có trên Google Play",
+    "note": "Mã nguồn mở · Apache 2.0"
+  }
+}
