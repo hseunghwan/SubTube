@@ -1,4 +1,4 @@
-import { NotLoggedInError, QuotaError, ScopeError } from "./google";
+import { NoChannelError, NotLoggedInError, QuotaError, ScopeError } from "./google";
 import { RateLimitError, UnauthorizedError } from "./session";
 import { AccountGoneError } from "./store";
 
@@ -11,6 +11,9 @@ export function errorResponse(e: unknown): Response {
   }
   if (e instanceof ScopeError) {
     return Response.json({ error: "need_scope", message: e.message }, { status: 403 });
+  }
+  if (e instanceof NoChannelError) {
+    return Response.json({ error: "no_channel", message: e.message }, { status: 409 });
   }
   if (e instanceof QuotaError) {
     return Response.json({ error: "quota_exceeded", message: e.message }, { status: 503 });

@@ -9,6 +9,7 @@
   "apiError.bad_input": "请输入 YouTube 频道链接、@handle 或频道 ID。",
   "apiError.mock_unavailable": "体验模式下无法直接添加频道。",
   "apiError.need_scope": "请在 Google 中允许 YouTube 访问权限。",
+  "apiError.no_channel": "保存视频或创建播放列表需要 YouTube 频道。请先在 YouTube 上创建频道，然后重试。",
   "apiError.not_found": "找不到该频道。请检查链接或 @handle。",
   "apiError.not_logged_in": "请使用 Google 账号重新登录。",
   "apiError.quota_exceeded": "今天无法再加载更多 YouTube 视频信息。请明天再试。",

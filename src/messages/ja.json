@@ -9,6 +9,7 @@
   "apiError.bad_input": "YouTube チャンネルのリンク、@ハンドル、チャンネル ID のいずれかを入力してください。",
   "apiError.mock_unavailable": "体験モードではチャンネルを直接追加できません。",
   "apiError.need_scope": "Google で YouTube へのアクセスを許可してください。",
+  "apiError.no_channel": "動画の保存や再生リストの作成には YouTube チャンネルが必要です。YouTube でチャンネルを作成してから、もう一度お試しください。",
   "apiError.not_found": "チャンネルが見つかりませんでした。リンクや @ハンドルを確認してください。",
   "apiError.not_logged_in": "Google アカウントでもう一度ログインしてください。",
   "apiError.quota_exceeded": "今日はこれ以上 YouTube の動画情報を読み込めません。明日もう一度お試しください。",

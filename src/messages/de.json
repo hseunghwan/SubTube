@@ -9,6 +9,7 @@
   "apiError.bad_input": "Gib einen YouTube-Kanallink, einen @Handle oder eine Kanal-ID ein.",
   "apiError.mock_unavailable": "Im Demomodus kannst du keine Kanäle direkt hinzufügen.",
   "apiError.need_scope": "Erlaube den YouTube-Zugriff bei Google.",
+  "apiError.no_channel": "Um Videos zu speichern oder Playlists zu erstellen, brauchst du einen YouTube-Kanal. Erstelle einen auf YouTube und versuche es erneut.",
   "apiError.not_found": "Der Kanal wurde nicht gefunden. Prüfe den Link oder den @Handle.",
   "apiError.not_logged_in": "Melde dich bitte erneut mit deinem Google-Konto an.",
   "apiError.quota_exceeded": "Heute können keine weiteren YouTube-Videoinfos geladen werden. Bitte versuche es morgen noch einmal.",

@@ -9,6 +9,7 @@
   "apiError.bad_input": "Enter a YouTube channel link, @handle, or channel ID.",
   "apiError.mock_unavailable": "You can't add channels directly in demo mode.",
   "apiError.need_scope": "Allow YouTube access in Google.",
+  "apiError.no_channel": "You need a YouTube channel to save videos or create playlists. Create one on YouTube, then try again.",
   "apiError.not_found": "Couldn't find the channel. Check the link or @handle.",
   "apiError.not_logged_in": "Please sign in with your Google account again.",
   "apiError.quota_exceeded": "Can't load more YouTube video info today. Please try again tomorrow.",

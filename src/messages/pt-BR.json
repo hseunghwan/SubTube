@@ -9,6 +9,7 @@
   "apiError.bad_input": "Digite o link de um canal do YouTube, um @identificador ou um ID de canal.",
   "apiError.mock_unavailable": "Não é possível adicionar canais diretamente no modo de demonstração.",
   "apiError.need_scope": "Permita o acesso ao YouTube no Google.",
+  "apiError.no_channel": "Para salvar vídeos ou criar playlists, você precisa de um canal do YouTube. Crie um no YouTube e tente novamente.",
   "apiError.not_found": "Canal não encontrado. Confira o link ou o @identificador.",
   "apiError.not_logged_in": "Faça login com sua Conta do Google novamente.",
   "apiError.quota_exceeded": "Não é possível carregar mais informações de vídeos do YouTube hoje. Tente novamente amanhã.",

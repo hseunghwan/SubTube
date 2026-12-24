@@ -1,10 +1,10 @@
 import { config } from "@/lib/config";
-import { addToPlaylist, createPlaylist, mapPrivacy } from "@/lib/google";
+import { NoChannelError, addToPlaylist, mapPrivacy } from "@/lib/google";
 import { errorResponse, forbidden } from "@/lib/http";
 import { mapLimit } from "@/lib/rss";
 import { isSameOrigin, requireUser } from "@/lib/session";
 import { MOCK_KEY } from "@/lib/store";
-import { VIDEO_ID, forgetPlaylists, knownMembership, membership, myPlaylists, setMembership, watchLaterId } from "@/lib/ytwrite";
+import { VIDEO_ID, knownMembership, makePlaylist, membership, myPlaylists, setMembership, watchLaterId } from "@/lib/ytwrite";
 
 /**
  * 내 재생목록(playlists.list 50개당 1 unit, 10분 캐시)과 이 영상이 들어 있는지(재생목록마다 playlistItems.list 1 unit).
@@ -23,6 +23,7 @@ export async function GET(req: Request) {
       : await mapLimit(lists, 8, async (p) => ({ ...p, contains: !!(await membership(key, p.id, video)) }));
     return Response.json({ items, watchLaterId: wl });
   } catch (e) {
+    if (e instanceof NoChannelError) return Response.json({ items: [], watchLaterId: null });
     return errorResponse(e);
   }
 }
@@ -37,8 +38,7 @@ export async function POST(req: Request) {
     const videoId = typeof body.videoId === "string" ? body.videoId : "";
     if (!title || (videoId && !VIDEO_ID.test(videoId))) return Response.json({ error: "bad_request" }, { status: 400 });
     if (key === MOCK_KEY) return Response.json({ error: "bad_request" }, { status: 400 });
-    const made = await createPlaylist(key, title, mapPrivacy(body.privacy));
-    forgetPlaylists(key);
+    const made = await makePlaylist(key, title, mapPrivacy(body.privacy));
     if (videoId) setMembership(key, made.id, videoId, await addToPlaylist(key, made.id, videoId));
     return Response.json({ playlist: { ...made, count: videoId ? 1 : 0, contains: !!videoId } });
   } catch (e) {

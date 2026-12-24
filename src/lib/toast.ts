@@ -25,6 +25,7 @@ export async function writeJson<T>(
   if (res?.ok) return data as T;
   if (data?.error === "need_scope") toast(t("apiError.need_scope"), { label: t("feed.grant"), href: "/api/auth/login" });
   else if (data?.error === "quota_exceeded") toast(t("apiError.quota_exceeded"));
+  else if (data?.error === "no_channel") toast(t("apiError.no_channel"));
   else toast(t(failKey));
   return null;
 }

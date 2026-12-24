@@ -9,6 +9,7 @@
   "apiError.bad_input": "ป้อนลิงก์ช่อง YouTube, @แฮนเดิล หรือรหัสช่อง",
   "apiError.mock_unavailable": "เพิ่มช่องโดยตรงในโหมดทดลองใช้ไม่ได้",
   "apiError.need_scope": "โปรดอนุญาตการเข้าถึง YouTube ใน Google",
+  "apiError.no_channel": "ต้องมีช่อง YouTube เพื่อบันทึกวิดีโอหรือสร้างเพลย์ลิสต์ สร้างช่องใน YouTube แล้วลองอีกครั้ง",
   "apiError.not_found": "ไม่พบช่อง โปรดตรวจสอบลิงก์หรือ @แฮนเดิล",
   "apiError.not_logged_in": "โปรดลงชื่อเข้าใช้ด้วยบัญชี Google อีกครั้ง",
   "apiError.quota_exceeded": "วันนี้โหลดข้อมูลวิดีโอ YouTube เพิ่มไม่ได้แล้ว โปรดลองอีกครั้งพรุ่งนี้",
