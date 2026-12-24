@@ -9,6 +9,7 @@
   "apiError.bad_input": "Nhập đường liên kết kênh YouTube, @tên người dùng hoặc mã kênh.",
   "apiError.mock_unavailable": "Không thể thêm kênh trực tiếp ở chế độ dùng thử.",
   "apiError.need_scope": "Hãy cho phép quyền truy cập YouTube trong Google.",
+  "apiError.no_channel": "Bạn cần kênh YouTube để lưu video hoặc tạo danh sách phát. Tạo kênh trên YouTube rồi thử lại.",
   "apiError.not_found": "Không tìm thấy kênh. Hãy kiểm tra đường liên kết hoặc @tên người dùng.",
   "apiError.not_logged_in": "Vui lòng đăng nhập lại bằng Tài khoản Google.",
   "apiError.quota_exceeded": "Hôm nay không thể tải thêm thông tin video YouTube. Vui lòng thử lại vào ngày mai.",

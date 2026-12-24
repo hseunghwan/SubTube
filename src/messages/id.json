@@ -9,6 +9,7 @@
   "apiError.bad_input": "Masukkan link channel YouTube, @nama sebutan, atau ID channel.",
   "apiError.mock_unavailable": "Channel tidak dapat ditambahkan langsung dalam mode demo.",
   "apiError.need_scope": "Izinkan akses YouTube di Google.",
+  "apiError.no_channel": "Anda perlu channel YouTube untuk menyimpan video atau membuat playlist. Buat channel di YouTube, lalu coba lagi.",
   "apiError.not_found": "Channel tidak ditemukan. Periksa link atau @nama sebutan.",
   "apiError.not_logged_in": "Silakan login lagi dengan Akun Google Anda.",
   "apiError.quota_exceeded": "Info video YouTube tidak dapat dimuat lagi hari ini. Coba lagi besok.",

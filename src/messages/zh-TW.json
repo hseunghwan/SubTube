@@ -9,6 +9,7 @@
   "apiError.bad_input": "請輸入 YouTube 頻道連結、@帳號代碼或頻道 ID。",
   "apiError.mock_unavailable": "體驗模式無法直接新增頻道。",
   "apiError.need_scope": "請在 Google 中允許 YouTube 存取權。",
+  "apiError.no_channel": "儲存影片或建立播放清單需要 YouTube 頻道。請先在 YouTube 建立頻道，再試一次。",
   "apiError.not_found": "找不到頻道。請確認連結或 @帳號代碼。",
   "apiError.not_logged_in": "請使用 Google 帳戶重新登入。",
   "apiError.quota_exceeded": "今天無法再載入更多 YouTube 影片資訊。請明天再試。",

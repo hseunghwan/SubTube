@@ -191,6 +191,19 @@ export class YouTubeApiError extends Error {
   }
 }
 
+/** YouTube 채널을 만든 적이 없는 계정. 재생목록은 채널에 속하므로 읽을 것도, 저장할 곳도 없다. */
+export class NoChannelError extends Error {
+  constructor() {
+    super("영상을 저장하거나 재생목록을 만들려면 YouTube 채널이 필요해요.");
+  }
+}
+
+/** 내 재생목록 API 의 404 channelNotFound 만 NoChannelError 로 바꾼다. 다른 오류는 그대로 던진다. */
+function rethrowNoChannel(e: unknown): never {
+  if (e instanceof YouTubeApiError && e.status === 404 && e.reason === "channelNotFound") throw new NoChannelError();
+  throw e;
+}
+
 type ApiErrorBody = { error?: { message?: string; errors?: { reason?: string }[] } };
 
 function parseError(pathname: string, status: number, body: ApiErrorBody): never {
@@ -514,20 +527,21 @@ export async function rateVideo(key: StoreKey, id: string, rating: Rating): Prom
 
 export type Playlist = { id: string; title: string; privacy: string; count: number };
 
+/** 채널이 없는 계정이면 NoChannelError. */
 export async function fetchMyPlaylists(key: StoreKey): Promise<Playlist[]> {
   const out: Playlist[] = [];
   let pageToken: string | undefined;
   do {
-    const page: {
+    const page = await api<{
       nextPageToken?: string;
       items: { id: string; snippet: { title: string }; status?: { privacyStatus?: string }; contentDetails?: { itemCount?: number } }[];
-    } = await api(key, "playlists", {
+    }>(key, "playlists", {
       part: "snippet,status,contentDetails",
       mine: "true",
       maxResults: "50",
       fields: "nextPageToken,items(id,snippet/title,status/privacyStatus,contentDetails/itemCount)",
       ...(pageToken ? { pageToken } : {}),
-    });
+    }).catch(rethrowNoChannel);
     for (const p of page.items) {
       out.push({ id: p.id, title: p.snippet.title, privacy: p.status?.privacyStatus ?? "private", count: p.contentDetails?.itemCount ?? 0 });
     }
@@ -568,12 +582,12 @@ export async function addToPlaylist(key: StoreKey, playlistId: string, videoId: 
 }
 
 async function insertPlaylistItem(key: StoreKey, playlistId: string, videoId: string): Promise<string> {
-  const r: { id: string } = await api(
+  const r = await api<{ id: string }>(
     key,
     "playlistItems",
     { part: "snippet" },
     { method: "POST", body: { snippet: { playlistId, resourceId: { kind: "youtube#video", videoId } } } },
-  );
+  ).catch(rethrowNoChannel);
   return r.id;
 }
 
@@ -582,12 +596,12 @@ export async function removePlaylistItem(key: StoreKey, itemId: string): Promise
 }
 
 export async function createPlaylist(key: StoreKey, title: string, privacy: "private" | "unlisted" | "public"): Promise<Playlist> {
-  const r: { id: string; snippet: { title: string }; status: { privacyStatus: string } } = await api(
+  const r = await api<{ id: string; snippet: { title: string }; status: { privacyStatus: string } }>(
     key,
     "playlists",
     { part: "snippet,status" },
     { method: "POST", body: { snippet: { title }, status: { privacyStatus: privacy } } },
-  );
+  ).catch(rethrowNoChannel);
   return { id: r.id, title: r.snippet.title, privacy: r.status.privacyStatus, count: 0 };
 }
 

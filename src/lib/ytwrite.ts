@@ -1,4 +1,4 @@
-import { createPlaylist, fetchMyPlaylists, findPlaylistItem, type Playlist } from "./google";
+import { NoChannelError, createPlaylist, fetchMyPlaylists, findPlaylistItem, type Playlist } from "./google";
 import { loadStore, updateStore, type StoreKey } from "./store";
 
 export const VIDEO_ID = /^[\w-]{11}$/;
@@ -13,7 +13,10 @@ const PLAYLIST_TTL_MS = 10 * 60 * 1000;
 
 const playlistInFlight = new Map<StoreKey, Promise<Playlist[]>>();
 
-/** 내 재생목록(10분 캐시). 저장 창이 목록과 '나중에 볼'을 동시에 찾을 때 같은 조회를 두 번 하지 않도록 진행 중인 요청을 함께 쓴다. */
+/** 마지막 재생목록 조회에서 채널이 없다고 나온 사용자와 그 시각. 답을 캐시하는 것이 아니라 만들기 전에 다시 확인할지만 정한다. */
+const noChannel = new Map<StoreKey, number>();
+
+/** 내 재생목록(10분 캐시). 채널이 없으면 NoChannelError 이고, 채널을 만들면 바로 보이도록 이 결과는 캐시하지 않는다. 저장 창이 목록과 '나중에 볼'을 동시에 찾을 때 같은 조회를 두 번 하지 않도록 진행 중인 요청을 함께 쓴다. */
 export async function myPlaylists(key: StoreKey, force = false): Promise<Playlist[]> {
   const hit = playlistCache.get(key);
   if (!force && hit && Date.now() - hit.at < PLAYLIST_TTL_MS) return hit.items;
@@ -22,15 +25,31 @@ export async function myPlaylists(key: StoreKey, force = false): Promise<Playlis
   const p = fetchMyPlaylists(key)
     .then((items) => {
       playlistCache.set(key, { at: Date.now(), items });
+      noChannel.delete(key);
       return items;
+    })
+    .catch((e) => {
+      if (e instanceof NoChannelError) noChannel.set(key, Date.now());
+      throw e;
     })
     .finally(() => playlistInFlight.delete(key));
   playlistInFlight.set(key, p);
   return p;
 }
 
-export function forgetPlaylists(key: StoreKey) {
+function forgetPlaylists(key: StoreKey) {
   playlistCache.delete(key);
+}
+
+/**
+ * 새 재생목록 만들기. 채널이 없던 사용자면 목록 조회(1 unit)로 먼저 확인해서, 실패할 만들기 호출(50 units)을 하지 않는다.
+ * 그 밖의 사용자에게는 조회를 더하지 않는다.
+ */
+export async function makePlaylist(key: StoreKey, title: string, privacy: "private" | "unlisted" | "public"): Promise<Playlist> {
+  if (noChannel.has(key)) await myPlaylists(key);
+  const made = await createPlaylist(key, title, privacy);
+  forgetPlaylists(key);
+  return made;
 }
 
 /** '나중에 볼' 재생목록 ID. 저장해 둔 것이 지워졌으면 이름으로 찾고, 없으면 비공개로 만든다. */
@@ -43,8 +62,7 @@ export async function watchLaterId(key: StoreKey, create: boolean): Promise<stri
     return found.id;
   }
   if (!create) return null;
-  const made = await createPlaylist(key, WATCH_LATER_TITLE, "private");
-  forgetPlaylists(key);
+  const made = await makePlaylist(key, WATCH_LATER_TITLE, "private");
   await updateStore(key, (d) => (d.watchLaterPlaylistId = made.id));
   return made.id;
 }
@@ -87,16 +105,18 @@ const memberOwner = (k: string) => k.slice(0, k.indexOf(":"));
 export function forgetPlaylistUser(key: StoreKey) {
   playlistCache.delete(key);
   playlistInFlight.delete(key);
+  noChannel.delete(key);
   for (const k of memberCache.keys()) if (memberOwner(k) === key) memberCache.delete(k);
 }
 
 /** 다시 쓰지 않을 만큼 오래된 항목을 지운다. */
 export function prunePlaylistMemory(now = Date.now()) {
   for (const [k, v] of playlistCache) if (now - v.at >= PLAYLIST_TTL_MS) playlistCache.delete(k);
+  for (const [k, at] of noChannel) if (now - at >= KNOWN_TTL_MS) noChannel.delete(k);
   for (const [k, v] of memberCache) if (now - v.at >= KNOWN_TTL_MS) memberCache.delete(k);
 }
 
 /** 지금 메모리에 재생목록 정보가 남아 있는 사용자들. */
 export function playlistUsers(): Set<StoreKey> {
-  return new Set([...playlistCache.keys(), ...[...memberCache.keys()].map(memberOwner)]);
+  return new Set([...playlistCache.keys(), ...noChannel.keys(), ...[...memberCache.keys()].map(memberOwner)]);
 }

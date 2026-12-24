@@ -9,6 +9,7 @@
   "apiError.bad_input": "Saisissez un lien de chaîne YouTube, un @identifiant ou un ID de chaîne.",
   "apiError.mock_unavailable": "Impossible d'ajouter des chaînes directement en mode démo.",
   "apiError.need_scope": "Autorisez l'accès à YouTube dans Google.",
+  "apiError.no_channel": "Pour enregistrer des vidéos ou créer des playlists, vous devez avoir une chaîne YouTube. Créez-en une sur YouTube, puis réessayez.",
   "apiError.not_found": "Chaîne introuvable. Vérifiez le lien ou l'@identifiant.",
   "apiError.not_logged_in": "Veuillez vous reconnecter avec votre compte Google.",
   "apiError.quota_exceeded": "Impossible de charger plus d'informations sur les vidéos YouTube aujourd'hui. Veuillez réessayer demain.",
