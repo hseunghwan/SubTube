@@ -31,8 +31,8 @@ android {
         applicationId = "com.cycle1223.subtube"
         minSdk = 26
         targetSdk = 36
-        versionCode = 5
-        versionName = "1.0.4"
+        versionCode = 6
+        versionName = "1.0.5"
         buildConfigField("String", "BASE_URL", "\"https://subtube.cycle1223.com\"")
         buildConfigField("String", "SENTRY_DSN", "\"$sentryDsn\"")
     }

@@ -17,7 +17,7 @@ function PrivacyKo() {
   return (
     <>
       <h1>개인정보처리방침</h1>
-      <p className="byline">SubTube (subtube.cycle1223.com) · <span>시행일 2026-12-22</span></p>
+      <p className="byline">SubTube (subtube.cycle1223.com) · <span>시행일 2026-12-26</span></p>
 
       <p>
         SubTube는 YouTube API Services를 사용합니다. SubTube를 사용하면{" "}
@@ -36,7 +36,7 @@ function PrivacyKo() {
           <ul>
             <li>
               읽기: 내 구독 채널 목록(subscriptions.list mine=true), 내 채널과 직접 추가한 채널의 이름·썸네일(channels.list), 피드 영상의
-              길이·조회수·좋아요 수·라이브 여부(videos.list), 시청 화면에 보여 줄 채널 주인의 댓글(commentThreads.list), 내 재생목록(playlists.list)과 그
+              길이·조회수·좋아요 수·라이브 여부와 SubTube로 공유한 영상의 채널 ID와 이름(videos.list), 시청 화면에 보여 줄 채널 주인의 댓글(commentThreads.list), 내 재생목록(playlists.list)과 그
               안에 영상이 들어 있는지(playlistItems.list), 내 좋아요 상태(videos.getRating).
             </li>
             <li>
@@ -277,6 +277,10 @@ function PrivacyKo() {
 
       <h2>9. 변경 안내</h2>
       <p>
+        2026-12-26: SubTube로 공유한 영상의 채널을 피드에 추가할 때 조회하는 채널 ID와 이름을 1절에 명시했습니다. Android 앱
+        1.0.5부터는 오류 보고에 설치 ID를 보내지 않습니다.
+      </p>
+      <p>
         2026-12-22: 연결을 해제한 뒤 계정 파일과 백업 사본을 모두 지우는 기간을 7일 안으로 줄이고, Google에서 권한만 철회해도
         계정 파일을 지우도록 바꿨습니다. 웹의 오류 보고에서 직전 조작 기록과 주소의 영상 ID·검색어를 뺐습니다. 이전 서버에 남아 있던 계정 파일 사본은
         2026-12-22에 지웠습니다.
@@ -297,7 +301,7 @@ function PrivacyEn() {
   return (
     <>
       <h1>Privacy Policy</h1>
-      <p className="byline">SubTube (subtube.cycle1223.com) · <span>Effective 2026-12-22</span></p>
+      <p className="byline">SubTube (subtube.cycle1223.com) · <span>Effective 2026-12-26</span></p>
 
       <p>
         SubTube uses YouTube API Services. By using SubTube you agree to the{" "}
@@ -317,9 +321,9 @@ function PrivacyEn() {
           <ul>
             <li>
               Reading: your subscriptions, the names and thumbnails of your own channel and of channels you add, the
-              duration, view count, like count and live status of videos in the feed, the channel owner&apos;s
-              comment shown on the watch page, your playlists and whether a video is in them, and your rating of a
-              video.
+              duration, view count, like count and live status of videos in the feed, the channel ID and name for a video you
+              share with SubTube, the channel owner&apos;s comment shown on the watch page, your playlists and whether a
+              video is in them, and your rating of a video.
             </li>
             <li>
               Writing, only when you tap the button: like, dislike or clear your rating of that video, add it to or
@@ -622,6 +626,11 @@ function PrivacyEn() {
       </ul>
 
       <h2>9. Changes to this policy</h2>
+      <p>
+        2026-12-26: Section 1 now explains that we look up the channel ID and name when you share a video with SubTube to
+        add its channel to your feed. Starting with Android app version 1.0.5, we no longer send an installation ID in
+        error reports.
+      </p>
       <p>
         2026-12-22: We shortened the time it takes to delete your account file and all backup copies after you disconnect to
         within 7 days. Revoking access at Google alone now also leads to your account file being deleted. Error reports from the web pages no

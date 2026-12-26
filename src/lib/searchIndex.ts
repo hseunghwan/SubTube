@@ -169,6 +169,14 @@ export class SearchIndex {
     }
   }
 
+  /** 색인에 있는 영상의 채널. 없으면 null. */
+  channelOf(videoId: string): { id: string; title: string } | null {
+    const r = this.db.prepare("SELECT channel_id, channel_title FROM videos WHERE id = ?").get(videoId) as
+      | { channel_id: string; channel_title: string }
+      | undefined;
+    return r ? { id: r.channel_id, title: r.channel_title } : null;
+  }
+
   search(q: SearchQuery): SearchResult {
     if (!q.terms.length || !q.channelIds.length) return { videos: [], total: 0, nextCursor: null };
     const params: SQLInputValue[] = [];

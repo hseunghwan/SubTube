@@ -69,6 +69,8 @@ class MainActivity : ComponentActivity() {
     /** 실제로 재생 중인지. 이때만 홈으로 나가면 PIP 로 들어간다. */
     private var playing = false
 
+    private val shares = ShareInbox()
+
     private val baseUri: Uri = Uri.parse(BuildConfig.BASE_URL)
     private val prefs by lazy { getSharedPreferences("login", MODE_PRIVATE) }
 
@@ -142,18 +144,32 @@ class MainActivity : ComponentActivity() {
         ContextCompat.registerReceiver(this, pipReceiver, IntentFilter(ACTION_PIP), ContextCompat.RECEIVER_NOT_EXPORTED)
         updatePipParams()
 
-        if (savedInstanceState != null) webView.restoreState(savedInstanceState)
+        if (savedInstanceState != null) {
+            webView.restoreState(savedInstanceState)
+            // 다시 만들어질 때 오는 인텐트는 이미 받은 것이다. 끝내지 못한 공유만 되살린다.
+            shares.restore(savedInstanceState)
+        } else {
+            shares.offer(intent)
+        }
         if (!handleAuthIntent(intent) && savedInstanceState == null) webView.loadUrl(BuildConfig.BASE_URL)
     }
 
     override fun onNewIntent(intent: Intent) {
         super.onNewIntent(intent)
+        if (shares.offer(intent)) {
+            // 전체 화면 영상에 가려 안내가 보이지 않으므로 나온다. 재생은 이어진다.
+            if (customView != null) webView.webChromeClient?.onHideCustomView()
+            // 페이지가 아직 열리는 중이면 듣는 곳이 없다. 그때는 페이지가 열리면서 가져간다.
+            webView.evaluateJavascript("window.dispatchEvent(new Event('subtube:share'))", null)
+            return
+        }
         handleAuthIntent(intent)
     }
 
     override fun onSaveInstanceState(outState: Bundle) {
         super.onSaveInstanceState(outState)
         webView.saveState(outState)
+        shares.save(outState)
     }
 
     override fun onStart() {
@@ -272,17 +288,21 @@ class MainActivity : ComponentActivity() {
     private fun installBridge() {
         if (!WebViewFeature.isFeatureSupported(WebViewFeature.WEB_MESSAGE_LISTENER)) return
         val origin = "${baseUri.scheme}://${baseUri.host}"
-        WebViewCompat.addWebMessageListener(webView, "SubtubeAndroid", setOf(origin)) { _, message, _, isMainFrame, _ ->
+        WebViewCompat.addWebMessageListener(webView, "SubtubeAndroid", setOf(origin)) { _, message, _, isMainFrame, reply ->
             if (!isMainFrame) return@addWebMessageListener
             val json = try {
                 JSONObject(message.data ?: return@addWebMessageListener)
             } catch (_: Exception) {
                 return@addWebMessageListener
             }
-            if (json.optString("type") == "playback") {
-                playerActive = json.optBoolean("active")
-                playing = json.optBoolean("playing")
-                updatePipParams()
+            when (json.optString("type")) {
+                "playback" -> {
+                    playerActive = json.optBoolean("active")
+                    playing = json.optBoolean("playing")
+                    updatePipParams()
+                }
+                "share-take" -> shares.message()?.let(reply::postMessage)
+                "share-done" -> shares.done(json.optString("id"))
             }
         }
     }

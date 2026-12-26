@@ -1,9 +1,7 @@
 import { resolveChannel } from "@/lib/google";
 import { errorResponse, forbidden } from "@/lib/http";
 import { isSameOrigin, requireUser } from "@/lib/session";
-import { MOCK_KEY, updateStore } from "@/lib/store";
-
-const MAX_EXTRA = 500;
+import { MAX_EXTRA, MOCK_KEY, updateStore } from "@/lib/store";
 
 /** 구독하지 않은 채널을 채널 ID / URL / @handle 로 추가하고 바로 피드 선택에 넣는다. */
 export async function POST(req: Request) {

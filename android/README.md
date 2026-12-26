@@ -8,7 +8,7 @@ https://subtube.cycle1223.com 을 WebView 로 감싼 앱. 영상을 보다가 �
 | ![첫 화면](../docs/screenshots/android-landing.png) | ![로그인](../docs/screenshots/android-login-customtab.png) |
 
 - 패키지 `com.cycle1223.subtube`, minSdk 26(Android 8), targetSdk 36, compileSdk 37
-- 코드: `app/src/main/java/com/cycle1223/subtube/MainActivity.kt` 한 파일
+- 코드: `app/src/main/java/com/cycle1223/subtube/` 의 `MainActivity.kt`(화면), `ShareInbox.kt`(받은 공유), `SubtubeApp.kt`(오류 보고)
 - 런처 아이콘: 흰 배경 + 빨간 판·SUB 의 adaptive icon(`mipmap-anydpi-v26`, monochrome 포함). `node scripts/gen-icons.mjs` 가 만든다.
   `-v26` 을 떼면 APK 에서 `-v21` 로 들어가 런처가 레거시 PNG 를 써서, minSdk 26 이어도 lint ObsoleteSdkInt 를 감수하고 둔다.
 - 시작 스플래시(Android 12+, `values-v31/themes.xml`): 앱 바탕 #0F0F0F 위 흰 원에 빨간 판·SUB(`drawable/ic_splash.xml`, 240dp 안 지름 160dp 원).
@@ -27,6 +27,18 @@ https://subtube.cycle1223.com 을 WebView 로 감싼 앱. 영상을 보다가 �
   PIP 창을 닫거나 앱이 그냥 백그라운드로 가면 영상을 멈춘다.
   PIP 창(폭 약 210 CSS px)이 페이지 최소 폭보다 좁아 WebView 가 축소했다가 돌아오면 약 1.13배 확대된 채 남아서,
   PIP 에서 나오면 `visualViewport.scale` 을 읽어 `zoomBy` 로 1 로 돌린다.
+
+## 공유 받기
+
+YouTube 앱 등에서 영상을 SubTube 로 공유하면(`ACTION_SEND`, `text/plain`) 그 영상의 채널을 피드에 추가한다.
+
+1. 앱은 공유 글을 `ShareInbox` 에 담고, 페이지가 열려 있으면 `subtube:share` 이벤트로 알린다.
+2. 페이지가 `{"type":"share-take"}` 를 보내면 앱이 `{"type":"share","id","text"}` 로 답한다. 페이지는 열릴 때마다 한 번 묻는다.
+3. 페이지가 영상 ID 를 찾아 `POST /api/channels/share` 로 추가하고(웹 `src/lib/share.ts`), `{"type":"share-done","id"}` 를 보내면 앱이 지운다.
+   로그인 전이면 보내지 않으므로, 로그인하고 열리는 페이지가 이어서 처리한다(30분까지).
+
+공유 글은 주소가 아니라 브리지로만 넘긴다. 웹 링크로는 채널을 추가할 수 없다: 인텐트 필터에 `BROWSABLE` 이 없고, 브라우저가 붙이는 이 카테고리가 있으면 버린다.
+앱이 다시 만들어지거나 최근 앱 목록에서 열릴 때 오는 예전 인텐트도 처리하지 않는다.
 
 ## 로그인
 

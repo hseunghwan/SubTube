@@ -377,6 +377,19 @@ export async function fetchVideoDetails(key: StoreKey, ids: string[]): Promise<M
   return out;
 }
 
+/** 영상을 올린 채널(videos.list 1 unit). 없거나 비공개인 영상이면 null(사용자 토큰으로 읽으면 자기 비공개 영상도 보이므로 거른다). */
+export async function fetchVideoChannel(key: StoreKey, id: string): Promise<{ id: string; title: string } | null> {
+  const page = await api<{ items?: { snippet: { channelId: string; channelTitle: string }; status?: { privacyStatus?: string } }[] }>(
+    key,
+    "videos",
+    { part: "snippet,status", id, fields: "items(snippet(channelId,channelTitle),status/privacyStatus)" },
+    undefined,
+    "public",
+  );
+  const v = page.items?.[0];
+  return v && v.status?.privacyStatus !== "private" ? { id: v.snippet.channelId, title: v.snippet.channelTitle } : null;
+}
+
 export function parseIsoDuration(iso?: string): number | undefined {
   if (!iso) return undefined;
   const m = /^P(?:(\d+)D)?T?(?:(\d+)H)?(?:(\d+)M)?(?:(\d+)S)?$/.exec(iso);

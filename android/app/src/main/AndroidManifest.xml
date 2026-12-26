@@ -39,6 +39,12 @@
                 <action android:name="android.intent.action.MAIN" />
                 <category android:name="android.intent.category.LAUNCHER" />
             </intent-filter>
+            <!-- 공유 시트에서 받은 영상의 채널을 추가한다(ShareInbox.kt). BROWSABLE 을 붙이지 않아 웹 링크로는 열 수 없다. -->
+            <intent-filter>
+                <action android:name="android.intent.action.SEND" />
+                <category android:name="android.intent.category.DEFAULT" />
+                <data android:mimeType="text/plain" />
+            </intent-filter>
             <!-- Custom Tab 로그인이 끝나면 서버가 subtube://auth?code=… 로 돌려보낸다(서버 lib/appLogin.ts). -->
             <intent-filter>
                 <action android:name="android.intent.action.VIEW" />

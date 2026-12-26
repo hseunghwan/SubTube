@@ -45,6 +45,9 @@ export type StoreData = {
   milestones?: Milestone[];
 };
 
+/** 직접 추가한 채널 수 상한 */
+export const MAX_EXTRA = 500;
+
 const DEFAULTS: StoreData = { extraChannels: [], selected: [], settings: { playMode: "embed" } };
 
 /** 저장소 키: 목업은 "mock", 실제 모드는 Google 계정 sub. 사용자마다 파일을 나눈다. */
