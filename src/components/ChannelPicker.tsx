@@ -2,16 +2,19 @@
 
 /* eslint-disable @next/next/no-img-element -- 채널 아바타는 yt3.ggpht.com 원본을 쓴다 */
 import Link from "next/link";
-import { type FormEvent, useEffect, useMemo, useRef, useState } from "react";
+import { type FormEvent, useEffect, useEffectEvent, useMemo, useRef, useState } from "react";
 import { apiMessage, getJson, putJson } from "@/lib/client";
 import { formatDateTime } from "@/lib/format";
 import { t as tPlain, useT } from "@/lib/i18n";
+import { CHANNEL_ADDED } from "@/lib/share";
 import { track } from "@/lib/track";
 import type { Channel } from "@/lib/types";
 import { useData } from "./DataProvider";
 import { CloseIcon, RefreshIcon } from "./Icons";
 
 type ChannelsResponse = { channels: Channel[]; selected: string[]; fetchedAt: number };
+
+const withChannels = (list: Channel[], more: Channel[]) => [...list, ...more.filter((m) => !list.some((c) => c.id === m.id))];
 
 export default function ChannelPicker() {
   const { reload, setSelectedLocal } = useData();
@@ -29,6 +32,9 @@ export default function ChannelPicker() {
   const [adding, setAdding] = useState(false);
   const [addMessage, setAddMessage] = useState<{ ok: boolean; text: string } | null>(null);
   const t = useT();
+  // 목록을 받기 전에 공유로 추가된 채널. 받은 목록이 추가 전 것일 수 있어 함께 넣는다.
+  const early = useRef<Channel[]>([]);
+  const ready = useRef(false);
 
   async function load(refresh: boolean) {
     setLoading(true);
@@ -36,8 +42,11 @@ export default function ChannelPicker() {
     setLoading(false);
     if (!r.ok) return setError({ login: r.status === 401, code: r.code });
     setError(null);
-    setChannels(r.data.channels);
-    selectedRef.current = new Set(r.data.selected);
+    const added = early.current;
+    early.current = [];
+    ready.current = true;
+    setChannels(withChannels(r.data.channels, added));
+    selectedRef.current = new Set([...r.data.selected, ...added.map((c) => c.id)]);
     setSelected(selectedRef.current);
     setFetchedAt(r.data.fetchedAt);
   }
@@ -64,6 +73,19 @@ export default function ChannelPicker() {
     }, 300);
   }
 
+  // 공유로 추가된 채널을 화면의 선택에도 넣는다. 저장 대기 중인 토글이 이 채널을 지우지 않게 다시 저장한다.
+  const onAdded = useEffectEvent((e: Event) => {
+    const ch = (e as CustomEvent<Channel>).detail;
+    if (!ready.current) return void early.current.push(ch);
+    setChannels((prev) => withChannels(prev ?? [], [ch]));
+    commit(new Set([...selectedRef.current, ch.id]));
+  });
+  useEffect(() => {
+    const on = (e: Event) => onAdded(e);
+    window.addEventListener(CHANNEL_ADDED, on);
+    return () => window.removeEventListener(CHANNEL_ADDED, on);
+  }, []);
+
   function toggle(id: string) {
     const next = new Set(selected);
     if (next.has(id)) next.delete(id);
@@ -88,10 +110,7 @@ export default function ChannelPicker() {
     setAdding(false);
     if (!res?.ok) return setAddMessage({ ok: false, text: res ? apiMessage(body, res.status) : tPlain("picker.addFailed") });
     const ch = body.channel as Channel;
-    setChannels((prev) => {
-      const list = prev ?? [];
-      return list.some((c) => c.id === ch.id) ? list : [...list, ch];
-    });
+    setChannels((prev) => withChannels(prev ?? [], [ch]));
     setAddInput("");
     setAddMessage({ ok: true, text: tPlain("picker.added", { name: ch.title }) });
     commit(new Set([...selectedRef.current, ch.id]));

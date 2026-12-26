@@ -59,6 +59,15 @@ export async function fetchChannelFeed(channelId: string, force = false): Promis
   return videos;
 }
 
+/** 캐시에 있는 RSS 에 이 영상이 있으면 그 채널. */
+export function rssVideoChannel(videoId: string): { id: string; title: string } | null {
+  for (const { videos } of cache.values()) {
+    const v = videos.find((x) => x.id === videoId);
+    if (v) return { id: v.channelId, title: v.channelTitle };
+  }
+  return null;
+}
+
 /** 동시 요청 수를 제한해서 map. */
 export async function mapLimit<T, R>(items: T[], limit: number, fn: (t: T) => Promise<R>): Promise<R[]> {
   const out = new Array<R>(items.length);

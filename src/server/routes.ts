@@ -6,6 +6,7 @@ import * as r_api_auth_callback from "./api/auth/callback/route";
 import * as r_api_auth_login from "./api/auth/login/route";
 import * as r_api_auth_logout from "./api/auth/logout/route";
 import * as r_api_channels_extra from "./api/channels/extra/route";
+import * as r_api_channels_share from "./api/channels/share/route";
 import * as r_api_channels from "./api/channels/route";
 import * as r_api_feed from "./api/feed/route";
 import * as r_api_milestone from "./api/milestone/route";
@@ -30,6 +31,7 @@ export const routes: ReadonlyMap<string, Route> = new Map<string, Route>([
   ["/api/auth/login", r_api_auth_login],
   ["/api/auth/logout", r_api_auth_logout],
   ["/api/channels/extra", r_api_channels_extra],
+  ["/api/channels/share", r_api_channels_share],
   ["/api/channels", r_api_channels],
   ["/api/feed", r_api_feed],
   ["/api/milestone", r_api_milestone],

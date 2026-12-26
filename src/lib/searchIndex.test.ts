@@ -101,3 +101,11 @@ test("purge drops videos fetched over 30 days ago and channels nobody has used f
   assert.deepEqual(find(ix, "개념").videos.map((v) => v.id), ["new"]);
   assert.equal(ix.stats().channels, 1);
 });
+
+test("channelOf 는 색인에 있는 영상의 채널을 준다", () => {
+  const ix = new SearchIndex(":memory:");
+  const v = { id: "aaaaaaaaaaa", channelId: "UCx", channelTitle: "채널", title: "t", publishedAt: "2026-01-01T00:00:00Z" };
+  ix.upsert([{ v, kind: "video" }], 1, "rss");
+  assert.deepEqual(ix.channelOf("aaaaaaaaaaa"), { id: "UCx", title: "채널" });
+  assert.equal(ix.channelOf("bbbbbbbbbbb"), null);
+});

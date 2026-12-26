@@ -38,6 +38,12 @@ self.addEventListener("fetch", (event) => {
     return;
   }
 
+  // 공유받은 글이 주소에 들어 있으므로 캐시에 남기지 않는다.
+  if (url.pathname === "/share") {
+    if (req.mode === "navigate") event.respondWith(fetch(req).catch(() => caches.match("/offline.html")));
+    return;
+  }
+
   // 페이지 이동: 네트워크 우선, 실패하면 캐시된 셸 → 오프라인 페이지
   if (req.mode === "navigate") {
     event.respondWith(

@@ -6,9 +6,11 @@ import DataProvider from "@/components/DataProvider";
 import I18nProvider from "@/components/I18nProvider";
 import PlayerProvider from "@/components/MiniPlayer";
 import ServiceWorker from "@/components/ServiceWorker";
+import ShareReceiver from "@/components/ShareReceiver";
 import Toaster from "@/components/Toaster";
 import TouchFeedback from "@/components/TouchFeedback";
 import { analyticsEnabled, gtagInit, gtagSrc } from "@/lib/analytics";
+import { shareScript } from "@/lib/shareLink";
 import { themeScript } from "@/lib/theme";
 import { LOCALE_STORAGE_KEY, PRERENDER_LOCALE, resolveLocale } from "@/lib/locale";
 import ko from "@/messages/ko.json";
@@ -43,6 +45,8 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
         {/* 저장된 테마를 첫 페인트 전에 적용해서 깜박임을 막는다(로그인했을 때만). */}
         <script dangerouslySetInnerHTML={{ __html: themeScript }} />
         <script dangerouslySetInnerHTML={{ __html: localeScript }} />
+        {/* 공유 글을 주소에서 뺀다. 주소를 읽는 gtag 보다 먼저 둔다. */}
+        <script dangerouslySetInnerHTML={{ __html: shareScript }} />
         {/* GA4(lib/analytics.ts): 이벤트를 보내는 React 효과보다 먼저 gtag 가 있도록 <head> 에 둔다. */}
         {analyticsEnabled() && (
           <>
@@ -57,6 +61,7 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
           <PlayerProvider>
             <AppShell>{children}</AppShell>
           </PlayerProvider>
+          <ShareReceiver />
         </DataProvider>
         <ServiceWorker />
         <TouchFeedback />

@@ -1,23 +1,14 @@
 // YouTube 채널이 없는 계정의 재생목록. 실제 서버를 묶어 띄우고 Google 만 가짜로 답한다(액세스 토큰 이름대로).
 import assert from "node:assert/strict";
-import { spawn, type ChildProcess } from "node:child_process";
-import { createHmac } from "node:crypto";
-import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from "node:fs";
-import { createServer } from "node:net";
+import { mkdtempSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import path from "node:path";
 import { after, before, test } from "node:test";
-import { fileURLToPath } from "node:url";
-import * as esbuild from "esbuild";
+import { startTestServer } from "./testServer.ts";
 
-const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "../..");
 const dir = mkdtempSync(path.join(tmpdir(), "subtube-nochannel-"));
-const users = path.join(dir, "data", "users");
-const SECRET = "session-secret-for-tests";
 const VIDEO = "dQw4w9WgXcQ";
-let base = "";
-let server: ChildProcess;
-let log = "";
+let server: Awaited<ReturnType<typeof startTestServer>>;
 
 /** 계정 번호 → 가짜 Google 의 동작. created 파일이 생기면 "later" 계정에 채널이 생긴다. */
 const MODES: Record<string, string> = {
@@ -34,23 +25,22 @@ const MODES: Record<string, string> = {
 const created = path.join(dir, "created");
 
 before(async () => {
-  mkdirSync(users, { recursive: true });
-  for (const [sub, mode] of Object.entries(MODES)) {
-    writeFileSync(
-      path.join(users, `${sub}.json`),
-      JSON.stringify({
+  const accounts = Object.fromEntries(
+    Object.entries(MODES).map(([sub, mode]) => [
+      sub,
+      {
         email: "someone@example.com",
         tokens: { accessToken: mode, refreshToken: mode, expiresAt: Date.now() + 3600_000 },
         channels: { fetchedAt: Date.now(), items: [] },
         extraChannels: [],
         selected: [],
         settings: { playMode: "embed" },
-      }),
-    );
-  }
-  const google = path.join(dir, "google.mjs");
-  writeFileSync(
-    google,
+      },
+    ]),
+  );
+  server = await startTestServer(
+    dir,
+    accounts,
     `import { existsSync } from "node:fs";
     const json = (status, body) => new Response(JSON.stringify(body), { status, headers: { "content-type": "application/json" } });
     // https://developers.google.com/youtube/v3/docs/core_errors 의 오류 본문 모양
@@ -85,68 +75,18 @@ before(async () => {
       return json(200, { items: [] });
     };`,
   );
-  const out = path.join(dir, "server.mjs");
-  const probe = createServer().listen(0, "127.0.0.1");
-  await Promise.all([
-    esbuild.build({
-      entryPoints: [path.join(root, "src/server/main.ts")],
-      outfile: out,
-      bundle: true,
-      platform: "node",
-      format: "esm",
-      target: "node24",
-      alias: { "@": path.join(root, "src") },
-      banner: { js: "import { createRequire as __cr } from 'node:module'; const require = __cr(import.meta.url);" },
-      logLevel: "error",
-    }),
-    new Promise((r) => probe.once("listening", r)),
-  ]);
-  const port = (probe.address() as { port: number }).port;
-  await new Promise((r) => probe.close(r));
-  base = `http://127.0.0.1:${port}`;
-  server = spawn(process.execPath, ["--import", google, out], {
-    cwd: dir,
-    env: {
-      ...process.env,
-      PORT: String(port),
-      SUBTUBE_BASE_URL: base,
-      SUBTUBE_DATA_DIR: path.join(dir, "data"),
-      SUBTUBE_ALLOWED_EMAILS: "*",
-      SUBTUBE_SESSION_SECRET: SECRET,
-      GOOGLE_CLIENT_ID: "id",
-      GOOGLE_CLIENT_SECRET: "secret",
-    },
-  });
-  server.stdout!.on("data", (d) => (log += d));
-  server.stderr!.on("data", (d) => (log += d));
-  const up = () => fetch(`${base}/healthz`).then(() => true, () => false);
-  for (let i = 0; i < 200 && !(await up()); i++) await new Promise((r) => setTimeout(r, 50));
-  assert.ok(await up(), log);
 });
 
 after(() => {
-  server?.kill("SIGKILL");
+  server?.stop();
   rmSync(dir, { recursive: true, force: true });
 });
 
-async function call(sub: string, method: string, url: string, body?: unknown) {
-  const p = Buffer.from(JSON.stringify({ sub, email: "someone@example.com", exp: Date.now() + 86_400_000 })).toString("base64url");
-  const res = await fetch(base + url, {
-    method,
-    headers: {
-      cookie: `sf_session=${p}.${createHmac("sha256", SECRET).update(p).digest("base64url")}`,
-      origin: base,
-      "content-type": "application/json",
-    },
-    body: body === undefined ? undefined : JSON.stringify(body),
-  });
-  const json = await res.json();
-  return { status: res.status, error: json.error, json };
-}
+const call = (sub: string, method: string, url: string, body?: unknown) => server.call(sub, method, url, body);
 const list = (sub: string) => call(sub, "GET", `/api/playlists?video=${VIDEO}`);
 const watchLater = (sub: string) => call(sub, "POST", "/api/watch-later", { videoId: VIDEO });
 const create = (sub: string) => call(sub, "POST", "/api/playlists", { title: "새 목록", privacy: "private", videoId: VIDEO });
-const calls = (sub: string) => [...log.matchAll(new RegExp(`\\[google\\] ${MODES[sub]} (.+)`, "g"))].map((m) => m[1]);
+const calls = (sub: string) => [...server.log().matchAll(new RegExp(`\\[google\\] ${MODES[sub]} (.+)`, "g"))].map((m) => m[1]);
 
 test("without a channel the list is empty and every save says a channel is needed", async () => {
   assert.deepEqual(await list("1").then((r) => [r.status, r.json]), [200, { items: [], watchLaterId: null }]);

@@ -6,7 +6,7 @@ import { fillDetails, type FeedError } from "./feed";
 import { fetchUploadsPage, QuotaError, quotaMeter, YouTubeApiError } from "./google";
 import { mockDetails, MockNotFoundError, mockUploadsPage, mockVideos } from "./mock";
 import { quotaDay } from "./quota";
-import { fetchChannelFeed, mapLimit } from "./rss";
+import { fetchChannelFeed, mapLimit, rssVideoChannel } from "./rss";
 import { SearchIndex, type IndexKind } from "./searchIndex";
 import { queryTerms } from "./searchText";
 import { MOCK_KEY, type StoreKey } from "./store";
@@ -121,6 +121,11 @@ export function wantChannels(key: StoreKey, channelIds: string[]) {
     for (const id of stale) wantedAt.set(id, now);
   }
   startBackfill();
+}
+
+/** 이미 가진 데이터(색인, RSS 캐시)로 아는 영상의 채널. 모르면 null. 할당량을 쓰지 않는다. */
+export function cachedVideoChannel(videoId: string): { id: string; title: string } | null {
+  return getIndex().channelOf(videoId) ?? rssVideoChannel(videoId);
 }
 
 /** RSS 배열마다 한 번만 색인에 넣는다(10분 캐시 동안 같은 배열이 다시 온다). */

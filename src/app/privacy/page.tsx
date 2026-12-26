@@ -36,7 +36,7 @@ function PrivacyKo() {
           <ul>
             <li>
               읽기: 내 구독 채널 목록(subscriptions.list mine=true), 내 채널과 직접 추가한 채널의 이름·썸네일(channels.list), 피드 영상의
-              길이·조회수·좋아요 수·라이브 여부(videos.list), 시청 화면에 보여 줄 채널 주인의 댓글(commentThreads.list), 내 재생목록(playlists.list)과 그
+              길이·조회수·좋아요 수·라이브 여부와 SubTube로 공유한 영상의 채널(videos.list), 시청 화면에 보여 줄 채널 주인의 댓글(commentThreads.list), 내 재생목록(playlists.list)과 그
               안에 영상이 들어 있는지(playlistItems.list), 내 좋아요 상태(videos.getRating).
             </li>
             <li>
@@ -317,9 +317,9 @@ function PrivacyEn() {
           <ul>
             <li>
               Reading: your subscriptions, the names and thumbnails of your own channel and of channels you add, the
-              duration, view count, like count and live status of videos in the feed, the channel owner&apos;s
-              comment shown on the watch page, your playlists and whether a video is in them, and your rating of a
-              video.
+              duration, view count, like count and live status of videos in the feed, the channel of a video you share to
+              SubTube, the channel owner&apos;s comment shown on the watch page, your playlists and whether a video is in
+              them, and your rating of a video.
             </li>
             <li>
               Writing, only when you tap the button: like, dislike or clear your rating of that video, add it to or

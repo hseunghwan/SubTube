@@ -1152,6 +1152,16 @@ html[data-i18n-pending] body {
   margin-bottom: 8px;
 }
 
+.share img {
+  max-width: 100%;
+  border-radius: 12px;
+  margin-bottom: 16px;
+}
+
+.share p {
+  margin-bottom: 16px;
+}
+
 .empty-body {
   display: flex;
   flex-direction: column;

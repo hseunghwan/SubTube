@@ -21,6 +21,8 @@ export function buildManifest(lang: Locale, text: { description: string; channel
       { src: "/icons/icon-512.png", sizes: "512x512", type: "image/png", purpose: "any" },
       { src: "/icons/maskable-512.png", sizes: "512x512", type: "image/png", purpose: "maskable" },
     ],
+    // 설치한 PWA 를 공유 대상으로. 아무 링크나 이 주소를 열 수 있으므로 /share 는 버튼을 눌러야 추가한다(components/Share.tsx).
+    share_target: { action: "/share", method: "GET", params: { title: "title", text: "text", url: "url" } },
     shortcuts: [{ name: text.channels, url: "/channels", icons: [{ src: "/icons/icon-192.png", sizes: "192x192" }] }],
   };
 }
