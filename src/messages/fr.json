@@ -157,7 +157,7 @@
   "share.already": "{name} est déjà dans votre flux.",
   "share.desc": "Vos abonnements YouTube restent inchangés.",
   "share.failed": "Impossible d'ajouter la chaîne. Veuillez réessayer dans un instant.",
-  "share.notVideo": "Aucun lien vers une vidéo YouTube n'a été trouvé dans le contenu partagé.",
+  "share.notVideo": "Aucun lien vers une vidéo YouTube dans le contenu partagé.",
   "share.signIn": "Connectez-vous pour ajouter la chaîne de la vidéo partagée à votre flux.",
   "share.title": "Ajouter la chaîne de cette vidéo à votre flux ?",
   "shell.closeMenu": "Fermer le menu",

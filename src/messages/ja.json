@@ -155,7 +155,7 @@
   "settings.inlinePlayback": "フィードで自動プレビュー再生",
   "settings.playInNewTab": "YouTube を新しいタブで開く",
   "share.already": "{name} はすでにフィードにあります。",
-  "share.desc": "YouTube の登録はそのまま残ります。",
+  "share.desc": "YouTube のチャンネル登録は変わりません。",
   "share.failed": "チャンネルを追加できませんでした。しばらくしてからもう一度お試しください。",
   "share.notVideo": "共有された内容に YouTube 動画のリンクが見つかりませんでした。",
   "share.signIn": "ログインすると、共有した動画のチャンネルをフィードに追加します。",

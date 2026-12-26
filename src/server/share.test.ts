@@ -105,7 +105,7 @@ test("비공개·없는 영상, 없어진 채널, 상한, 할당량 초과는 �
   for (const [sub, video, status, error] of [
     ["4", V.private, 404, "video_not_found"],
     ["4", V.missing, 404, "video_not_found"],
-    ["4", V.gone, 404, "video_not_found"],
+    ["4", V.gone, 404, "channel_unavailable"],
     ["4", V.quota, 503, "quota_exceeded"],
     ["3", V.other, 400, "too_many"],
   ] as const) {

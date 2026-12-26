@@ -33,7 +33,8 @@ export async function POST(req: Request) {
       return Response.json({ channel: known ?? { ...owner, thumbnail: "" }, already: true });
     }
     const channel = known ?? (await resolveChannel(key, owner.id));
-    if (!channel) return notFound();
+    // 영상은 있는데 채널이 조회되지 않는다. 비공개·삭제 영상 안내와 섞지 않는다.
+    if (!channel) return Response.json({ error: "channel_unavailable", message: "채널을 추가하지 못했어요. 잠시 후 다시 시도해 주세요." }, { status: 404 });
 
     let already = false;
     let full = false;

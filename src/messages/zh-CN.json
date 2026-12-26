@@ -157,7 +157,7 @@
   "share.already": "“{name}”已在动态中。",
   "share.desc": "你的 YouTube 订阅会保持不变。",
   "share.failed": "无法添加频道，请稍后重试。",
-  "share.notVideo": "分享的内容中没有找到 YouTube 视频链接。",
+  "share.notVideo": "未找到分享的 YouTube 视频链接。",
   "share.signIn": "登录后，会将所分享视频的频道添加到动态。",
   "share.title": "要将此视频的频道添加到动态吗？",
   "shell.closeMenu": "关闭菜单",

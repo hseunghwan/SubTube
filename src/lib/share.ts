@@ -26,7 +26,7 @@ export async function addSharedChannel(text: string): Promise<ShareResult> {
     body: JSON.stringify({ video }),
   }).catch(() => null);
   const body = res ? await res.json().catch(() => null) : null;
-  if (!res || !body) return { kind: "error", text: t("share.failed") };
+  if (!res || !body || body.error === "channel_unavailable") return { kind: "error", text: t("share.failed") };
   if (res.status === 401) return { kind: "login", text: t("share.signIn") };
   if (!res.ok) return { kind: "error", text: apiMessage(body, res.status) };
   const channel = body.channel as Channel;
