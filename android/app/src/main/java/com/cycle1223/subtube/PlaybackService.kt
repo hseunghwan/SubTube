@@ -118,6 +118,10 @@ class PlaybackService : Service() {
 
     private fun requestFocus() {
         if (hasFocus) return
+        if (Bgt.noFocus) {
+            Bgt.log("service: noFocus(네이티브 AudioFocus 요청 없음)")
+            return
+        }
         val manager = getSystemService(AudioManager::class.java)
         val granted = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
             val attributes = AudioAttributes.Builder()
@@ -137,6 +141,7 @@ class PlaybackService : Service() {
     }
 
     private fun abandonFocus() {
+        if (Bgt.noFocus) return
         if (!hasFocus) return
         hasFocus = false
         getSystemService(AudioManager::class.java).abandonAudioFocus(focusListener)

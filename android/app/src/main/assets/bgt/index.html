@@ -1,0 +1,71 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<title>bgt</title>
+</head>
+<body style="background:#111;color:#eee;font:13px/1.5 monospace;padding:12px">
+<div id="t">준비 중</div>
+<audio id="a" src="tone.mp3"></audio>
+<video id="v" src="tone.mp4" playsinline></video>
+<video id="r" src="https://test-videos.co.uk/vids/bigbuckbunny/mp4/h264/360/Big_Buck_Bunny_360_10s_5MB.mp4" playsinline></video>
+
+<!-- 서비스 연결 여부가 화면 OFF 정지를 바꾸는지(Bridge.connect): 앱의 MediaSession/포커스 정합성이 Chromium 을 살리는지 본다. -->
+<button id="c" style="font-size:16px;padding:8px">connect</button>
+<!-- 화면에 보이는 재생은 이 요소가 한다: 화면 OFF 정지가 화면 표시(비계측)의 영향인지 가른다. -->
+<script>
+var start = Date.now();
+function t() { return ((Date.now() - start) / 1000).toFixed(1); }
+function post(m) { try { SubtubeBgt.post(t() + " " + m); } catch (e) { console.log(m); } }
+post("init " + SubtubeBgt.flags() + " visibility=" + document.visibilityState);
+
+// 요소 하나하나: 1초마다 상태와 남은 버퍼를 알린다. paused/buffered 가 바뀌면 즉시 알린다.
+var els = {};
+window.bgtAdd = function (tag, kind, src) {
+  var el = document.createElement(kind === "audio" ? "audio" : "video");
+  el.id = tag;
+  el.src = src;
+  if (kind !== "audio") el.playsInline = true;
+  document.body.appendChild(el);
+  els[tag] = el;
+  wireOne(el);
+  post("added " + tag + " kind=" + kind);
+};
+window.bgtPlay = function () {
+  Object.keys(els).forEach(function (k) { els[k].play().then(function () { post("play-ok " + k); }, function (e) { post("play-fail " + k + " " + e.name); }); });
+  post("play-all");
+};
+document.addEventListener("bgt-ready", function () {
+  els = { audio: document.getElementById("a"), video: document.getElementById("v"), remote: document.getElementById("r") };
+  Object.keys(els).forEach(function (k) { wireOne(els[k]); });
+  setInterval(function () {
+    post("tick " + Object.keys(els).map(function (k) { return snap(els[k]); }).join(" | ") + " vis=" + document.visibilityState);
+  }, 1000);
+  wire2();
+});
+function ahead(el) {
+  for (var i = 0; i < el.buffered.length; i++)
+    if (el.buffered.start(i) <= el.currentTime && el.currentTime <= el.buffered.end(i)) return (el.buffered.end(i) - el.currentTime).toFixed(1);
+  return "0.0";
+}
+function snap(el) {
+  return el.id + " t=" + el.currentTime.toFixed(1) + " ahead=" + ahead(el) + " paused=" + el.paused + " rs=" + el.readyState;
+}
+function wireOne(el) {
+  ["pause", "playing", "waiting", "stalled", "error", "ended", "loadstart", "loadeddata"].forEach(function (ev) {
+    el.addEventListener(ev, function () { post("event " + ev + " " + snap(el)); });
+  });
+}
+function wire2() {
+  document.addEventListener("visibilitychange", function () { post("visibilitychange " + document.visibilityState); });
+  document.addEventListener("freeze", function () { post("freeze"); });
+  document.addEventListener("resume", function () { post("resume"); });
+  document.getElementById("c").addEventListener("click", function () {
+    try { SubtubeBgt.connect(); post("connect called"); } catch (e) { post("connect failed " + e); }
+  });
+  document.body.addEventListener("click", function () { window.bgtPlay(); });
+}
+document.dispatchEvent(new Event("bgt-ready"));
+</script>
+</body>
+</html>
