@@ -238,7 +238,8 @@ function PlayerHost({
   useEffect(() => {
     const host = frameRef.current!;
     const iframe = document.createElement("iframe");
-    iframe.src = embedUrl(session.embedId, session.start, { api: true });
+    // 앱(WebView)에서는 background=1: 화면이 꺼져도 오디오가 이어지고 앱의 재생/일시정지 명령에 반응한다.
+    iframe.src = embedUrl(session.embedId, session.start, { api: true, background: isAndroidApp() });
     iframe.title = tPlain("player.title");
     iframe.allow = IFRAME_ALLOW;
     iframe.allowFullscreen = true;

@@ -2,6 +2,10 @@
 <manifest xmlns:android="http://schemas.android.com/apk/res/android">
 
     <uses-permission android:name="android.permission.INTERNET" />
+    <!-- 백그라운드·잠금 화면 재생(PlaybackService). -->
+    <uses-permission android:name="android.permission.FOREGROUND_SERVICE" />
+    <uses-permission android:name="android.permission.FOREGROUND_SERVICE_MEDIA_PLAYBACK" />
+    <uses-permission android:name="android.permission.POST_NOTIFICATIONS" />
 
     <!-- Custom Tabs 로 로그인할 브라우저를 찾는다(Android 11+ 패키지 가시성). -->
     <queries>
@@ -53,5 +57,11 @@
                 <data android:scheme="subtube" android:host="auth" />
             </intent-filter>
         </activity>
+
+        <!-- 화면이 꺼진 채 소리를 이어 가는 포그라운드 서비스(PlaybackService.kt). -->
+        <service
+            android:name=".PlaybackService"
+            android:exported="false"
+            android:foregroundServiceType="mediaPlayback" />
     </application>
 </manifest>
