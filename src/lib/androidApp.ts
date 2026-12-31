@@ -20,6 +20,10 @@ export function isAndroidApp(): boolean {
   return bridge() !== null;
 }
 
+// 백그라운드에서 소리를 이어 가는지는 앱이 정한다(android/ MainActivity): 백그라운드로 가도 pause 를
+// 보내지 않는다(Chromium 은 창이 가려진 정도로는 미디어를 정지하지 않는다). 그래서 이 페이지는
+// visibilitychange 로 스스로 멈추지 않는다(화면이 꺼지면 Chromium 이 알아서止이지만, 화면이 켜진 채
+// 가려진 상태에서는 멈추지 않는다).
 let last = "";
 export function reportPlayback(active: boolean, playing: boolean) {
   const b = bridge();

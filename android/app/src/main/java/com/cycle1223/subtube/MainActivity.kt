@@ -16,6 +16,7 @@ import android.graphics.drawable.Icon
 import android.net.Uri
 import android.os.Build
 import android.os.Bundle
+import android.os.PowerManager
 import android.util.Base64
 import android.util.Rational
 import android.view.View
@@ -68,11 +69,29 @@ class MainActivity : ComponentActivity() {
     private var playerActive = false
     /** 실제로 재생 중인지. 이때만 홈으로 나가면 PIP 로 들어간다. */
     private var playing = false
+    /**
+     * 지금 PIP 창인지(onPictureInPictureModeChanged 기준). 화면이 꺼지면 PIP 모드가 되돌아오므로
+     * 백그라운드 처리(정지 송신 여부)의 기준으로만 쓴다.
+     */
+    private var isPip = false
 
     private val shares = ShareInbox()
 
     private val baseUri: Uri = Uri.parse(BuildConfig.BASE_URL)
     private val prefs by lazy { getSharedPreferences("login", MODE_PRIVATE) }
+
+    /**
+     * 백그라운드에서 화면이 꺼지면 Chromium 이 한동안 가려진 WebView 의 오디오를 직접止인데 페이지에는
+     * 정지를 알리지 않는다(S23U+WebView 159·에뮬레이터 실측: PIP 여도 화면이 꺼지면 13~20 초 뒤
+     * AudioFocusDelegate 가 포커스를 반납한다). 꺼지는 순간 pause 를 보내 페이지 상태를 정지로 맞춘다
+     * (mini 플레이어의 재생 표시가 남지 않는다). 화면이 꺼진 채 소리가 이어지는 경우가 없어서(PIP 도
+     * 같은 경로로止인다) 타이밍 차이는 없다.
+     */
+    private val screenOffReceiver = object : BroadcastReceiver() {
+        override fun onReceive(context: Context, intent: Intent) {
+            if (intent.action == Intent.ACTION_SCREEN_OFF && playing) sendCommand(CMD_PAUSE)
+        }
+    }
 
     private val pipReceiver = object : BroadcastReceiver() {
         override fun onReceive(context: Context, intent: Intent) {
@@ -142,6 +161,7 @@ class MainActivity : ComponentActivity() {
         })
 
         ContextCompat.registerReceiver(this, pipReceiver, IntentFilter(ACTION_PIP), ContextCompat.RECEIVER_NOT_EXPORTED)
+        registerReceiver(screenOffReceiver, IntentFilter(Intent.ACTION_SCREEN_OFF))
         updatePipParams()
 
         if (savedInstanceState != null) {
@@ -174,6 +194,8 @@ class MainActivity : ComponentActivity() {
 
     override fun onStart() {
         super.onStart()
+        // PIP 모드가 되돌아온 뒤(isPip 이 낡게 남을 수 있다) 다시 백그라운드로 갈 때를 대비해 갱신한다.
+        isPip = isInPictureInPictureMode
         webView.onResume()
     }
 
@@ -195,14 +217,25 @@ class MainActivity : ComponentActivity() {
     override fun onStop() {
         super.onStop()
         if (loginInFlight) loginLeftApp = true
-        // PIP 창이 닫히거나 그냥 백그라운드로 가면 소리가 남지 않게 멈춘다.
-        if (playing) sendCommand(CMD_PAUSE)
-        webView.onPause()
+        if (playing && !isPip) {
+            // 홈으로 나가도 pause 를 보내지 않으면 소리가 이어진다(YouTube 앱 식). Chromium 은 창이 가려진
+            // 정도로는 정지하지 않는다(S23U+WebView 159와 에뮬레이터에서 동일하게 실측). 화면이 꺼지면
+            // Chromium 이 약 13~20 초 뒤 스스로 정지하고, PIP 창도 화면이 꺼지면 가려져 같은 경로로 정지된다.
+            // 그래서 화면이 꺼지기 전까지는 소리가 이어진다(꺼질 때 screenOffReceiver 가 정지를 보낸다).
+            // Android 12 이상은 setAutoEnterEnabled 가 재생 중에 홈을 누르면 알아서 PIP 로 넘긴다.
+            // (WebView 에는 화면이 꺼진 채로 소리를 이어 가는 길이 없다. 그걸 원하면 foreground service +
+            //  MediaSession 로 오디오를 직접 관리해야 한다.)
+        } else {
+            // PIP 창이 닫히거나 그냥 백그라운드로 가면 소리가 남지 않게 멈춘다.
+            if (playing) sendCommand(CMD_PAUSE)
+            webView.onPause()
+        }
         CookieManager.getInstance().flush()
     }
 
     override fun onDestroy() {
         unregisterReceiver(pipReceiver)
+        unregisterReceiver(screenOffReceiver)
         root.removeAllViews()
         webView.destroy()
         super.onDestroy()
@@ -223,18 +256,22 @@ class MainActivity : ComponentActivity() {
 
     override fun onPictureInPictureModeChanged(isInPictureInPictureMode: Boolean, newConfig: Configuration) {
         super.onPictureInPictureModeChanged(isInPictureInPictureMode, newConfig)
+        isPip = isInPictureInPictureMode
         webView.evaluateJavascript(
             "window.dispatchEvent(new CustomEvent('subtube:pip',{detail:$isInPictureInPictureMode}))",
             null,
         )
-        if (!isInPictureInPictureMode && !lifecycle.currentState.isAtLeast(Lifecycle.State.STARTED)) {
-            // PIP 창을 닫았다(앱으로 돌아오지 않음).
-            sendCommand(CMD_PAUSE)
-        }
         if (!isInPictureInPictureMode) {
             // PIP 창(폭 약 210px)이 페이지 최소 폭보다 좁아 WebView 가 축소했다가, 돌아오면 그 역배율(약 1.13배)로
             // 확대된 채 남는다. 창이 원래 크기로 다시 그려진 뒤 배율을 1 로 돌린다.
             root.postDelayed(::resetZoom, 300)
+        }
+        if (!isInPictureInPictureMode && !lifecycle.currentState.isAtLeast(Lifecycle.State.STARTED) &&
+            screenOn()
+        ) {
+            // PIP 창을 닫았다(앱으로 돌아오지 않음). 화면이 꺼진 채 모드가 되돌아오는 것은 닫기가 아니다
+            // (창은 살아 있고, 정지는 screenOffReceiver 가 미리 보낸다).
+            sendCommand(CMD_PAUSE)
         }
     }
 
@@ -244,6 +281,8 @@ class MainActivity : ComponentActivity() {
             if (scale > 0f && kotlin.math.abs(scale - 1f) > 0.01f) webView.zoomBy(1f / scale)
         }
     }
+
+    private fun screenOn() = getSystemService(PowerManager::class.java).isInteractive
 
     private fun shouldPip() = playing && (playerActive || customView != null)
 
