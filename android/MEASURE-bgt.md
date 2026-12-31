@@ -41,3 +41,11 @@
   스트림을 `<audio>` 로 태우면 iframe 보다 유리한 조건이 된다.
 - **미검증**: 실제 YouTube audio 스트림(ptime URL)을 `<audio>` 에 태운 화면 OFF 재생. 서비스와
   MediaSession 이 붙은 상태의 `<audio>`(이번에는 미연결). S23U 실기 재현.
+
+## 후속 측정(같은 날): 서비스 연결 상태의 `<audio>`
+
+`audio-only.html#connect` 로 재생과 동시에 서비스를 붙이고(connect → `PlaybackService.start(playing=true)`,
+MediaSession 활성화, AudioFocus 요청) SLEEP 185초: `<audio>`(mp3)는 `t=191`까지 재생 유지,
+AudioTrack 정지 없음(`event:stopped` 는 paused 된 video 쪽만). 백그라운드 신호를 하나도 주지 않는
+조건(stop 에서 onPause/pauseTimers 없음)에서도 동일. **서비스/MediaSession/AudioFocus 는 `<audio>` 의
+화면 OFF 재생을 망가뜨리지 않는다(측정).** 남은 미검증은 YouTube audio 스트림 자체와 실기기뿐이다.

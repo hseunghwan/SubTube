@@ -145,7 +145,8 @@ class BgtActivity : android.app.Activity() {
 
     override fun onStop() {
         super.onStop()
-        Bgt.log("activity: stop")
+        // 조건 B: 백그라운드 신호(onPause/pauseTimers/trim)를 아무것도 주지 않는다.
+        Bgt.log("activity: stop (no signals)")
     }
 
     override fun onStart() {

@@ -40,6 +40,7 @@ setInterval(function () {
 }, 1000);
 function playAll() {
   Object.keys(els).forEach(function (k) { els[k].play().then(function () { post("play-ok " + k); }, function (e) { post("play-fail " + k + " " + e.name); }); });
+  if (location.hash.indexOf("connect") >= 0) { try { SubtubeBgt.connect(); post("connect called"); } catch (e) { post("connect failed " + e); } }
 }
 document.body.addEventListener("click", playAll);
 setTimeout(playAll, 1500);
