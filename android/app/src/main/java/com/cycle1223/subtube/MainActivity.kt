@@ -9,6 +9,8 @@ import android.content.BroadcastReceiver
 import android.content.Context
 import android.content.Intent
 import android.content.IntentFilter
+import android.content.ComponentName
+import android.content.ServiceConnection
 import android.content.pm.ActivityInfo
 import android.content.pm.PackageManager
 import android.content.res.Configuration
@@ -17,11 +19,13 @@ import android.graphics.drawable.Icon
 import android.net.Uri
 import android.os.Build
 import android.os.Bundle
+import android.os.IBinder
 import android.util.Base64
 import android.util.Rational
 import android.view.View
 import android.view.ViewGroup
 import android.webkit.CookieManager
+import android.webkit.PermissionRequest
 import android.webkit.WebChromeClient
 import android.webkit.WebResourceRequest
 import android.webkit.WebView
@@ -67,14 +71,32 @@ class MainActivity : ComponentActivity() {
     /** 전체 화면에 들어가기 전 화면 방향(Configuration.ORIENTATION_*). 나올 때 이 방향으로 돌려 놓는다. */
     private var orientationBeforeFullscreen = Configuration.ORIENTATION_UNDEFINED
 
-    /** 플레이어가 떠 있는지(시청 화면 또는 미니 플레이어). */
+    /** 지금 앱에서 재생/일시정지할 수 있는 영상이 떠 있는지(시청 화면 또는 미니 플레이어). */
     private var playerActive = false
     /** 실제로 재생 중인지. PIP 진입 기준과 백그라운드 정지 기준으로 쓴다. */
     private var playing = false
     /** 지금 PIP 창인지. 백그라운드에 정지 기준(PIP 창이 닫혔는지)으로만 쓴다. */
     private var isPip = false
-    /** 화면이 꺼졌을 때 pause 를 보내는 리시버. onCreate 에서 등록하고 onDestroy 에서 해제한다. */
+    /** 화면이 꺼졌을 때 백그라운드 재생으로 넘기는 리시버. onCreate 에서 등록하고 onDestroy 에서 해제한다. */
     private var screenOffReceiver: BroadcastReceiver? = null
+    /**
+     * 백그라운드에서 듣는 오디오를 가진 서비스(연결되면 잡는다). 백그라운드에서는 소리의 주인이
+     * 화면(WebView)에서 서비스(네이티브)로 옮겨 간다.
+     */
+    private var service: PlaybackService? = null
+    private var boundService = false
+    private val serviceConnection = object : ServiceConnection {
+        override fun onServiceConnected(name: ComponentName, binder: IBinder) {
+            val service = (binder as PlaybackService.LocalBinder).service
+            this@MainActivity.service = service
+            // 백그라운드에서 WebView 의 오디오가 멈추면 웹을 다시 재생시켜 소리를 이어 간다.
+            service.onBackground = ::resumeWebPlayback
+        }
+
+        override fun onServiceDisconnected(name: ComponentName) {
+            service = null
+        }
+    }
 
     private val shares = ShareInbox()
 
@@ -157,17 +179,15 @@ class MainActivity : ComponentActivity() {
         ContextCompat.registerReceiver(this, pipReceiver, IntentFilter(ACTION_PIP), ContextCompat.RECEIVER_NOT_EXPORTED)
         val screenOff = object : BroadcastReceiver() {
             override fun onReceive(context: Context, intent: Intent) {
-                // 화면이 꺼지면 audiofocus 를 잃고 Chromium 이 10~20초 뒤 오디오를멈춘다(실측: 서비스·
-                // 세션·앱 소유 포커스가 살아 있어도 멈춘다). 먼저 pause 를 보내 UI 와 알림을 맞춘다.
-                // WebView 로는 화면이 꺼진 채 재생이 불가능하고, 그러려면 오디오 트랙을 앱이 직접
-                // 소유하는 네이티브 플레이어(MediaSession 의 위치·제목까지 앱이 관리)가 필요하다.
-                if (playing) sendCommand(CMD_PAUSE)
+                // 화면이 꺼지면 Chromium 이 10~20초 뒤 오디오를 스스로 멈추고, 꺼진 화면에서는
+                // 되살아나지 않는다(android/MEASURE-background-playback.md). 서비스에게 백그라운드
+                // 재생을 맡기고(audio.handOff), pause 는 보내지 않는다: 웹이 paused 로 바뀌면
+                // 화면으로 돌아왔을 때 미니 플레이어가 멈춘 상태로 그려진다.
+                service?.audio?.handOff()
             }
         }
         ContextCompat.registerReceiver(this, screenOff, IntentFilter(Intent.ACTION_SCREEN_OFF), ContextCompat.RECEIVER_NOT_EXPORTED)
         screenOffReceiver = screenOff
-        // TODO(background=1 실험): 화면이 꺼져도 오디오가 이어지는지 확인한다.
-        // 이어지면 pause 를 보내는 이 리시버를 지우고, 정지는 알림과 미니 플레이어의 버튼만 쓰게 한다.
         updatePipParams()
         maybeAskNotifications()
 
@@ -202,7 +222,11 @@ class MainActivity : ComponentActivity() {
     override fun onStart() {
         super.onStart()
         isPip = isInPictureInPictureMode
+        // 화면으로 돌아왔다: 백그라운드 재시도를 끝낸다. 백그라운드에서 알림으로 정지했다면
+        // 웹을 다시 재생시키지 않는다(정지는 사용자의 선택).
+        service?.audio?.cancelHandOff()
         webView.onResume()
+        if (!playing) sendCommand(CMD_PAUSE) else sendCommand(CMD_PLAY)
     }
 
     override fun onResume() {
@@ -226,24 +250,22 @@ class MainActivity : ComponentActivity() {
         // 재생이 백그라운드로 옮겨 간다. 알림(포그라운드 서비스)이 살아야 화면이 꺼진 뒤의 정지를
         // 사용자가 되돌릴 수 있으므로 정지 상태로 나가도 서비스를 붙인다.
         syncPlaybackService()
+        // 화면이 켜진 채 백그라운드: pause 를 보내지 않는다. Chromium 이 가려진 창을 정지하지 않아
+        // iframe 의 소리가 이어진다(S23U+WebView 159·에뮬레이터 실측). Android 12 이상은
+        // setAutoEnterEnabled 가 재생 중에 홈을 누르면 알아서 PIP 로 넘긴다.
         if (playing && !isPip) {
-            // 홈으로 나가도 pause 를 보내지 않는다. 화면이 켜진 채 백그라운드에서는 Chromium 이 가려진 창을
-            // 정지하지 않아 소리가 이어진다(S23U+WebView 159·에뮬레이터 실측).
-            // onPause() 를 부르면 렌더러까지 정지해서 소리가 즉시 멈춘다(실측).
-            // 웹이 paused 를 받아 mini-player 를 멈춘 상태로 그리면 사용자가 다시 재생할 수 없어서,
-            // 화면이 꺼져 오디오가 멈춰도(Chromium 이 10~20초 뒤 스스로 멈춘다) 정지는 사용자에게만 맡긴다.
-            // Android 12 이상은 setAutoEnterEnabled 가 재생 중에 홈을 누르면 알아서 PIP 로 넘긴다.
         } else {
             // PIP 창을 닫았거나(아래 onPictureInPictureModeChanged) 정지 상태로 백그라운드에 갔다.
-            if (playing) sendCommand(CMD_PAUSE)
-            webView.onPause()
+            // webView.onPause() 는 부르지 않는다: 렌더러가 서면 백그라운드에서 자바스크립트가
+            // 돌지 않아 재재생 신호를 받을 수 없고, 화면 OFF 후 재시작 예약도 소용이 없다(실측).
         }
         CookieManager.getInstance().flush()
     }
 
     override fun onDestroy() {
+        unbindPlaybackService()
         // 정지 상태로 액티비티가 끝나면 서비스도 끝낸다. 재생 중이면 액티비티보다 서비스가 늦게
-        // 끝나(stopSelf 는 재생 중에만) 이 시점의 재생 여부는 믿을 수 없어서 재생 중일 때는 그대로 둔다.
+        // 끝나 이 시점의 재생 여부는 믿을 수 없어서 재생 중일 때는 그대로 둔다.
         if (!playing) PlaybackService.stop(this)
         unregisterReceiver(pipReceiver)
         screenOffReceiver?.let { unregisterReceiver(it) }
@@ -298,8 +320,34 @@ class MainActivity : ComponentActivity() {
      * 다시 재생할 수 있게 한다.
      */
     private fun syncPlaybackService() {
-        if (playerActive) PlaybackService.start(this, playing) else PlaybackService.stop(this)
+        if (playerActive) {
+            bindPlaybackService()
+            PlaybackService.start(this, playing)
+        } else {
+            unbindPlaybackService()
+            PlaybackService.stop(this)
+        }
     }
+
+    private fun bindPlaybackService() {
+        // 미니 플레이어가 떠 있는 동안 바인딩해 둔다. 바인딩은 앱이 백그라운드에 있어도 서비스가
+        // 즉시 죽지 않게 하고, 화면이 꺼진 채 재재생 신호를 보내는 데 필요하다.
+        if (boundService) return
+        boundService = true
+        bindService(Intent(this, PlaybackService::class.java), serviceConnection, Context.BIND_AUTO_CREATE)
+    }
+
+    private fun unbindPlaybackService() {
+        if (!boundService) return
+        boundService = false
+        service = null
+        unbindService(serviceConnection)
+    }
+
+    /** 백그라운드에서 WebView 의 오디오가 멈추면(Chromium 이 스스로 멈춘다, 실측) 웹을 다시
+     * 재생시켜 소리를 이어 간다. 앱의 playing 표시는 Chromium 이 멈춘 뒤에도 참으로 남아 있어서
+     * 걸러 쓰지 않는다(정지는 알림·미니 플레이어의 pause 가 cancelHandOff 로 예약을 끝낸다). */
+    private fun resumeWebPlayback() = sendCommand(CMD_PLAY)
 
     private fun maybeAskNotifications() {
         if (prefs.getBoolean(KEY_NOTIFICATIONS_DECLINED, false)) return
@@ -344,6 +392,11 @@ class MainActivity : ComponentActivity() {
         webView.evaluateJavascript("window.dispatchEvent(new CustomEvent('subtube:cmd',{detail:'$cmd'}))", null)
     }
 
+    /** 백그라운드 재시도 예약이 실제로 도는지 확인하는 로그. */
+    private val mainThread = android.os.Handler(android.os.Looper.getMainLooper())
+
+    private fun logApp(msg: String) = android.util.Log.d("SubtubeApp", msg)
+
     // ---------- 페이지 ↔ 앱 ----------
 
     private fun installBridge() {
@@ -360,6 +413,7 @@ class MainActivity : ComponentActivity() {
                 "playback" -> {
                     playerActive = json.optBoolean("active")
                     playing = json.optBoolean("playing")
+                    logApp("bridge: active=$playerActive playing=$playing")
                     updatePipParams()
                     syncPlaybackService()
                 }
@@ -382,6 +436,7 @@ class MainActivity : ComponentActivity() {
                 }
                 return false
             }
+            // 서비스 알림의 재생/정지는 MainActivity 를 부른다(브로드캐스트로 받는다).
             if (uri.scheme == "about" || uri.scheme == "data" || uri.scheme == "blob") return false
             openExternal(uri)
             return true
@@ -407,6 +462,17 @@ class MainActivity : ComponentActivity() {
             }
             ViewCompat.requestApplyInsets(root)
             updatePipParams()
+        }
+
+        // 유튜브 임베드 플레이어가 시작할 때 마이크를 요청한다. 허용하지 않으면 재생기에 오류를 띄운다.
+        override fun onPermissionRequest(request: PermissionRequest) {
+            runOnUiThread {
+                if (request.origin?.toString().orEmpty().contains("youtube.com")) {
+                    request.grant(request.resources)
+                } else {
+                    request.deny()
+                }
+            }
         }
 
         override fun onHideCustomView() {
@@ -494,6 +560,7 @@ class MainActivity : ComponentActivity() {
         const val ACTION_PIP = "com.cycle1223.subtube.PLAYBACK"
         const val EXTRA_CMD = "cmd"
         const val CMD_PLAY = "play"
+        const val CMD_STATE = "state"
         const val CMD_PAUSE = "pause"
         private const val KEY_VERIFIER = "verifier"
         private const val KEY_NOTIFICATIONS_DECLINED = "notifications-declined"

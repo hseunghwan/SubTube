@@ -6,6 +6,8 @@
     <uses-permission android:name="android.permission.FOREGROUND_SERVICE" />
     <uses-permission android:name="android.permission.FOREGROUND_SERVICE_MEDIA_PLAYBACK" />
     <uses-permission android:name="android.permission.POST_NOTIFICATIONS" />
+    <!-- 화면이 꺼진 채 백그라운드 재생을 이어 가는 동안 CPU 가 잠들지 않게 한다(Audio.kt). -->
+    <uses-permission android:name="android.permission.WAKE_LOCK" />
 
     <!-- Custom Tabs 로 로그인할 브라우저를 찾는다(Android 11+ 패키지 가시성). -->
     <queries>
