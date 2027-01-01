@@ -8,7 +8,7 @@ https://subtube.cycle1223.com 을 WebView 로 감싼 앱. 영상을 보다가 �
 | ![첫 화면](../docs/screenshots/android-landing.png) | ![로그인](../docs/screenshots/android-login-customtab.png) |
 
 - 패키지 `com.cycle1223.subtube`, minSdk 26(Android 8), targetSdk 36, compileSdk 37
-- 코드: `app/src/main/java/com/cycle1223/subtube/` 의 `MainActivity.kt`(화면), `ShareInbox.kt`(받은 공유), `SubtubeApp.kt`(오류 보고)
+- 코드: `app/src/main/java/com/cycle1223/subtube/` 의 `MainActivity.kt`(화면), `PlaybackWebView.kt`·`PlaybackService.kt`(백그라운드 재생), `ShareInbox.kt`(받은 공유), `SubtubeApp.kt`(오류 보고)
 - 런처 아이콘: 흰 배경 + 빨간 판·SUB 의 adaptive icon(`mipmap-anydpi-v26`, monochrome 포함). `node scripts/gen-icons.mjs` 가 만든다.
   `-v26` 을 떼면 APK 에서 `-v21` 로 들어가 런처가 레거시 PNG 를 써서, minSdk 26 이어도 lint ObsoleteSdkInt 를 감수하고 둔다.
 - 시작 스플래시(Android 12+, `values-v31/themes.xml`): 앱 바탕 #0F0F0F 위 흰 원에 빨간 판·SUB(`drawable/ic_splash.xml`, 240dp 안 지름 160dp 원).
@@ -24,7 +24,13 @@ https://subtube.cycle1223.com 을 WebView 로 감싼 앱. 영상을 보다가 �
   재생 중일 때만 홈으로 나가면 PIP 로 들어간다. Android 12+ 는 `setAutoEnterEnabled`, 그 아래는 `onUserLeaveHint`.
   시청 화면과 미니 플레이어 둘 다 해당된다. PIP 에 들어가고 나올 때 앱이 `subtube:pip` 이벤트를 보내고,
   페이지는 `html.pip` 로 플레이어만 창을 꽉 채운다. PIP 창에는 재생/일시정지 버튼(RemoteAction)이 있다.
-  PIP 창을 닫거나 앱이 그냥 백그라운드로 가면 영상을 멈춘다.
+  PIP 창을 닫으면 영상을 멈춘다.
+- **백그라운드·화면 OFF 재생**: 재생 중에는 앱이 가려지거나 화면이 꺼져도 소리가 이어진다. `PlaybackWebView` 가 재생 중(멈춘 뒤 10초까지)
+  창 가시성을 VISIBLE 로 전달해서, 페이지가 숨겨지면 영상을 비우는 YouTube 플레이어와 숨겨진 `<video>` 를 멈추는 Chromium 이 둘 다 동작하지 않게 한다.
+  플레이어가 떠 있는 동안 `PlaybackService`(mediaPlayback 포그라운드 서비스)가 재생 알림·잠금 화면·헤드셋 버튼을 맡고 프로세스를 지킨다.
+  알림·잠금 화면의 제목·채널·길이·위치는 페이지가 `{"type":"media"}` 로 보내고(`src/lib/androidApp.ts`), 썸네일은 영상 ID 로
+  `i.ytimg.com` 에서 받는다. 진행 막대로 탐색하면 페이지에 `subtube:cmd` `seek:<초>` 를 보낸다.
+  실측과 한계(영상 디코딩이 계속되어 전력을 더 쓴다, YouTube 백그라운드 제한 우회)는 `MEASURE-background-playback.md`.
   PIP 창(폭 약 210 CSS px)이 페이지 최소 폭보다 좁아 WebView 가 축소했다가 돌아오면 약 1.13배 확대된 채 남아서,
   PIP 에서 나오면 `visualViewport.scale` 을 읽어 `zoomBy` 로 1 로 돌린다.
 

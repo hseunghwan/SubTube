@@ -8,150 +8,177 @@ import android.app.Service
 import android.content.Context
 import android.content.Intent
 import android.content.pm.ServiceInfo
-import android.media.AudioAttributes
-import android.media.AudioManager
+import android.graphics.Bitmap
+import android.graphics.BitmapFactory
 import android.os.Binder
 import android.os.Build
 import android.os.Handler
 import android.os.IBinder
 import android.os.Looper
+import android.os.SystemClock
 import android.support.v4.media.MediaMetadataCompat
 import android.support.v4.media.session.MediaSessionCompat
 import android.support.v4.media.session.PlaybackStateCompat
 import androidx.core.app.NotificationCompat
+import androidx.core.content.ContextCompat
 import androidx.media.app.NotificationCompat as MediaNotificationCompat
+import java.net.HttpURLConnection
+import java.net.URL
+import java.util.concurrent.Executors
 
 /**
- * 미니 플레이어·백그라운드에서 듣는 오디오를 책임지는 서비스.
+ * 플레이어가 떠 있는 동안 도는 미디어 재생 포그라운드 서비스.
  *
- * 화면이 꺼지면 Chromium 은 10~20초 뒤 WebView 의 오디오를 스스로 멈추고, 꺼진 화면에서는
- * 앱이 무엇을 보내도 되살아나지 않는다(android/MEASURE-background-playback.md).
- * 백그라운드에서 소리를 계속 내려면 오디오를 앱이 직접 재생해야 하고, 그 자리를 이 서비스가
- * 지킨다. 화면으로 돌아오면 웹이 자기 영상을 다시 재생하고, 여기가 멈춘다.
- *
- * - MediaSessionCompat 을 소유한다: MediaStyle 알림·잠금 화면·헤드셋의 재생/정지가 여기로 온다
- *   (Android 12부터 유효한 세션만 미디어 포커스를 유지할 수 있다).
- * - 백그라운드로 넘어가면 [audio]([Audio]) 가 소리의 자리가 된다: 부분 Wake Lock 을 들고,
- *   MainActivity 를 시켜 웹을 다시 재생시켜 본다(화면 OFF 의 Chromium 정지를 못 이긴다).
- * - 재생/정지는 MainActivity 가 듣는 ACTION_PIP 브로드캐스트로 넘긴다(웹 페이지의 "subtube:cmd" 로
- *   전달되어 화면의 영상에 반영된다).
+ * 소리는 WebView(YouTube iframe)가 내고(PlaybackWebView 가 가려져도 페이지를 보이는 상태로 둔다),
+ * 이 서비스는 앱 프로세스가 백그라운드에서 얼거나 정리되지 않게 하고, 재생 알림·잠금 화면·헤드셋 버튼을
+ * 맡는다. 재생/정지/탐색은 MainActivity 가 듣는 ACTION_PIP 브로드캐스트로 넘긴다(웹 페이지의 "subtube:cmd").
+ * 제목·채널·길이·위치는 페이지가 보내고([Media]), 썸네일은 YouTube 영상 ID 로 받아 온다.
  */
 class PlaybackService : Service() {
 
-    private val mainThread = Handler(Looper.getMainLooper())
     private val binder = LocalBinder()
-    private var session: MediaSessionCompat? = null
+    private lateinit var session: MediaSessionCompat
     private var playing = false
+    private var media: Media? = null
+    /** 마지막으로 안 재생 위치와 그때의 elapsedRealtime. 재생 중에는 여기서부터 이어 센다. */
+    private var positionMs = 0L
+    private var positionAt = 0L
+    private var art: Pair<String, Bitmap?>? = null
+    private val artLoader = Executors.newSingleThreadExecutor()
+    private val mainThread = Handler(Looper.getMainLooper())
 
-    /** 백그라운드에서 듣는 오디오(네이티브 재생). */
-    val audio = Audio(this).apply { repeats = true }
+    /** 페이지가 알려 준 지금 영상. durationMs 가 0 이면 길이를 모른다(불러오는 중·라이브). */
+    data class Media(val id: String, val title: String, val artist: String, val durationMs: Long, val positionMs: Long)
 
     inner class LocalBinder : Binder() {
         val service: PlaybackService
             get() = this@PlaybackService
     }
 
-    /** 백그라운드에서 WebView 의 오디오를 되살려야 할 때 호출하는 콜백(MainActivity 가 설정한다). */
-    var onBackground: (() -> Unit)? = null
-
-    /** 포커스 LOSS 는 무시한다: 오디오를 되돌리는 쪽은 사용자(알림·미니 플레이어)다. */
-    private val focusListener = AudioManager.OnAudioFocusChangeListener { }
-    private var hasFocus = false
-
     override fun onCreate() {
         super.onCreate()
-        session = MediaSessionCompat(this, packageName).apply {
-            setFlags(MediaSessionCompat.FLAG_HANDLES_MEDIA_BUTTONS or MediaSessionCompat.FLAG_HANDLES_TRANSPORT_CONTROLS)
-            isActive = true
-            setMetadata(
-                MediaMetadataCompat.Builder()
-                    .putString(MediaMetadataCompat.METADATA_KEY_TITLE, getString(R.string.notification_listening))
-                    .build(),
-            )
+        session = MediaSessionCompat(this, "subtube").apply {
             setCallback(object : MediaSessionCompat.Callback() {
                 override fun onPlay() = sendCommand(MainActivity.CMD_PLAY)
                 override fun onPause() = sendCommand(MainActivity.CMD_PAUSE)
+                override fun onStop() = sendCommand(MainActivity.CMD_PAUSE)
+                override fun onSeekTo(pos: Long) {
+                    // 페이지가 탐색 뒤 새 위치를 보내기 전까지 막대가 제자리로 튀지 않게 먼저 옮겨 둔다.
+                    setPosition(pos)
+                    update(playing)
+                    sendBroadcast(
+                        Intent(MainActivity.ACTION_PIP).setPackage(packageName)
+                            .putExtra(MainActivity.EXTRA_CMD, MainActivity.CMD_SEEK)
+                            .putExtra(MainActivity.EXTRA_POSITION_MS, pos),
+                    )
+                }
             })
+            isActive = true
         }
-        audio.onBackground = {
-            mainThread.post {
-                if (playing) onBackground?.invoke()
-            }
-        }
-        goForeground(playing)
+        applyMetadata()
     }
 
     override fun onStartCommand(intent: Intent?, flags: Int, startId: Int): Int {
-        playing = intent?.getBooleanExtra(EXTRA_PLAYING, playing) ?: playing
-        // 백그라운드로 넘어간다: Chromium 이 WebView 의 오디오를 멈추면(10~20초, 실측) 뒤에
-        // 웹을 다시 재생시켜 소리를 이어 간다. 재생이 끝나면(handOff 는 재생 중일 때만 예약) 예약을 끝낸다.
-        // 백그라운드로 넘어가는 예약은 화면이 꺼질 때(screenOff 수신자) 한다. 여기서는 예약을
-        // 끝내는 일만 한다: 화면이 켜진 채로 돌아오면 재시도가 필요 없다.
-        if (!playing) audio.cancelHandOff()
-        publish(playing)
-        return START_STICKY
+        update(intent?.getBooleanExtra(EXTRA_PLAYING, playing) ?: playing)
+        // 프로세스가 정리되면 WebView 도 없으므로 되살리지 않는다.
+        return START_NOT_STICKY
     }
 
     override fun onBind(intent: Intent?): IBinder = binder
 
     override fun onDestroy() {
-        abandonFocus()
-        audio.release()
-        session?.release()
+        mainThread.removeCallbacksAndMessages(null)
+        artLoader.shutdownNow()
+        session.release()
         super.onDestroy()
     }
 
-    private fun publish(playing: Boolean) {
-        if (playing) requestFocus() else abandonFocus()
-        session?.setPlaybackState(
+    /** 재생 상태를 알림·세션에 반영한다. 이미 포그라운드인 서비스라 앱이 백그라운드여도 부를 수 있다. */
+    fun update(playing: Boolean) {
+        // 재생 ↔ 멈춤이 바뀌는 순간까지 흐른 만큼을 위치에 반영한다.
+        setPosition(currentPosition())
+        this.playing = playing
+        val seekable = (media?.durationMs ?: 0L) > 0L
+        var actions = PlaybackStateCompat.ACTION_PLAY or PlaybackStateCompat.ACTION_PAUSE or PlaybackStateCompat.ACTION_PLAY_PAUSE
+        if (seekable) actions = actions or PlaybackStateCompat.ACTION_SEEK_TO
+        session.setPlaybackState(
             PlaybackStateCompat.Builder()
-                .setActions(PlaybackStateCompat.ACTION_PLAY or PlaybackStateCompat.ACTION_PAUSE)
+                .setActions(actions)
                 .setState(
                     if (playing) PlaybackStateCompat.STATE_PLAYING else PlaybackStateCompat.STATE_PAUSED,
-                    PlaybackStateCompat.PLAYBACK_POSITION_UNKNOWN,
+                    if (media == null) PlaybackStateCompat.PLAYBACK_POSITION_UNKNOWN else positionMs,
                     1f,
+                    positionAt,
                 )
                 .build(),
         )
-        goForeground(playing)
-    }
-
-    private fun requestFocus() {
-        if (hasFocus) return
-        if (Bgt.noFocus) {
-            Bgt.log("service: noFocus(네이티브 AudioFocus 요청 없음)")
-            return
-        }
-        val manager = getSystemService(AudioManager::class.java)
-        val granted = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
-            val attributes = AudioAttributes.Builder()
-                .setUsage(AudioAttributes.USAGE_MEDIA)
-                .setContentType(AudioAttributes.CONTENT_TYPE_MUSIC)
-                .build()
-            val request = android.media.AudioFocusRequest.Builder(AudioManager.AUDIOFOCUS_GAIN)
-                .setAudioAttributes(attributes)
-                .setOnAudioFocusChangeListener(focusListener)
-                .build()
-            manager.requestAudioFocus(request)
-        } else {
-            @Suppress("DEPRECATION")
-            manager.requestAudioFocus(focusListener, AudioManager.STREAM_MUSIC, AudioManager.AUDIOFOCUS_GAIN)
-        }
-        hasFocus = granted == AudioManager.AUDIOFOCUS_REQUEST_GRANTED
-    }
-
-    private fun abandonFocus() {
-        if (Bgt.noFocus) return
-        if (!hasFocus) return
-        hasFocus = false
-        getSystemService(AudioManager::class.java).abandonAudioFocus(focusListener)
-    }
-
-    private fun goForeground(playing: Boolean) {
+        val notification = buildNotification(playing)
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
-            startForeground(NOTIFICATION_ID, buildNotification(playing), ServiceInfo.FOREGROUND_SERVICE_TYPE_MEDIA_PLAYBACK)
+            startForeground(NOTIFICATION_ID, notification, ServiceInfo.FOREGROUND_SERVICE_TYPE_MEDIA_PLAYBACK)
         } else {
-            startForeground(NOTIFICATION_ID, buildNotification(playing))
+            startForeground(NOTIFICATION_ID, notification)
+        }
+    }
+
+    /** 영상 정보를 바꾼다. 같은 영상이면 위치만 맞춘다. */
+    fun setMedia(media: Media) {
+        val changed = media.copy(positionMs = 0) != this.media?.copy(positionMs = 0)
+        this.media = media
+        setPosition(media.positionMs)
+        if (changed) applyMetadata()
+        update(playing)
+    }
+
+    private fun setPosition(ms: Long) {
+        val duration = media?.durationMs ?: 0L
+        positionMs = if (duration > 0) ms.coerceIn(0, duration) else ms.coerceAtLeast(0)
+        positionAt = SystemClock.elapsedRealtime()
+    }
+
+    private fun currentPosition(): Long =
+        if (playing) positionMs + (SystemClock.elapsedRealtime() - positionAt) else positionMs
+
+    private fun applyMetadata() {
+        val m = media
+        val bitmap = art?.takeIf { it.first == m?.id }?.second
+        session.setMetadata(
+            MediaMetadataCompat.Builder()
+                .putString(MediaMetadataCompat.METADATA_KEY_TITLE, m?.title?.ifBlank { null } ?: getString(R.string.app_name))
+                .putString(MediaMetadataCompat.METADATA_KEY_ARTIST, m?.artist?.ifBlank { null } ?: getString(R.string.app_name))
+                .apply {
+                    if (m != null && m.durationMs > 0) putLong(MediaMetadataCompat.METADATA_KEY_DURATION, m.durationMs)
+                    if (bitmap != null) putBitmap(MediaMetadataCompat.METADATA_KEY_ALBUM_ART, bitmap)
+                }
+                .build(),
+        )
+        if (m != null && m.id.isNotBlank() && art?.first != m.id) loadArt(m.id)
+    }
+
+    /** YouTube 썸네일(hqdefault 480×360, 위아래 검은 띠)을 받아 가운데 16:9 만 남긴다. */
+    private fun loadArt(id: String) {
+        art = id to null
+        artLoader.execute {
+            val bitmap = try {
+                val conn = URL("https://i.ytimg.com/vi/$id/hqdefault.jpg").openConnection() as HttpURLConnection
+                conn.connectTimeout = 10_000
+                conn.readTimeout = 10_000
+                try {
+                    conn.inputStream.use(BitmapFactory::decodeStream)?.let { src ->
+                        val h = src.width * 9 / 16
+                        if (h < src.height) Bitmap.createBitmap(src, 0, (src.height - h) / 2, src.width, h) else src
+                    }
+                } finally {
+                    conn.disconnect()
+                }
+            } catch (_: Exception) {
+                null
+            }
+            mainThread.post {
+                if (art?.first != id || bitmap == null) return@post
+                art = id to bitmap
+                applyMetadata()
+                update(playing)
+            }
         }
     }
 
@@ -162,26 +189,29 @@ class PlaybackService : Service() {
         val open = PendingIntent.getActivity(
             this,
             0,
-            Intent(this, MainActivity::class.java),
+            Intent(this, MainActivity::class.java).addFlags(Intent.FLAG_ACTIVITY_SINGLE_TOP),
             PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT,
         )
+        val cmd = if (playing) MainActivity.CMD_PAUSE else MainActivity.CMD_PLAY
         val toggle = PendingIntent.getBroadcast(
             this,
             if (playing) 1 else 2,
-            Intent(MainActivity.ACTION_PIP)
-                .setPackage(packageName)
-                .putExtra(MainActivity.EXTRA_CMD, if (playing) MainActivity.CMD_PAUSE else MainActivity.CMD_PLAY),
+            Intent(MainActivity.ACTION_PIP).setPackage(packageName).putExtra(MainActivity.EXTRA_CMD, cmd),
             PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT,
         )
+        val m = media
         return NotificationCompat.Builder(this, CHANNEL_ID)
             .setSmallIcon(R.drawable.ic_play)
-            .setContentTitle(getString(R.string.notification_listening))
+            .setContentTitle(m?.title?.ifBlank { null } ?: getString(R.string.notification_listening))
+            .setContentText(m?.artist?.ifBlank { null })
+            .setLargeIcon(art?.takeIf { it.first == m?.id }?.second)
             .setContentIntent(open)
-            .setOngoing(true)
+            .setOngoing(playing)
             .setOnlyAlertOnce(true)
+            .setVisibility(NotificationCompat.VISIBILITY_PUBLIC)
             .setStyle(
                 MediaNotificationCompat.MediaStyle()
-                    .setMediaSession(session?.sessionToken)
+                    .setMediaSession(session.sessionToken)
                     .setShowActionsInCompactView(0),
             )
             .addAction(
@@ -193,27 +223,22 @@ class PlaybackService : Service() {
     }
 
     private fun sendCommand(cmd: String) {
-        mainThread.post {
-            sendBroadcast(Intent(MainActivity.ACTION_PIP).setPackage(packageName).putExtra(MainActivity.EXTRA_CMD, cmd))
-        }
+        sendBroadcast(Intent(MainActivity.ACTION_PIP).setPackage(packageName).putExtra(MainActivity.EXTRA_CMD, cmd))
     }
 
     companion object {
-        const val EXTRA_PLAYING = "playing"
+        private const val EXTRA_PLAYING = "playing"
         private const val CHANNEL_ID = "playback"
         private const val NOTIFICATION_ID = 1
 
+        /** 앱이 화면에 있을 때만 부른다(Android 12+ 는 백그라운드에서 포그라운드 서비스를 시작할 수 없다). */
         fun start(context: Context, playing: Boolean) {
-            context.startForegroundService(
-                Intent(context, PlaybackService::class.java).putExtra(EXTRA_PLAYING, playing),
-            )
+            ContextCompat.startForegroundService(context, Intent(context, PlaybackService::class.java).putExtra(EXTRA_PLAYING, playing))
         }
 
         fun stop(context: Context) {
-            // 정지는 stopService 이면 충분하다: 백그라운드에서 startService 는 예외(백그라운드
-            // 시작 제한)가 날 수 있고, 살아 있는 포그라운드 서비스는 startForegroundService 로만
-            // 재진입할 수 있다.
             context.stopService(Intent(context, PlaybackService::class.java))
         }
     }
 }
+

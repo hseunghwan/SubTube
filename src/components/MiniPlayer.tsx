@@ -11,7 +11,7 @@ import {
   useRef,
   useState,
 } from "react";
-import { isAndroidApp, reportPlayback } from "@/lib/androidApp";
+import { isAndroidApp, reportMedia, reportPlayback } from "@/lib/androidApp";
 import { decideAxis, dragLook, shouldCollapse, SNAP_BACK_MS, VelocityTracker, type Axis } from "@/lib/collapseGesture";
 import { t as tPlain, useT } from "@/lib/i18n";
 import { trackVideoPlay } from "@/lib/track";
@@ -91,6 +91,7 @@ export default function PlayerProvider({ children }: { children: React.ReactNode
   const [meta, setMetaState] = useState<{ id: string; meta: Meta } | null>(null);
   const [slot, setSlot] = useState<HTMLElement | null>(null);
   const [playing, setPlaying] = useState(false);
+  const [buffering, setBuffering] = useState(false);
   const sessionRef = useRef<Session | null>(null);
   const hostApi = useRef<HostApi | null>(null);
 
@@ -111,6 +112,7 @@ export default function PlayerProvider({ children }: { children: React.ReactNode
     sessionRef.current = null;
     setSession(null);
     setPlaying(false);
+    setBuffering(false);
   }, []);
 
   const setMeta = useCallback((id: string, m: Meta) => setMetaState({ id, meta: m }), []);
@@ -138,7 +140,7 @@ export default function PlayerProvider({ children }: { children: React.ReactNode
   }, [mini]);
 
   // 안드로이드 앱: 재생 상태를 알려 홈으로 나갈 때 PIP 로 이어 보게 하고, PIP 동안은 영상만 꽉 채운다(lib/androidApp.ts).
-  useEffect(() => reportPlayback(!!session, !!session && playing), [session, playing]);
+  useEffect(() => reportPlayback(!!session, !!session && playing, !!session && buffering), [session, playing, buffering]);
   useEffect(() => {
     if (!isAndroidApp()) return;
     const onPip = (e: Event) => document.documentElement.classList.toggle("pip", (e as CustomEvent<boolean>).detail === true);
@@ -170,6 +172,7 @@ export default function PlayerProvider({ children }: { children: React.ReactNode
           meta={meta && meta.id === session.id ? meta.meta : null}
           slot={full ? slot : null}
           onPlaying={setPlaying}
+          onBuffering={setBuffering}
           onExpand={expand}
           onCollapse={collapse}
           onClose={close}
@@ -187,6 +190,7 @@ function PlayerHost({
   meta,
   slot,
   onPlaying,
+  onBuffering,
   onExpand,
   onCollapse,
   onClose,
@@ -196,6 +200,7 @@ function PlayerHost({
   meta: Meta | null;
   slot: HTMLElement | null;
   onPlaying: (p: boolean) => void;
+  onBuffering: (b: boolean) => void;
   onExpand: () => void;
   onCollapse: () => void;
   onClose: () => void;
@@ -217,6 +222,7 @@ function PlayerHost({
 
   const isPlaying = state === YT_STATE.PLAYING || state === YT_STATE.BUFFERING;
   useEffect(() => onPlaying(state === YT_STATE.PLAYING), [state, onPlaying]);
+  useEffect(() => onBuffering(state === YT_STATE.BUFFERING), [state, onBuffering]);
 
   // GA video_play: 재생이 새로 시작될 때마다(새 영상, 일시정지·끝난 뒤 다시 재생). 버퍼링 뒤 이어지는 재생은 세지 않는다.
   const fullRef = useRef(full);
@@ -238,8 +244,7 @@ function PlayerHost({
   useEffect(() => {
     const host = frameRef.current!;
     const iframe = document.createElement("iframe");
-    // 앱(WebView)에서는 background=1: 화면이 꺼져도 오디오가 이어지고 앱의 재생/일시정지 명령에 반응한다.
-    iframe.src = embedUrl(session.embedId, session.start, { api: true, background: isAndroidApp() });
+    iframe.src = embedUrl(session.embedId, session.start, { api: true });
     iframe.title = tPlain("player.title");
     iframe.allow = IFRAME_ALLOW;
     iframe.allowFullscreen = true;
@@ -440,7 +445,20 @@ function PlayerHost({
     else drag(null);
   }
 
-  // 안드로이드 앱 PIP 창의 재생/일시정지 버튼
+  // 안드로이드 앱: 재생 알림·잠금 화면에 제목·채널·썸네일·진행 위치를 보인다. 위치는 재생 상태가 바뀔 때(재생·멈춤·탐색 뒤
+  // 버퍼링)마다 보내고, 그 사이는 앱이 재생 속도로 이어 센다.
+  useEffect(() => {
+    if (!isAndroidApp()) return;
+    let duration = 0;
+    let position = 0;
+    try {
+      duration = player.current?.getDuration() ?? 0;
+      position = player.current?.getCurrentTime() ?? 0;
+    } catch {}
+    reportMedia({ id: session.embedId, title: meta?.title ?? "", artist: meta?.channelTitle ?? "", duration, position });
+  }, [session.embedId, meta, state]);
+
+  // 안드로이드 앱 PIP 창·재생 알림·잠금 화면의 재생/일시정지/탐색
   useEffect(() => {
     if (!isAndroidApp()) return;
     const onCmd = (e: Event) => {
@@ -449,6 +467,7 @@ function PlayerHost({
       try {
         if (cmd === "play") p?.playVideo();
         else if (cmd === "pause") p?.pauseVideo();
+        else if (cmd.startsWith("seek:")) p?.seekTo(Number(cmd.slice(5)), true);
       } catch {}
     };
     window.addEventListener("subtube:cmd", onCmd);
