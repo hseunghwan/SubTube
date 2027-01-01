@@ -9,6 +9,8 @@ import android.content.BroadcastReceiver
 import android.content.Context
 import android.content.Intent
 import android.content.IntentFilter
+import android.content.ComponentName
+import android.content.ServiceConnection
 import android.content.pm.ActivityInfo
 import android.content.res.Configuration
 import android.graphics.Color
@@ -16,6 +18,9 @@ import android.graphics.drawable.Icon
 import android.net.Uri
 import android.os.Build
 import android.os.Bundle
+import android.os.Handler
+import android.os.IBinder
+import android.os.Looper
 import android.util.Base64
 import android.util.Rational
 import android.view.View
@@ -55,7 +60,7 @@ import java.security.SecureRandom
 class MainActivity : ComponentActivity() {
 
     private lateinit var root: FrameLayout
-    private lateinit var webView: WebView
+    private lateinit var webView: PlaybackWebView
     private var customView: View? = null
     // 로그인 Custom Tab 을 열었고(loginInFlight) 앱이 가려진 적이 있으면(loginLeftApp), 돌아왔을 때 결과가 없으면 취소로 본다.
     private var loginInFlight = false
@@ -68,6 +73,31 @@ class MainActivity : ComponentActivity() {
     private var playerActive = false
     /** 실제로 재생 중인지. 이때만 홈으로 나가면 PIP 로 들어간다. */
     private var playing = false
+    /** 재생 알림·잠금 화면에 보일 영상 정보(페이지의 "media" 메시지). */
+    private var media: PlaybackService.Media? = null
+
+    private val mainThread = Handler(Looper.getMainLooper())
+    /** 재생이 멈추고 [KEEP_VISIBLE_GRACE_MS] 가 지나면 페이지를 다시 숨길 수 있게 한다. */
+    private val releaseVisible = Runnable {
+        webView.keepVisible = false
+        if (!lifecycle.currentState.isAtLeast(Lifecycle.State.STARTED)) webView.onPause()
+    }
+
+    /** 플레이어가 떠 있는 동안 붙여 두는 재생 서비스(알림·잠금 화면·헤드셋, 백그라운드 프로세스 유지). */
+    private var service: PlaybackService? = null
+    private var serviceBound = false
+    private val serviceConnection = object : ServiceConnection {
+        override fun onServiceConnected(name: ComponentName, binder: IBinder) {
+            service = (binder as PlaybackService.LocalBinder).service.also {
+                media?.let(it::setMedia)
+                it.update(playing)
+            }
+        }
+
+        override fun onServiceDisconnected(name: ComponentName) {
+            service = null
+        }
+    }
 
     private val shares = ShareInbox()
 
@@ -77,8 +107,19 @@ class MainActivity : ComponentActivity() {
     private val pipReceiver = object : BroadcastReceiver() {
         override fun onReceive(context: Context, intent: Intent) {
             when (intent.getStringExtra(EXTRA_CMD)) {
-                CMD_PLAY -> sendCommand(CMD_PLAY)
+                CMD_PLAY -> {
+                    // 가려진 채 멈춰 있었으면 페이지가 숨겨져 있다. 보이는 상태로 돌린 뒤 재생해야
+                    // YouTube 플레이어가 백그라운드 재생으로 보고 막지 않는다.
+                    holdVisible()
+                    sendCommand(CMD_PLAY)
+                }
                 CMD_PAUSE -> sendCommand(CMD_PAUSE)
+                CMD_SEEK -> {
+                    // 멈춘 채 가려져 있었으면 영상이 비워져 있을 수 있어 재생처럼 페이지를 먼저 보이게 한다.
+                    holdVisible()
+                    if (!playing) scheduleReleaseVisible()
+                    sendCommand("$CMD_SEEK:${intent.getLongExtra(EXTRA_POSITION_MS, 0) / 1000.0}")
+                }
             }
         }
     }
@@ -93,7 +134,7 @@ class MainActivity : ComponentActivity() {
         // debug 빌드는 chrome://inspect 로 페이지를 볼 수 있게 한다.
         if (BuildConfig.DEBUG) WebView.setWebContentsDebuggingEnabled(true)
 
-        webView = WebView(this).apply {
+        webView = PlaybackWebView(this).apply {
             setBackgroundColor(0xFF0F0F0F.toInt())
             // 끝에서 더 당길 때 Android 12+ 스트레치(이전 버전은 글로우)를 그리지 않는다. 당겨서 새로고침은 웹이 맡는다.
             overScrollMode = View.OVER_SCROLL_NEVER
@@ -195,13 +236,17 @@ class MainActivity : ComponentActivity() {
     override fun onStop() {
         super.onStop()
         if (loginInFlight) loginLeftApp = true
-        // PIP 창이 닫히거나 그냥 백그라운드로 가면 소리가 남지 않게 멈춘다.
-        if (playing) sendCommand(CMD_PAUSE)
-        webView.onPause()
+        // 재생 중이면 가려져도 소리를 이어 간다(PlaybackWebView.keepVisible). PIP 창을 닫으면 아래
+        // onPictureInPictureModeChanged 가 멈춘다. 멈춘 채로 나갈 때만 WebView 를 쉬게 한다.
+        if (!webView.keepVisible) webView.onPause()
         CookieManager.getInstance().flush()
     }
 
     override fun onDestroy() {
+        mainThread.removeCallbacks(releaseVisible)
+        // WebView 와 함께 소리도 끝난다.
+        unbindPlaybackService()
+        PlaybackService.stop(this)
         unregisterReceiver(pipReceiver)
         root.removeAllViews()
         webView.destroy()
@@ -246,6 +291,47 @@ class MainActivity : ComponentActivity() {
     }
 
     private fun shouldPip() = playing && (playerActive || customView != null)
+
+    // ---------- 백그라운드 재생 ----------
+
+    /** 재생 중에는 창이 가려져도 페이지를 보이는 상태로 둔다(PlaybackWebView). */
+    private fun holdVisible() {
+        mainThread.removeCallbacks(releaseVisible)
+        webView.onResume()
+        webView.keepVisible = true
+    }
+
+    /** 멈추면 잠시 뒤에 놓는다. 버퍼링·영상 전환의 짧은 정지마다 놓으면 가려진 페이지가 숨겨지고
+     * YouTube 플레이어가 영상을 비워 소리가 끊긴다. */
+    private fun scheduleReleaseVisible() {
+        if (!webView.keepVisible) return
+        mainThread.removeCallbacks(releaseVisible)
+        mainThread.postDelayed(releaseVisible, KEEP_VISIBLE_GRACE_MS)
+    }
+
+    private fun syncPlaybackService() {
+        if (!playerActive) {
+            unbindPlaybackService()
+            PlaybackService.stop(this)
+            return
+        }
+        service?.let {
+            it.update(playing)
+            return
+        }
+        // 포그라운드 서비스는 앱이 화면에 있을 때만 시작할 수 있다(플레이어는 화면에서 연다).
+        if (!serviceBound && lifecycle.currentState.isAtLeast(Lifecycle.State.STARTED)) {
+            PlaybackService.start(this, playing)
+            serviceBound = bindService(Intent(this, PlaybackService::class.java), serviceConnection, Context.BIND_AUTO_CREATE)
+        }
+    }
+
+    private fun unbindPlaybackService() {
+        if (!serviceBound) return
+        serviceBound = false
+        service = null
+        unbindService(serviceConnection)
+    }
 
     private fun pipParams(): PictureInPictureParams {
         val b = PictureInPictureParams.Builder()
@@ -299,7 +385,19 @@ class MainActivity : ComponentActivity() {
                 "playback" -> {
                     playerActive = json.optBoolean("active")
                     playing = json.optBoolean("playing")
+                    // 버퍼링이 길어져도(화면 OFF 중 네트워크 끊김 등) 놓지 않는다. 놓으면 영상이 비워져 연결이 돌아와도 이어지지 않는다.
+                    if (playing || json.optBoolean("buffering")) holdVisible() else scheduleReleaseVisible()
                     updatePipParams()
+                    syncPlaybackService()
+                }
+                "media" -> {
+                    media = PlaybackService.Media(
+                        id = json.optString("id"),
+                        title = json.optString("title"),
+                        artist = json.optString("artist"),
+                        durationMs = (json.optDouble("duration", 0.0) * 1000).toLong(),
+                        positionMs = (json.optDouble("position", 0.0) * 1000).toLong(),
+                    ).also { service?.setMedia(it) }
                 }
                 "share-take" -> shares.message()?.let(reply::postMessage)
                 "share-done" -> shares.done(json.optString("id"))
@@ -428,12 +526,17 @@ class MainActivity : ComponentActivity() {
     private fun b64url(bytes: ByteArray) = Base64.encodeToString(bytes, Base64.URL_SAFE or Base64.NO_PADDING or Base64.NO_WRAP)
 
     companion object {
-        private const val ACTION_PIP = "com.cycle1223.subtube.PIP"
-        private const val EXTRA_CMD = "cmd"
-        private const val CMD_PLAY = "play"
-        private const val CMD_PAUSE = "pause"
+        // PIP 창의 버튼과 재생 알림(PlaybackService)의 재생/정지를 한 브로드캐스트로 받는다.
+        const val ACTION_PIP = "com.cycle1223.subtube.PIP"
+        const val EXTRA_CMD = "cmd"
+        const val CMD_PLAY = "play"
+        const val CMD_PAUSE = "pause"
+        /** 재생 알림·잠금 화면의 탐색. 위치는 [EXTRA_POSITION_MS]. */
+        const val CMD_SEEK = "seek"
+        const val EXTRA_POSITION_MS = "positionMs"
         private const val KEY_VERIFIER = "verifier"
         private const val KEY_STARTED = "started"
         private const val LOGIN_TTL_MS = 10 * 60 * 1000L
+        private const val KEEP_VISIBLE_GRACE_MS = 10_000L
     }
 }

@@ -2,6 +2,10 @@
 <manifest xmlns:android="http://schemas.android.com/apk/res/android">
 
     <uses-permission android:name="android.permission.INTERNET" />
+    <!-- 화면이 꺼지거나 앱이 가려져도 재생을 이어 가는 미디어 서비스(PlaybackService).
+         미디어 세션 알림이라 Android 13+ 에서도 알림 권한 없이 뜬다. -->
+    <uses-permission android:name="android.permission.FOREGROUND_SERVICE" />
+    <uses-permission android:name="android.permission.FOREGROUND_SERVICE_MEDIA_PLAYBACK" />
 
     <!-- Custom Tabs 로 로그인할 브라우저를 찾는다(Android 11+ 패키지 가시성). -->
     <queries>
@@ -53,5 +57,10 @@
                 <data android:scheme="subtube" android:host="auth" />
             </intent-filter>
         </activity>
+        <!-- 재생 알림·잠금 화면·헤드셋 버튼, 백그라운드에서 프로세스 유지(PlaybackService.kt). -->
+        <service
+            android:name=".PlaybackService"
+            android:exported="false"
+            android:foregroundServiceType="mediaPlayback" />
     </application>
 </manifest>
